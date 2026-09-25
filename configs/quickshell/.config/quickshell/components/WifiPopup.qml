@@ -75,6 +75,7 @@ PopupWindow {
     }
 
     color: "transparent"
+    grabFocus: true
     width: content.width
     height: content.height
     anchor.item: popup.anchorItem
@@ -161,7 +162,7 @@ PopupWindow {
             } else if (popup.actionType === "connect" && popup.pendingPasswordPrompt) {
                 popup.passwordSsid = popup.pendingSsid;
                 popup.errorMessage = "Password required";
-                passwordInput.forceActiveFocus();
+                Qt.callLater(() => passwordInput.forceActiveFocus());
             } else if (exitCode !== 0) {
                 const fallback = popup.actionType === "toggle"
                     ? "Could not change Wi-Fi state"
@@ -329,7 +330,7 @@ PopupWindow {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    height: 32
+                    implicitHeight: 32
                     radius: 4
                     color: Theme.surface0
 
@@ -364,7 +365,7 @@ PopupWindow {
                 Rectangle {
                     id: connectButton
                     implicitWidth: 72
-                    height: 32
+                    implicitHeight: 32
                     radius: 4
                     color: connectArea.containsMouse ? Theme.blue : Theme.surface1
 
