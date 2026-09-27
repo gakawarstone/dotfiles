@@ -34,21 +34,23 @@ Rectangle {
             Layout.alignment: Qt.AlignRight
             spacing: 15
 
-            NetworkSpeed {}
+            // NetworkSpeed {}
             CodexUsage {}
-            LanMouse {}
-            Pomodoro {
-                pomoState: root.pomoState
-            }
-            Volume {}
-            Microphone {}
+            // LanMouse {}
+            // Pomodoro {
+            //     pomoState: root.pomoState
+            // }
+            // Volume {}
+            // Microphone {}
+            Wifi {}
+            Cpu {}
             Bluetooth {}
             Battery {}
             KeyboardLayout {}
-            NotificationIndicator {
-                notificationCenter: root.notificationController
-                screen: root.screen
-            }
+            // NotificationIndicator {
+            //     notificationCenter: root.notificationController
+            //     screen: root.screen
+            // }
         }
     }
 
