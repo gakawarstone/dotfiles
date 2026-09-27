@@ -28,4 +28,5 @@ INCLUDED_CONFIGS = [
     # ConfigDirLinkingInfo("yazi"),
     ConfigDirLinkingInfo("foot"),
     ConfigDirLinkingInfo("codex"),
+    ConfigDirLinkingInfo("herdr"),
 ]
