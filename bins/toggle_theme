@@ -90,9 +90,19 @@ if pgrep -x foot > /dev/null; then
     killall -SIGUSR1 foot
 fi
 
-# Restart quickshell (as requested, it's better to restart it)
-if pgrep quickshell > /dev/null; then
-    killall quickshell
-    sleep 0.2
-    quickshell > /dev/null 2>&1 &
+# Restart Quickshell only after every old instance has exited. Starting it while
+# an instance is still shutting down leaves both layer-shell bars visible.
+if pgrep -x quickshell > /dev/null; then
+    pkill -x quickshell
+
+    for _ in {1..50}; do
+        pgrep -x quickshell > /dev/null || break
+        sleep 0.1
+    done
+
+    if pgrep -x quickshell > /dev/null; then
+        echo "Quickshell did not stop; refusing to start a duplicate" >&2
+    else
+        quickshell --no-duplicate --daemonize
+    fi
 fi
