@@ -27,6 +27,7 @@ INCLUDED_CONFIGS = [
     ConfigDirLinkingInfo("quickshell"),
     # ConfigDirLinkingInfo("yazi"),
     ConfigDirLinkingInfo("foot"),
+    ConfigDirLinkingInfo("okular"),
     ConfigDirLinkingInfo("codex"),
     ConfigDirLinkingInfo("herdr"),
 ]
