@@ -23,8 +23,8 @@ def controller_index(sdl, address):
 
 
 def send_actions(sdl, pad):
-    buttons = {"a": 0, "b": 1, "up": 11, "down": 12}
-    left_y = 1
+    buttons = {"a": 0, "b": 1, "x": 2, "up": 11, "down": 12, "left": 13, "right": 14}
+    directions = ("up", "down", "left", "right")
     held = set()
     repeat_at = 0
     ready = False
@@ -34,9 +34,12 @@ def send_actions(sdl, pad):
             action for action, button in buttons.items()
             if sdl.SDL_GameControllerGetButton(pad, button)
         }
-        axis = sdl.SDL_GameControllerGetAxis(pad, left_y)
-        if abs(axis) > 16000:
-            pressed.add("up" if axis < 0 else "down")
+        left_x = sdl.SDL_GameControllerGetAxis(pad, 0)
+        left_y = sdl.SDL_GameControllerGetAxis(pad, 1)
+        if abs(left_y) > 16000:
+            pressed.add("up" if left_y < 0 else "down")
+        elif abs(left_x) > 16000:
+            pressed.add("left" if left_x < 0 else "right")
         # Require a neutral pad once, so a held button cannot launch a game on open.
         ready = ready or not pressed
         if ready and "b" in pressed - held:
@@ -44,7 +47,9 @@ def send_actions(sdl, pad):
         elif ready:
             if "a" in pressed - held:
                 print("launch", flush=True)
-            direction = next((key for key in ("up", "down") if key in pressed), None)
+            elif "x" in pressed - held:
+                print("layout", flush=True)
+            direction = next((key for key in directions if key in pressed), None)
             now = time.monotonic()
             if direction and (direction not in held or now >= repeat_at):
                 print(direction, flush=True)
