@@ -12,6 +12,7 @@ Rectangle {
     property string hostname: ""
     property bool showNetworkSpeed: hostname !== "archlinux"
     property bool showWifi: hostname === "archlinux"
+    property bool showHsflVpn: hostname !== "archlinux"
     property bool showPs5: hostname === "archlinux"
     property bool showLanMouse: hostname !== "archlinux"
     property bool showPomodoro: true
@@ -53,7 +54,12 @@ Rectangle {
                 visible: active
                 sourceComponent: Wifi {}
             }
-            HsflVpn {}
+            Loader {
+                Layout.fillHeight: true
+                active: root.showHsflVpn
+                visible: active
+                sourceComponent: HsflVpn {}
+            }
             Loader {
                 active: root.showPs5
                 visible: active
