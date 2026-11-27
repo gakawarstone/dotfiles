@@ -14,7 +14,7 @@ Rectangle {
     property bool showWifi: hostname === "archlinux"
     property bool showPs5: hostname === "archlinux"
     property bool showLanMouse: hostname !== "archlinux"
-    property bool showPomodoro: hostname !== "archlinux"
+    property bool showPomodoro: true
     property bool showNotificationIndicator: hostname !== "archlinux"
 
     RowLayout {
