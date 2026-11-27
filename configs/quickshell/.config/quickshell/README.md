@@ -30,6 +30,17 @@ verified without them. NetworkManager manages the VPN routes and DNS.
 Sources: [university VPN instructions](https://hs-flensburg.de/studium/service/IT-services/vpn)
 and [OpenConnect authentication with NetworkManager](https://www.infradead.org/openconnect/nonroot.html).
 
+# Bar widgets
+
+Right-click the bar and use the checkboxes to show or hide widgets. Changes
+apply to every monitor immediately and are saved in `bar-widgets.ini` in
+Quickshell's state directory. Shift-right-click resets Pomodoro or stops
+LanMouse when used on those widgets.
+
+The `show` bindings in `Bar.qml` use the value after `??` when a widget has no
+saved setting. Those defaults can depend on the Linux hostname. Media and
+battery appear only when a player or laptop battery is available.
+
 # PS5 Pro indicator
 
 On `archlinux`, the PlayStation logo is green when the console is on, orange in
@@ -40,4 +51,5 @@ notification over D-Bus using `gdbus`. The border and status text match the logo
 color for that state.
 The default console address is `192.168.178.60`. Set `PS5_PRO_HOST` in the desktop
 session to use another address.
-Set `showPs5` in `Bar.qml` to change which hosts display the indicator.
+Change the default in the `showPs5` binding in `Bar.qml` to display the
+indicator on another host.
