@@ -62,6 +62,8 @@ def main(address):
     # Use Linux input paths so SDL controllers can be matched to the BlueZ address.
     os.environ["SDL_JOYSTICK_HIDAPI"] = "0"
     os.environ["SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS"] = "1"
+    # Quickshell stops this process with SIGTERM, and we do not poll SDL_QUIT.
+    os.environ["SDL_NO_SIGNAL_HANDLERS"] = "1"
     sdl = c.CDLL("libSDL2-2.0.so.0")
     sdl.SDL_GetError.restype = c.c_char_p
     sdl.SDL_GameControllerPathForIndex.restype = c.c_char_p
@@ -72,12 +74,12 @@ def main(address):
     sdl.SDL_GameControllerGetAxis.argtypes = [c.c_void_p, c.c_int]
     sdl.SDL_GameControllerGetAxis.restype = c.c_int16
     sdl.SDL_GameControllerClose.argtypes = [c.c_void_p]
-    if sdl.SDL_Init(0x2000) != 0:  # SDL_INIT_GAMECONTROLLER
-        raise RuntimeError(os.fsdecode(sdl.SDL_GetError()))
-    try:
-        # BlueZ may report a connection before the kernel creates the input node.
-        while True:
-            sdl.SDL_GameControllerUpdate()
+    # BlueZ can report a connection before the input node is ready. Restart SDL's
+    # scan on a miss so a device skipped during startup can still be found.
+    while True:
+        if sdl.SDL_Init(0x2000) != 0:  # SDL_INIT_GAMECONTROLLER
+            raise RuntimeError(os.fsdecode(sdl.SDL_GetError()))
+        try:
             index = controller_index(sdl, address)
             if index is not None and (pad := sdl.SDL_GameControllerOpen(index)):
                 try:
@@ -85,9 +87,9 @@ def main(address):
                 finally:
                     sdl.SDL_GameControllerClose(pad)
                 return
-            time.sleep(0.25)
-    finally:
-        sdl.SDL_Quit()
+        finally:
+            sdl.SDL_Quit()
+        time.sleep(0.25)
 
 
 if __name__ == "__main__":
