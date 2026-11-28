@@ -13,6 +13,7 @@ Rectangle {
     property string body: ""
     property string timestamp: ""
     property int urgency: 1
+    property var activateAction
     property var closeAction
     property bool outlined: true
     property bool interactive: true
@@ -36,7 +37,8 @@ Rectangle {
         hoverEnabled: root.interactive
         cursorShape: root.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: {
-            if (root.interactive && root.closeAction) root.closeAction()
+            if (root.activateAction) root.activateAction()
+            else if (root.closeAction) root.closeAction()
         }
     }
 
