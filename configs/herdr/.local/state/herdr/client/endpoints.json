@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "ssh": [
+    {
+      "id": "69b9126881299aaf05a4dd0869aa0914",
+      "label": "Arch Linux",
+      "target": "archlinux",
+      "session": "default",
+      "enabled": true
+    }
+  ]
+}

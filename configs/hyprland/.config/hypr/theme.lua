@@ -7,7 +7,7 @@ local function config_dir()
 end
 
 local function active_theme()
-    local handle = io.popen("readlink " .. config_dir() .. "theme.conf 2>/dev/null")
+    local handle = io.popen("readlink -f " .. config_dir() .. "theme.conf 2>/dev/null")
     if not handle then
         return "latte"
     end

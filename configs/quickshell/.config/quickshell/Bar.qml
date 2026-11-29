@@ -11,25 +11,27 @@ Rectangle {
     property var pomoState
     property var notificationController
     property string hostname: ""
+    required property BarWidgetSettings widgetSettings
     readonly property bool isLaptop: hostname === "gklaptop"
+    readonly property var widgetOverrides: widgetSettings?.overrides ?? ({})
 
-    // Set these properties per host using hostname. See README.md.
-    property bool showWorkspaces: true
-    property bool showMedia: true
-    property bool showNetworkSpeed: hostname !== "archlinux" && !isLaptop
-    property bool showCodexUsage: true
-    property bool showWifi: hostname === "archlinux" || isLaptop
-    property bool showCpu: isLaptop
-    property bool showHsflVpn: true
-    property bool showPs5: hostname === "archlinux"
-    property bool showLanMouse: hostname !== "archlinux" && !isLaptop
-    property bool showPomodoro: hostname !== "archlinux" && !isLaptop
-    property bool showVolume: !isLaptop
-    property bool showMicrophone: !isLaptop
-    property bool showBluetooth: true
-    property bool showBattery: true
-    property bool showKeyboardLayout: true
-    property bool showNotificationIndicator: hostname !== "archlinux" && !isLaptop
+    // Defaults after ?? can depend on the hostname.
+    readonly property bool showWorkspaces: widgetOverrides.showWorkspaces ?? true
+    readonly property bool showMedia: widgetOverrides.showMedia ?? true
+    readonly property bool showNetworkSpeed: widgetOverrides.showNetworkSpeed ?? (hostname !== "archlinux" && !isLaptop)
+    readonly property bool showCodexUsage: widgetOverrides.showCodexUsage ?? true
+    readonly property bool showWifi: widgetOverrides.showWifi ?? (hostname === "archlinux" || isLaptop)
+    readonly property bool showHsflVpn: widgetOverrides.showHsflVpn ?? (hostname !== "archlinux")
+    readonly property bool showPs5: widgetOverrides.showPs5 ?? (hostname === "archlinux")
+    readonly property bool showLanMouse: widgetOverrides.showLanMouse ?? (hostname !== "archlinux" && !isLaptop)
+    readonly property bool showPomodoro: widgetOverrides.showPomodoro ?? !isLaptop
+    readonly property bool showVolume: widgetOverrides.showVolume ?? !isLaptop
+    readonly property bool showMicrophone: widgetOverrides.showMicrophone ?? !isLaptop
+    readonly property bool showCpu: widgetOverrides.showCpu ?? isLaptop
+    readonly property bool showBluetooth: widgetOverrides.showBluetooth ?? true
+    readonly property bool showBattery: widgetOverrides.showBattery ?? true
+    readonly property bool showKeyboardLayout: widgetOverrides.showKeyboardLayout ?? true
+    readonly property bool showNotificationIndicator: widgetOverrides.showNotificationIndicator ?? (hostname !== "archlinux" && !isLaptop)
 
     RowLayout {
         anchors.fill: parent
@@ -69,7 +71,12 @@ Rectangle {
                 visible: active
                 sourceComponent: Wifi {}
             }
-            HsflVpn { visible: root.showHsflVpn }
+            Loader {
+                Layout.fillHeight: true
+                active: root.showHsflVpn
+                visible: active
+                sourceComponent: HsflVpn {}
+            }
             Loader {
                 active: root.showPs5
                 visible: active
@@ -87,8 +94,18 @@ Rectangle {
                 visible: active
                 sourceComponent: Pomodoro { pomoState: root.pomoState }
             }
-            Volume { visible: root.showVolume }
-            Microphone { visible: root.showMicrophone }
+            Loader {
+                Layout.fillHeight: true
+                active: root.showVolume
+                visible: active
+                sourceComponent: Volume {}
+            }
+            Loader {
+                Layout.fillHeight: true
+                active: root.showMicrophone
+                visible: active
+                sourceComponent: Microphone {}
+            }
             Loader {
                 Layout.fillHeight: true
                 active: root.showWifi && root.isLaptop
@@ -108,8 +125,14 @@ Rectangle {
                 active: root.showNotificationIndicator
                 visible: active
                 sourceComponent: NotificationIndicator {
+                    id: indicator
                     notificationCenter: root.notificationController
                     screen: root.screen
+
+                    Component.onDestruction: {
+                        if (notificationCenter?.activeAnchor === indicator)
+                            notificationCenter.activeAnchor = root
+                    }
                 }
             }
         }
@@ -120,5 +143,13 @@ Rectangle {
         width: parent.width
         height: 1
         color: Theme.surface0
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        // Shift preserves the right-click actions on Pomodoro and LanMouse.
+        onPressed: mouse => mouse.accepted = !(mouse.modifiers & Qt.ShiftModifier)
+        onClicked: mouse => root.widgetSettings.openAt(root, mouse.x)
     }
 }

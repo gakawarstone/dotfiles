@@ -1,0 +1,6 @@
+# Fill in the Windows account in this file's local copy.
+RDP_USER=""
+RDP_PASS=""
+RDP_IP="127.0.0.1"
+RDP_PORT="3389"
+WAFLAVOR="docker"

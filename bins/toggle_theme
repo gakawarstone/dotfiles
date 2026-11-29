@@ -55,6 +55,36 @@ sync_portal_preference() {
     fi
 }
 
+quickshell_ids() {
+    local instances
+    instances=$(qs list --json) || return 1
+    # Quickshell prints a notice instead of JSON when no panel is running.
+    [[ $instances == "No running instances for "* ]] && return 0
+    jq -r '.[].id' <<< "$instances"
+}
+
+restart_quickshell() {
+    local instances id
+    instances=$(quickshell_ids) || return 1
+    [[ -n $instances ]] || return 0
+
+    while IFS= read -r id; do
+        qs kill --id "$id" || return 1
+    done <<< "$instances"
+
+    for _ in {1..50}; do
+        instances=$(quickshell_ids) || return 1
+        if [[ -z $instances ]]; then
+            qs --no-duplicate --daemonize
+            return
+        fi
+        sleep 0.1
+    done
+
+    echo 'Quickshell did not stop; refusing to start a duplicate' >&2
+    return 1
+}
+
 TARGET=$(detect_target_from_portal || detect_target_from_symlink)
 
 # Only replace theme links. A regular file may contain local settings.
@@ -121,13 +151,7 @@ if pgrep -u "$UID" -x foot >/dev/null; then
 fi
 
 if [[ -f "$QUICKSHELL_DIR/shell.qml" ]] && command -v qs >/dev/null 2>&1; then
-    if instances=$(qs list --json); then
-        if [[ -n "$instances" && "$instances" != '[]' ]]; then
-            qs kill && qs --no-duplicate --daemonize || reload_status=1
-        fi
-    else
-        reload_status=1
-    fi
+    restart_quickshell || reload_status=1
 fi
 
 exit "$reload_status"

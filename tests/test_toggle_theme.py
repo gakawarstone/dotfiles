@@ -96,6 +96,32 @@ class ToggleThemeTests(unittest.TestCase):
         self.assertNotEqual(self.run_toggle().returncode, 0)
         self.assertEqual(os.readlink(self.hypr / "theme.conf"), "mocha.conf")
 
+    def test_waits_for_the_running_panels_to_exit_before_restarting(self):
+        calls = self.bin / 'calls'
+        polls = self.bin / 'polls'
+        (self.shell / 'shell.qml').touch()
+        self.command(self.bin / 'sleep', 'exit 0')
+        self.command(self.bin / 'qs', f'''\
+printf '%s\\n' "$*" >> '{calls}'
+case "$*" in
+    'list --json')
+        count=$(cat '{polls}' 2>/dev/null || echo 0)
+        echo "$((count + 1))" > '{polls}'
+        if [ "$count" -lt 2 ]; then
+            echo '[{{"id":"panel-1"}},{{"id":"panel-2"}}]'
+        else
+            echo 'No running instances for "shell.qml"'
+        fi
+        ;;
+esac
+''')
+        result = self.run_toggle()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls.read_text().splitlines(), [
+            'list --json', 'kill --id panel-1', 'kill --id panel-2',
+            'list --json', 'list --json', '--no-duplicate --daemonize',
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,11 +16,53 @@ GATEWAY = "https://vpn.hs-flensburg.de"
 GROUP = "HSFL-Studierende"
 MTU = 1280
 SERVICE = "org.freedesktop.NetworkManager.openconnect"
-PLUGIN = Path("/usr/lib/NetworkManager/VPN/nm-openconnect-service.name")
+PLUGIN_DIRS = (
+    Path("/run/current-system/sw/lib/NetworkManager/VPN"),
+    Path("/usr/lib/NetworkManager/VPN"),
+    Path("/usr/lib64/NetworkManager/VPN"),
+)
+
+
+def support_available():
+    return all(shutil.which(cmd) for cmd in ("nmcli", "openconnect")) and any(
+        (directory / "nm-openconnect-service.name").is_file()
+        for directory in PLUGIN_DIRS
+    )
+
+
+def setup_method():
+    if Path("/etc/NIXOS").exists():
+        return "nixos"
+    return "arch" if shutil.which("pacman") else "manual"
+
+
+def install_support():
+    if support_available():
+        print("VPN support is already installed. Click Connect in the panel.")
+        return
+    method = setup_method()
+    if method == "nixos":
+        raise RuntimeError(
+            "VPN support is managed by NixOS. Run in ~/nix: "
+            "sudo nixos-rebuild switch --flake .#gklaptop"
+        )
+    if method != "arch":
+        raise RuntimeError("Install OpenConnect and its NetworkManager plugin using your system configuration.")
+    subprocess.run(
+        ["sudo", "pacman", "-S", "--needed", "openconnect",
+         "networkmanager-vpn-plugin-openconnect"], check=True,
+    )
+    print("VPN support installed. Click Connect in the panel.")
 
 
 def nmcli(*args):
-    return subprocess.check_output(["nmcli", *args], text=True, timeout=15).strip()
+    try:
+        return subprocess.check_output(
+            ["nmcli", *args], text=True, timeout=15, stderr=subprocess.PIPE,
+            env={**os.environ, "LC_ALL": "C"},
+        ).strip()
+    except subprocess.CalledProcessError as error:
+        raise RuntimeError(error.stderr.strip() or "NetworkManager command failed.") from None
 
 
 def profile_uuid():
@@ -51,9 +93,14 @@ def connection_state(uuid):
 
 
 def status():
-    ready = bool(shutil.which("openconnect")) and PLUGIN.is_file()
-    state = connection_state(profile_uuid())
-    return {"ready": ready, "state": state}
+    result = {"ready": support_available(), "setup": setup_method()}
+    try:
+        if nmcli("-t", "-f", "RUNNING", "general") != "running":
+            raise RuntimeError("NetworkManager is not running. Start NetworkManager.service, then retry.")
+        result["state"] = connection_state(profile_uuid())
+    except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+        result.update(state="unavailable", error=str(error))
+    return result
 
 
 def ensure_profile():
@@ -99,8 +146,8 @@ def parse_auth(output):
 
 
 def connect():
-    if not shutil.which("openconnect") or not PLUGIN.is_file():
-        raise RuntimeError("Install VPN support from the panel first.")
+    if not support_available():
+        raise RuntimeError("OpenConnect or its NetworkManager plugin is missing. Check VPN support in the panel.")
     uuid = ensure_profile()
     if connection_state(uuid) != "disconnected":
         print("HS Flensburg VPN is already connected or connecting.")
@@ -133,13 +180,29 @@ def disconnect():
         nmcli("connection", "down", "uuid", uuid)
 
 
+def launch_terminal(action):
+    terminal = shutil.which("foot") or shutil.which("kitty")
+    if not terminal:
+        raise RuntimeError("No login terminal found. Install Foot or Kitty, then retry.")
+    subprocess.run(
+        [terminal, "--title", PROFILE, "-e", sys.executable,
+         str(Path(__file__).resolve()), action], check=True,
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("status", "connect", "disconnect", "install"))
+    parser.add_argument("action", choices=(
+        "status", "connect", "disconnect", "install", "launch-connect", "launch-install",
+    ))
     args = parser.parse_args()
     try:
         if args.action == "status":
             print(json.dumps(status()))
+            return 0
+        if args.action.startswith("launch-"):
+            # The child owns the action lock for the full interactive login.
+            launch_terminal(args.action.removeprefix("launch-"))
             return 0
         # Prevent duplicate logins from multiple screens or panel instances.
         runtime = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
@@ -153,11 +216,7 @@ def main():
             elif args.action == "disconnect":
                 disconnect()
             else:
-                subprocess.run(
-                    ["sudo", "pacman", "-S", "--needed", "openconnect",
-                     "networkmanager-vpn-plugin-openconnect"], check=True,
-                )
-                print("VPN support installed. Click Connect in the panel.")
+                install_support()
         return 0
     except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as error:
         # CalledProcessError from authentication must not expose captured cookies.

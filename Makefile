@@ -2,4 +2,4 @@
 
 .PHONY: init
 init:
-	sudo pacman -S --noconfirm curl flatpak python uv swaylock
+	sudo pacman -S --noconfirm curl flatpak jq python uv swaylock

@@ -27,3 +27,19 @@ hl.window_rule({
     center = true,
     group = "barred",
 })
+
+-- FLiNG starts with a generic title and sets the game name after opening.
+local function move_gta3_trainer(window)
+    if not window or not window.mapped or not window.xwayland
+        or not window.title:match("^Grand Theft Auto III: The Definitive Edition .+ Trainer$") then
+        return
+    end
+
+    local workspace = "special:magic"
+    if window.workspace and window.workspace.name ~= workspace then
+        hl.dispatch(hl.dsp.window.move({ window = window, workspace = workspace, follow = false }))
+    end
+end
+
+hl.on("window.open", move_gta3_trainer)
+hl.on("window.title", move_gta3_trainer)

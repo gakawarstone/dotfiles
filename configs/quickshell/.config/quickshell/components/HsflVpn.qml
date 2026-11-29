@@ -13,8 +13,10 @@ MouseArea {
 
     property bool menuOpen: false
     property bool ready: false
+    property string setup: "manual"
     property string state: "disconnected"
     property string errorMessage: ""
+    property string statusErrorMessage: ""
     readonly property bool busy: terminalProcess.running || disconnectProcess.running
     readonly property string helper: Quickshell.shellPath("scripts/hsfl-vpn.py")
     readonly property string vpnFont: "MonaspiceKr Nerd Font"
@@ -27,11 +29,15 @@ MouseArea {
 
     function runAction() {
         errorMessage = "";
+        if (state === "unavailable" || (!ready && setup !== "arch")) {
+            refresh();
+            return;
+        }
         if (state === "connected") {
             disconnectProcess.running = true;
         } else {
-            terminalProcess.command = ["kitty", "--title", "HS Flensburg VPN", "-e",
-                "python3", helper, ready ? "connect" : "install"];
+            terminalProcess.command = ["python3", helper,
+                ready ? "launch-connect" : "launch-install"];
             terminalProcess.running = true;
         }
     }
@@ -50,16 +56,18 @@ MouseArea {
         onExited: exitCode => {
             if (exitCode !== 0) {
                 root.state = "unavailable";
-                root.errorMessage = statusError.text.trim() || "Cannot read VPN status.";
+                root.statusErrorMessage = statusError.text.trim() || "Cannot read VPN status.";
                 return;
             }
             try {
                 const status = JSON.parse(statusOutput.text);
                 root.ready = status.ready;
+                root.setup = status.setup || "manual";
                 root.state = status.state;
+                root.statusErrorMessage = status.error || "";
             } catch (error) {
                 root.state = "unavailable";
-                root.errorMessage = "Cannot read VPN status.";
+                root.statusErrorMessage = "Cannot read VPN status.";
             }
         }
     }
@@ -179,10 +187,14 @@ MouseArea {
 
                 Text {
                     Layout.fillWidth: true
-                    visible: root.state !== "connected"
+                    visible: root.state !== "connected" && root.state !== "unavailable"
                     text: root.ready
                         ? "Enter your university username and password in the terminal. Passwords are not saved."
-                        : "Install OpenConnect and its NetworkManager plugin first. The terminal will ask for your sudo password."
+                        : root.setup === "nixos"
+                            ? "VPN support is managed by ~/nix. Run sudo nixos-rebuild switch --flake .#gklaptop there, then recheck."
+                        : root.setup === "arch"
+                            ? "Install OpenConnect and its NetworkManager plugin first. The terminal will ask for your sudo password."
+                            : "Install OpenConnect and its NetworkManager plugin using your system configuration, then recheck."
                     wrapMode: Text.WordWrap
                     color: Theme.overlay2
                     font.family: root.vpnFont
@@ -191,8 +203,8 @@ MouseArea {
 
                 Text {
                     Layout.fillWidth: true
-                    visible: root.errorMessage !== ""
-                    text: root.errorMessage
+                    visible: text !== ""
+                    text: root.statusErrorMessage || root.errorMessage
                     wrapMode: Text.WrapAnywhere
                     color: Theme.red
                     font.family: root.vpnFont
@@ -208,8 +220,10 @@ MouseArea {
 
                     Text {
                         anchors.centerIn: parent
-                        text: root.busy ? "In progress…" : root.state === "connected"
-                            ? "Disconnect" : root.ready ? "Connect" : "Install VPN support"
+                        text: root.busy ? "In progress…" : root.state === "unavailable"
+                            ? "Retry" : root.state === "connected" ? "Disconnect"
+                            : root.ready ? "Connect" : root.setup === "arch"
+                            ? "Install VPN support" : "Recheck VPN support"
                         color: Theme.text
                         font.family: root.vpnFont
                         font.pixelSize: 14
@@ -220,7 +234,7 @@ MouseArea {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        enabled: !root.busy && root.state !== "connecting" && root.state !== "unavailable"
+                        enabled: !root.busy && root.state !== "connecting"
                         onClicked: root.runAction()
                     }
                 }

@@ -41,10 +41,13 @@ Scope {
             .sort((a, b) => lastPlayed(b) - lastPlayed(a) || a.name.localeCompare(b.name))
     }
     property bool open: false
+    property bool carouselMode: false
+    property int selectedIndex: -1
     property var steamGames: null
     property var recent: ({})
     property var confirmedGame: null
     readonly property bool launchInProgress: confirmPoster.running || ps5Pending || steamPending || gta3Pending
+    readonly property bool canBrowse: !launchInProgress && !collapsePoster.running
     property bool steamPending: false
     property string steamMessage: ""
     property bool gta3Pending: false
@@ -56,7 +59,14 @@ Scope {
     readonly property bool ps5Pending: ["checking", "waiting", "connecting"].includes(ps5Stage)
     readonly property bool ps5StreamVisible: ps5Stage === "connecting" && ToplevelManager.toplevels.values.some(window =>
         window.appId === "chiaki-ng-framegen" && window.fullscreen && !ps5Launch.existingStreams.includes(window))
+    readonly property string statusText: steamMessage || ps5Message
+        || (gta3Pending && gta3Handoff.activeGame ? "Жду заставку GTA3…" : gta3Message)
+        || (confirmPoster.running && !confirmedGame?.ps5Key ? "Запускаю…" : "")
+    readonly property bool statusError: ps5Stage === "error" || (steamMessage !== "" && !steamPending)
+        || (gta3Message !== "" && !gta3Pending)
+    readonly property string emptyText: library.running ? "Загружаю игры…" : "Игры не найдены"
 
+    onGamesChanged: selectedIndex = games.length ? Math.max(0, Math.min(selectedIndex, games.length - 1)) : -1
     onPs5StreamVisibleChanged: {
         if (ps5StreamVisible)
             Qt.callLater(root.finishPs5Handoff)
@@ -101,18 +111,26 @@ Scope {
         return {}
     }
 
-    function move(delta: int): void {
-        if (!games.length || launchInProgress || collapsePoster.running)
+    function selectGame(index: int): void {
+        if (!games.length || !canBrowse)
             return
         steamMessage = ""
         gta3Message = ""
         setPs5Status("", "")
-        list.currentIndex = (list.currentIndex + delta + games.length) % games.length
+        selectedIndex = (index + games.length) % games.length
+    }
+
+    function toggleLayout(): void {
+        if (!canBrowse)
+            return
+        carouselMode = !carouselMode
+        if (!carouselMode && selectedIndex >= 0)
+            list.positionViewAtIndex(selectedIndex, ListView.Contain)
     }
 
     function launch(): void {
-        const game = games[list.currentIndex]
-        if (!open || !game || focusMonitor.running || steamLaunch.running || launchInProgress || collapsePoster.running)
+        const game = games[selectedIndex]
+        if (!open || !game || focusMonitor.running || steamLaunch.running || !canBrowse)
             return
         steamMessage = ""
         gta3Message = ""
@@ -331,7 +349,7 @@ Scope {
         onExited: exitCode => {
             if (root.open) {
                 root.steamGames = exitCode === 0 ? JSON.parse(libraryOutput.text) : []
-                list.currentIndex = root.games.length ? 0 : -1
+                root.selectedIndex = root.games.length ? 0 : -1
                 list.positionViewAtBeginning()
             }
         }
@@ -391,8 +409,11 @@ Scope {
                 if (!root.open)
                     return
                 switch (action) {
-                case "up": root.move(-1); break
-                case "down": root.move(1); break
+                case "up": root.selectGame(root.selectedIndex - 1); break
+                case "down": root.selectGame(root.selectedIndex + 1); break
+                case "left": if (root.carouselMode) root.selectGame(root.selectedIndex - 1); break
+                case "right": if (root.carouselMode) root.selectGame(root.selectedIndex + 1); break
+                case "layout": root.toggleLayout(); break
                 case "launch": root.launch(); break
                 case "close": root.back(); break
                 }
@@ -485,6 +506,32 @@ Scope {
                 }
             }
 
+            Item {
+                anchors.fill: parent
+                visible: root.carouselMode
+                opacity: 1 - preview.expansion
+
+                Image {
+                    anchors.fill: parent
+                    source: root.open && root.carouselMode ? carousel.game?.artwork || "" : ""
+                    fillMode: Image.PreserveAspectCrop
+                    mipmap: true
+                    asynchronous: true
+                    retainWhileLoading: true
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: Qt.alpha(Theme.crust, 0.88) }
+                        GradientStop { position: 0.28; color: Qt.alpha(Theme.crust, 0.43) }
+                        GradientStop { position: 0.58; color: Qt.alpha(Theme.crust, 0.55) }
+                        GradientStop { position: 0.87; color: Qt.alpha(Theme.crust, 0.90) }
+                        GradientStop { position: 1; color: Theme.crust }
+                    }
+                }
+            }
+
             ColumnLayout {
                 id: browser
                 anchors.fill: parent
@@ -503,6 +550,7 @@ Scope {
 
                 RowLayout {
                     id: gameRow
+                    visible: !root.carouselMode
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     spacing: 36
@@ -512,7 +560,8 @@ Scope {
                         Layout.preferredWidth: Math.min(620, browser.width * 0.36)
                         Layout.fillHeight: true
                         model: root.games
-                        enabled: !root.launchInProgress && !collapsePoster.running
+                        currentIndex: root.selectedIndex
+                        enabled: root.canBrowse
                         spacing: 8
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
@@ -549,8 +598,7 @@ Scope {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    root.setPs5Status("", "")
-                                    list.currentIndex = row.index
+                                    root.selectGame(row.index)
                                     root.launch()
                                 }
                             }
@@ -559,7 +607,7 @@ Scope {
                         Text {
                             anchors.top: parent.top
                             visible: list.count === 0
-                            text: library.running ? "Загружаю игры…" : "Игры не найдены"
+                            text: root.emptyText
                             color: Theme.subtext1
                             font.pixelSize: 24
                         }
@@ -572,8 +620,23 @@ Scope {
                     }
                 }
 
+                GameCarousel {
+                    id: carousel
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: root.carouselMode
+                    enabled: root.canBrowse
+                    games: root.games
+                    selectedIndex: root.selectedIndex
+                    statusText: root.canBrowse ? root.statusText : ""
+                    statusError: root.statusError
+                    emptyText: root.emptyText
+                    onSelected: index => root.selectGame(index)
+                    onLaunchRequested: root.launch()
+                }
+
                 Text {
-                    text: "↑ ↓  Выбор       A  Запустить       B  Закрыть"
+                    text: (root.carouselMode ? "← →" : "↑ ↓") + "  Выбор       A  Запустить       B  Закрыть"
                     color: Theme.subtext1
                     font.pixelSize: 24
                 }
@@ -581,20 +644,25 @@ Scope {
 
             Rectangle {
                 id: preview
-                readonly property var game: root.confirmedGame ?? root.games[list.currentIndex]
+                readonly property var game: root.confirmedGame ?? root.games[root.selectedIndex]
+                readonly property rect origin: root.carouselMode
+                    ? Qt.rect(browser.x + carousel.x + carousel.posterRect.x,
+                        browser.y + carousel.y + carousel.posterRect.y, carousel.posterRect.width, carousel.posterRect.height)
+                    : Qt.rect(browser.x + gameRow.x + previewSlot.x,
+                        browser.y + gameRow.y + previewSlot.y, previewSlot.width, previewSlot.height)
                 property real expansion: 0
-                x: (browser.x + gameRow.x + previewSlot.x) * (1 - expansion)
-                y: (browser.y + gameRow.y + previewSlot.y) * (1 - expansion)
-                width: previewSlot.width + (scene.width - previewSlot.width) * expansion
-                height: previewSlot.height + (scene.height - previewSlot.height) * expansion
-                visible: !!game
+                x: origin.x * (1 - expansion)
+                y: origin.y * (1 - expansion)
+                width: origin.width + (scene.width - origin.width) * expansion
+                height: origin.height + (scene.height - origin.height) * expansion
+                visible: !!game && (!root.carouselMode || expansion > 0)
                 color: Theme.mantle
                 clip: true
 
                 Image {
                     id: artwork
                     anchors.fill: parent
-                    source: preview.game?.artwork || ""
+                    source: preview.game?.artwork || (root.carouselMode ? preview.game?.cover : "") || ""
                     fillMode: Image.PreserveAspectCrop
                     sourceSize.width: 1920
                     asynchronous: true
@@ -624,6 +692,7 @@ Scope {
                     anchors.bottom: parent.bottom
                     anchors.margins: 40 + 32 * preview.expansion
                     spacing: 10
+                    opacity: root.carouselMode ? preview.expansion : 1
 
                     Text {
                         visible: text !== ""
@@ -646,14 +715,10 @@ Scope {
                     Text {
                         width: parent.width
                         visible: text !== ""
-                        text: root.steamMessage || root.ps5Message
-                            || (root.gta3Pending && gta3Handoff.activeGame ? "Жду заставку GTA3…" : root.gta3Message)
-                            || (confirmPoster.running && !root.confirmedGame?.ps5Key ? "Запускаю…" : "")
+                        text: root.statusText
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
-                        color: root.ps5Stage === "error" || (root.steamMessage && !root.steamPending)
-                            || (root.gta3Message && !root.gta3Pending)
-                            ? Theme.red : Theme.text
+                        color: root.statusError ? Theme.red : Theme.text
                         font.pixelSize: 28
                     }
 
@@ -680,6 +745,31 @@ Scope {
                             }
                         }
                     }
+                }
+            }
+
+            Controls.Button {
+                id: layoutButton
+                anchors.right: closeButton.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: closeButton.verticalCenter
+                visible: root.canBrowse
+                text: root.carouselMode ? "X  Список" : "X  Карусель"
+                font.pixelSize: 22
+                horizontalPadding: 20
+                verticalPadding: 12
+                hoverEnabled: true
+                onClicked: root.toggleLayout()
+
+                contentItem: Text {
+                    text: layoutButton.text
+                    font: layoutButton.font
+                    color: layoutButton.hovered ? Theme.text : Theme.subtext1
+                }
+
+                background: Rectangle {
+                    radius: 10
+                    color: layoutButton.hovered ? Theme.surface0 : "transparent"
                 }
             }
 

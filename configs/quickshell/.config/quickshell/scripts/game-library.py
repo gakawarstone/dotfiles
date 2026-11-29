@@ -51,6 +51,13 @@ def steam_games():
                     *sorted(art_dir.glob("*/library_header.jpg")),
                     cache / f"{app_id}_header.jpg",
                 ) if path.is_file()), "")
+                cover = next((path.as_uri() for path in (
+                    art_dir / "library_600x900.jpg",
+                    art_dir / "library_capsule.jpg",
+                    *sorted(art_dir.glob("*/library_capsule.jpg")),
+                    *sorted(art_dir.glob("*/library_600x900.jpg")),
+                    cache / f"{app_id}_library_600x900.jpg",
+                ) if path.is_file()), "")
                 last_played = values.get("lastplayed", "")
                 steam = ["flatpak", "run", "com.valvesoftware.Steam"] if ".var" in root.parts else ["steam"]
                 games[app_id] = {
@@ -59,6 +66,7 @@ def steam_games():
                     "name": name,
                     "source": "Steam",
                     "artwork": artwork,
+                    "cover": cover,
                     "lastPlayed": int(last_played) * 1000 if last_played.isdecimal() else 0,
                     "command": [*steam, "-silent", f"steam://rungameid/{app_id}"],
                 }

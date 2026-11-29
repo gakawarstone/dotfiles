@@ -19,6 +19,10 @@ ShellRoot {
         id: notificationCenter
     }
 
+    BarWidgetSettings {
+        id: barWidgetSettings
+    }
+
     AppLauncher {}
     GameLauncher {}
     EnergyMeter {}
@@ -52,6 +56,7 @@ ShellRoot {
                 anchors.fill: parent
                 screen: modelData
                 hostname: hostnameFile.text().trim()
+                widgetSettings: barWidgetSettings
                 pomoState: globalPomoState
                 notificationController: notificationCenter
 

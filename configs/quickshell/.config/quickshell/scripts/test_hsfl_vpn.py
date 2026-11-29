@@ -3,6 +3,7 @@
 import importlib.util
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -19,6 +20,100 @@ AUTH = (
 
 
 class VpnTests(unittest.TestCase):
+    def test_login_uses_installed_foot_and_the_same_python_interpreter(self):
+        with patch.object(vpn.shutil, "which", side_effect=lambda cmd: "/bin/foot" if cmd == "foot" else None), \
+                patch.object(vpn.subprocess, "run") as run:
+            vpn.launch_terminal("connect")
+            run.assert_called_once_with(
+                ["/bin/foot", "--title", vpn.PROFILE, "-e", vpn.sys.executable,
+                 str(Path(vpn.__file__).resolve()), "connect"], check=True,
+            )
+
+    def test_login_falls_back_to_kitty(self):
+        with patch.object(vpn.shutil, "which", side_effect=lambda cmd: "/bin/kitty" if cmd == "kitty" else None), \
+                patch.object(vpn.subprocess, "run") as run:
+            vpn.launch_terminal("install")
+            command = run.call_args.args[0]
+            self.assertEqual(command[0], "/bin/kitty")
+            self.assertEqual(command[-1], "install")
+
+    def test_missing_terminal_is_reported_without_starting_a_login(self):
+        with patch.object(vpn.shutil, "which", return_value=None), \
+                patch.object(vpn.subprocess, "run") as run:
+            with self.assertRaisesRegex(RuntimeError, "No login terminal found"):
+                vpn.launch_terminal("connect")
+            run.assert_not_called()
+
+    def test_support_detects_nixos_and_arch_plugins(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for relative in ("run/current-system/sw/lib", "usr/lib", "usr/lib64"):
+                directory = root / relative / "NetworkManager/VPN"
+                directory.mkdir(parents=True)
+                with self.subTest(path=relative), \
+                        patch.object(vpn, "PLUGIN_DIRS", (directory,)), \
+                        patch.object(vpn.shutil, "which", return_value="/bin/tool"):
+                    self.assertFalse(vpn.support_available())
+                    (directory / "nm-openconnect-service.name").touch()
+                    self.assertTrue(vpn.support_available())
+                    for missing in ("nmcli", "openconnect"):
+                        with patch.object(vpn.shutil, "which", side_effect=lambda cmd: None if cmd == missing else "/bin/tool"):
+                            self.assertFalse(vpn.support_available())
+
+    def test_nixos_setup_takes_precedence_over_pacman_on_path(self):
+        with patch.object(vpn.Path, "exists", return_value=True), \
+                patch.object(vpn.shutil, "which", return_value="/bin/pacman"):
+            self.assertEqual(vpn.setup_method(), "nixos")
+
+    def test_missing_nixos_support_never_runs_a_package_manager(self):
+        with patch.object(vpn, "support_available", return_value=False), \
+                patch.object(vpn, "setup_method", return_value="nixos"), \
+                patch.object(vpn.subprocess, "run") as run:
+            with self.assertRaisesRegex(RuntimeError, "nixos-rebuild switch"):
+                vpn.install_support()
+            run.assert_not_called()
+
+    def test_install_is_a_noop_when_support_is_present(self):
+        with patch.object(vpn, "support_available", return_value=True), \
+                patch.object(vpn.subprocess, "run") as run:
+            vpn.install_support()
+            run.assert_not_called()
+
+    def test_arch_install_preserves_existing_workflow(self):
+        with patch.object(vpn, "support_available", return_value=False), \
+                patch.object(vpn, "setup_method", return_value="arch"), \
+                patch.object(vpn.subprocess, "run") as run:
+            vpn.install_support()
+            run.assert_called_once_with(
+                ["sudo", "pacman", "-S", "--needed", "openconnect",
+                 "networkmanager-vpn-plugin-openconnect"], check=True,
+            )
+
+    def test_status_reports_ready_without_a_vpn_profile(self):
+        with patch.object(vpn, "support_available", return_value=True), \
+                patch.object(vpn, "setup_method", return_value="nixos"), \
+                patch.object(vpn, "nmcli", return_value="running"), \
+                patch.object(vpn, "profile_uuid", return_value=None):
+            self.assertEqual(vpn.status(), {"ready": True, "setup": "nixos", "state": "disconnected"})
+
+    def test_stopped_service_does_not_look_like_missing_support(self):
+        with patch.object(vpn, "support_available", return_value=True), \
+                patch.object(vpn, "nmcli", return_value="not running"), \
+                patch.object(vpn, "profile_uuid") as profile:
+            result = vpn.status()
+            self.assertTrue(result["ready"])
+            self.assertEqual(result["state"], "unavailable")
+            self.assertIn("Start NetworkManager.service", result["error"])
+            profile.assert_not_called()
+
+    def test_nmcli_failure_keeps_the_diagnostic_in_status(self):
+        with patch.object(vpn.subprocess, "check_output", side_effect=subprocess.CalledProcessError(
+            8, ["nmcli"], stderr="Error: NetworkManager is not running.\n"
+        )):
+            result = vpn.status()
+            self.assertEqual(result["state"], "unavailable")
+            self.assertEqual(result["error"], "Error: NetworkManager is not running.")
+
     def test_auth_is_parsed_without_evaluating_shell(self):
         result = vpn.parse_auth(AUTH.replace("session-secret", "$(touch /tmp/no);`id`"))
         self.assertEqual(result["COOKIE"], "$(touch /tmp/no);`id`")
@@ -77,12 +172,10 @@ class VpnTests(unittest.TestCase):
             self.assertEqual(vpn.connection_state("vpn-id"), "disconnected")
 
     def test_cookie_goes_through_stdin_and_keeps_redirect_and_resolve(self):
-        with patch.object(vpn.shutil, "which", return_value="/usr/bin/openconnect"), \
-                patch.object(vpn, "PLUGIN") as plugin, \
+        with patch.object(vpn, "support_available", return_value=True), \
                 patch.object(vpn, "ensure_profile", return_value="vpn-id"), \
                 patch.object(vpn, "connection_state", return_value="disconnected"), \
                 patch.object(vpn.subprocess, "run") as run:
-            plugin.is_file.return_value = True
             run.return_value.stdout = AUTH
             vpn.connect()
         auth_call, activate_call = run.call_args_list
@@ -95,12 +188,10 @@ class VpnTests(unittest.TestCase):
         self.assertIn("/dev/stdin", activate_call.args[0])
 
     def test_failed_login_does_not_activate_a_tunnel(self):
-        with patch.object(vpn.shutil, "which", return_value="/usr/bin/openconnect"), \
-                patch.object(vpn, "PLUGIN") as plugin, \
+        with patch.object(vpn, "support_available", return_value=True), \
                 patch.object(vpn, "ensure_profile", return_value="vpn-id"), \
                 patch.object(vpn, "connection_state", return_value="disconnected"), \
                 patch.object(vpn.subprocess, "run") as run:
-            plugin.is_file.return_value = True
             run.side_effect = subprocess.CalledProcessError(1, ["openconnect"])
             with self.assertRaises(subprocess.CalledProcessError):
                 vpn.connect()

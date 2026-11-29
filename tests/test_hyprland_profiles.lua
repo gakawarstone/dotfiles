@@ -86,10 +86,24 @@ for _, case in ipairs({ { "archlinux", 6 }, { "gklaptop", 100 } }) do
 end
 
 local rules = {}
+local window_events = {}
+local dispatched
 local rules_env = setmetatable({
-    hl = { window_rule = function(rule) rules[rule.name] = rule end },
+    hl = {
+        window_rule = function(rule) rules[rule.name] = rule end,
+        on = function(event, callback) window_events[event] = callback end,
+        dispatch = function(action) dispatched = action end,
+        dsp = { window = { move = function(action) return action end } },
+    },
 }, { __index = _G })
 assert(loadfile(root .. "hosts/pc-window-rules.lua", "t", rules_env))()
 assert(rules["rdr2-fullscreen"].fullscreen)
+assert(rules["ps5-launch-window"].float)
+local trainer = { mapped = true, xwayland = true, title = "FLiNG Trainer", workspace = { name = "1" } }
+window_events["window.open"](trainer)
+assert(dispatched == nil)
+trainer.title = "Grand Theft Auto III: The Definitive Edition v1.0 Trainer"
+window_events["window.title"](trainer)
+assert(dispatched.window == trainer and dispatched.workspace == "special:magic" and dispatched.follow == false)
 assert(source:find('hl.bind%("CTRL %+ SHIFT %+ 2"'))
 print("Hyprland profile tests passed")

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>GKNet · Диагностика FRITZ!Box</title>
+  <style>
+    body { margin: 2rem auto; max-width: 42rem; padding: 0 1rem; font: 1.05rem/1.6 system-ui, sans-serif; }
+    h1 { line-height: 1.2; }
+    li { margin-block: .85rem; }
+    pre { overflow-x: auto; padding: .85rem; border: 1px solid GrayText; border-radius: .4rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>GKNet пропала. Что сохранить до перезагрузки FRITZ!Box</h1>
+    <p><strong>Пока не перезагружай роутер и не нажимай «Neu verbinden».</strong> Сначала сохрани состояние сбоя. После перезапуска журнал событий начинается заново.</p>
+
+    <ol>
+      <li>Запиши точное время сбоя. Если возможно, подключи компьютер кабелем к LAN 2 или LAN 3 и открой <a href="http://192.168.178.1/">192.168.178.1</a>. Запиши, открывается ли панель и пропал ли интернет по кабелю. LAN 1 занят подключением к оптическому терминалу.</li>
+      <li>Если панель открывается, зайди на <a href="http://192.168.178.1/support.lua">страницу поддержки</a> или через <strong>Hilfe und Info → FRITZ!Box Support</strong>. Выбери <strong>Support-Daten speichern</strong>, если нужно — отметь <strong>Support-Daten</strong>, и нажми кнопку сохранения. Дождись, пока TXT полностью скачается.</li>
+      <li>По возможности сделай скриншот <strong>Internet → Online-Monitor → Verbindungsdetails</strong> и сохрани <strong>System → Ereignisse → Alle Ereignismeldungen</strong>. Запиши или сфотографируй индикаторы <strong>PON, LOS и LAN</strong> на оптическом терминале, если они есть. Если панель роутера недоступна даже по кабелю, отметь это и зафиксируй индикаторы.</li>
+      <li>С компьютера в GKNet запусти проверки ниже и сохрани их вывод. IPv4 у этого подключения работает через DS-Lite. Если IPv6 отвечает, а IPv4 нет, это повод проверить туннель DS-Lite и шлюз провайдера.</li>
+    </ol>
+
+    <pre><code>date -Is
+ping -c 3 -W 2 192.168.178.1
+ping -c 3 -W 2 1.1.1.1
+ping -6 -c 3 -W 2 2606:4700:4700::1111
+timeout 8 getent ahosts example.com</code></pre>
+
+    <p>После сбора данных, если панель доступна, попробуй <strong>Internet → Online-Monitor → Verbindungsdetails → Neu verbinden</strong>. Отметь, помогло ли переподключение. Если интернет не вернулся, перезагрузи FRITZ!Box и запиши время восстановления.</p>
+    <p>Для разбора понадобятся TXT, точное время сбоя, состояние индикаторов и результат проверки по кабелю. Полный TXT содержит сведения о домашней сети, поэтому отправляй его приватно.</p>
+  </main>
+</body>
+</html>

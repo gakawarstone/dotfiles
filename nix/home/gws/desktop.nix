@@ -32,6 +32,7 @@ let
     runtimeInputs = with pkgs; [
       coreutils
       glib
+      jq
       kdePackages.kconfig
       procps
       syncOkularTheme
