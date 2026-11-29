@@ -1,0 +1,3 @@
+-Dsun.awt.wl.WindowDecorationStyle=server
+-Dide.linux.hide.native.title=false
+-Dawt.toolkit.name=XToolkit
