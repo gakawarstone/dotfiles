@@ -37,12 +37,13 @@ Required paths used directly by this configuration:
 | `configs/herdr/.config/herdr` | Home Manager symlink for the Herdr configuration |
 | `configs/hyprland/.config/hypr` | Home Manager symlink for the Hyprland configuration |
 | `configs/foot/.config/foot` | Mutable theme link used by `toggle_theme` |
-| `configs/quickshell/.config/quickshell` | Mutable theme link used by `toggle_theme` |
+| `configs/quickshell/.config/quickshell` | Home Manager symlink for the panel configuration and mutable theme |
 
-`nix/home/gws/dotfiles.nix` manages the Herdr and Hyprland links. Before activation,
-inspect `~/.config/hypr` and preserve any existing configuration or Stow link;
-Home Manager needs to take ownership of that path. The checkout must contain
-the laptop profile before enabling this link. `nix/home/gws/desktop.nix` installs the
+Before the first activation, preserve any existing local configurations or Stow
+links at `~/.config/hypr` and `~/.config/quickshell` so Home Manager can manage
+those paths. Put the intended laptop configurations in `~/dotfiles` first.
+Hyprland starts Quickshell and Hyprpaper when the laptop session opens. Launch
+the browser and other apps manually. `nix/home/gws/desktop.nix` installs the
 shell wrappers with their runtime dependencies. `screen`, `toggle_theme` and its
 Okular helper use repository snapshots, so changes require a rebuild. Keep the
 checkout available at this location for the mutable configurations and themes.
@@ -51,6 +52,62 @@ Other desktop configuration in this repository must be installed using the
 root README's setup instructions. Home Manager also supports the shared agent skills described in
 the [shared skills guide](shared-skills.md). The Nix configuration manages the
 links and wrappers listed above. The VM does not depend on this checkout.
+
+## Laptop trial and rollback
+
+Use a local console. Build the candidate first and record its Git revision,
+`readlink -f /run/booted-system`, and
+`readlink -f /nix/var/nix/profiles/system` so you can identify the working boot
+entries. Make sure the mutable sources under `~/dotfiles` contain the intended
+configurations.
+
+Before `make -C nix test CONFIGURATION=gklaptop`, save each occupied path that
+the trial needs to take over. Run as the desktop user from the repository root.
+The example lists the seven paths moved during the November trial. Include only
+occupied paths that need to move, and record the suffix and list for recovery.
+
+```sh
+suffix=".pre-dotfiles-$(date +%Y%m%dT%H%M%S)"
+printf 'Trial backup suffix: %s\n' "$suffix"
+bash scripts/trial-home-paths.sh save "$suffix" \
+  .config/hypr .config/quickshell .config/foot/foot.ini .config/foot/theme.ini \
+  .codex/AGENTS.md .config/fish/config.fish .config/lazygit/config.yml
+```
+
+Once `save` succeeds and you have recorded the suffix, run
+`make -C nix test CONFIGURATION=gklaptop`.
+
+`test` changes the running system and keeps the boot default. To roll back,
+boot the previously working entry, using the boot menu if needed. Compare
+`readlink -f /run/booted-system` with the recorded path or the older entry you
+selected. Wait for `home-manager-gws.service` to finish before restoring home
+paths. Home Manager can remove trial links when the booted generation does not
+provide them. It leaves the saved originals alongside those paths.
+
+Set `suffix` to the recorded value in the new console and run `restore` with
+the same paths. For the November trial, the recorded suffix was
+`.pre-dotfiles-gklaptop-activate.FVmO3qnp`.
+
+```sh
+bash scripts/trial-home-paths.sh restore "$suffix" \
+  .config/hypr .config/quickshell .config/foot/foot.ini .config/foot/theme.ini \
+  .codex/AGENTS.md .config/fish/config.fish .config/lazygit/config.yml
+```
+
+The script keeps all backups. It copies missing paths back, including the exact
+targets of saved symlinks, and reports any occupied path for inspection. Compare
+each occupied path with its backup and keep the one appropriate to the booted
+generation. If the trial left a generated file or a dangling link, inspect it
+and move it aside individually before retrying. Run `restore` a second time to
+check that it leaves the recovered paths in place. Verify the config contents
+and symlink targets, then start a fresh graphical session.
+
+The minimal NixOS VM test exercises the normal reboot and a one-time selection
+of an older entry. Run it from the repository root on a machine with KVM.
+
+```sh
+nix build --no-link --impure --file nix/tests/gklaptop-trial-rollback.nix
+```
 
 ## Codex instructions handoff
 

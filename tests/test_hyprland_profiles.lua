@@ -27,11 +27,18 @@ end
 local required = {}
 local monitor_count = 0
 local workspace_rules = {}
+local startup
+local started_commands = {}
 local env = setmetatable({
     hl = {
         monitor = function() monitor_count = monitor_count + 1 end,
         device = function() end,
         workspace_rule = function(rule) workspace_rules[#workspace_rules + 1] = rule end,
+        on = function(event, callback)
+            assert(event == "hyprland.start" and startup == nil)
+            startup = callback
+        end,
+        exec_cmd = function(command) started_commands[#started_commands + 1] = command end,
     },
     require = function(name) required[name] = true end,
 }, { __index = _G })
@@ -42,7 +49,12 @@ required = {}
 monitor_count = 0
 workspace_rules = {}
 assert(loadfile(root .. "hosts/laptop.lua", "t", env))()
-assert(next(required) == nil, "laptop profile must not load autostart")
+assert(next(required) == nil, "laptop must not load the PC startup modules")
+assert(#started_commands == 0, "laptop must wait until Hyprland starts")
+assert(startup, "laptop must register startup for the panel and wallpaper")()
+assert(#started_commands == 2)
+assert(started_commands[1] == "quickshell --no-duplicate")
+assert(started_commands[2] == "hyprpaper")
 assert(monitor_count == 0, "laptop profile must not configure external monitors")
 assert(#workspace_rules == 2, "laptop profile must define two workspace rules")
 local scrolling_workspaces = {}

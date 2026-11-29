@@ -110,7 +110,7 @@
           ./nix/home/gws/arch-lock.nix
           ./nix/home/gws/arch-hyprland.nix
           ./nix/home/gws/arch-foot.nix
-          ./nix/home/gws/arch-quickshell.nix
+          ./nix/home/gws/quickshell.nix
           ./nix/home/gws/arch-thunderbird-theme.nix
           ./nix/home/gws/arch-sunshine.nix
           ./nix/home/gws/arch-zen.nix
