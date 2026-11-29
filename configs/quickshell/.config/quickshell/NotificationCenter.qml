@@ -15,6 +15,10 @@ Scope {
     property var activeAnchor: null
     readonly property int historyCount: historyModel.count
 
+    GKNetMonitor {
+        id: homeNetwork
+    }
+
     function registerAnchor(anchorItem, screen) {
         if (!activeAnchor) {
             activeAnchor = anchorItem
@@ -105,7 +109,7 @@ Scope {
     PanelWindow {
         id: toastWindow
         screen: root.activeScreen
-        visible: notificationServer.trackedNotifications.values.length > 0 && !root.centerOpen
+        visible: !root.centerOpen && (homeNetwork.alertVisible || notificationServer.trackedNotifications.values.length > 0)
         color: "transparent"
         implicitWidth: 380
         implicitHeight: toastColumn.implicitHeight
@@ -129,6 +133,17 @@ Scope {
             anchors.left: parent.left
             anchors.right: parent.right
             spacing: 8
+
+            NotificationCard {
+                visible: homeNetwork.alertVisible
+                Layout.fillWidth: true
+                appIcon: "network-wireless-offline-symbolic"
+                summary: "GKNet без интернета"
+                body: "Нажми, чтобы открыть шпаргалку и сохранить диагностику FRITZ!Box до перезагрузки."
+                urgency: NotificationUrgency.Critical
+                activateAction: function() { homeNetwork.openGuide() }
+                closeAction: function() { homeNetwork.dismissAlert() }
+            }
 
             Repeater {
                 model: notificationServer.trackedNotifications

@@ -46,6 +46,10 @@ RowLayout {
             if (!UPower.displayDevice) return ""
             const rawPct = UPower.displayDevice.percentage * 100
             const pct = Math.round(rawPct)
+            if (showEstimate && UPower.displayDevice.state === UPowerDeviceState.Charging) {
+                const time = formatTime(UPower.displayDevice.timeToFull / 60)
+                if (time) return `${pct}% ${time} to full`
+            }
             if (showEstimate && UPower.displayDevice.state === UPowerDeviceState.Discharging && rawPct > 20) {
                 // Approximate time to 20% from UPower's time-to-empty estimate.
                 const secondsToEmpty = UPower.displayDevice.timeToEmpty ? UPower.displayDevice.timeToEmpty : 0
@@ -53,7 +57,7 @@ RowLayout {
                     ? (secondsToEmpty / 60) * ((rawPct - 20) / rawPct)
                     : 0
                 const time = formatTime(minutesToTwenty)
-                if (time) return `${pct}% · ${time} to 20%`
+                if (time) return `${pct}% ${time} to 20%`
             }
             return pct + "%"
         }

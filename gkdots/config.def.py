@@ -30,4 +30,6 @@ INCLUDED_CONFIGS = [
     ConfigDirLinkingInfo("foot", prepare=prepare_foot),
     ConfigDirLinkingInfo("okular"),
     ConfigDirLinkingInfo("codex"),
+    ConfigDirLinkingInfo("herdr"),
+    ConfigDirLinkingInfo("idea"),
 ]

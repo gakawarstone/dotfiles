@@ -12,24 +12,26 @@ Rectangle {
     property var notificationController
     property string hostname: ""
     required property BarWidgetSettings widgetSettings
+    readonly property bool isLaptop: hostname === "gklaptop"
     readonly property var widgetOverrides: widgetSettings?.overrides ?? ({})
 
     // Defaults after ?? can depend on the hostname.
     readonly property bool showWorkspaces: widgetOverrides.showWorkspaces ?? true
     readonly property bool showMedia: widgetOverrides.showMedia ?? true
-    readonly property bool showNetworkSpeed: widgetOverrides.showNetworkSpeed ?? (hostname !== "archlinux")
+    readonly property bool showNetworkSpeed: widgetOverrides.showNetworkSpeed ?? (hostname !== "archlinux" && !isLaptop)
     readonly property bool showCodexUsage: widgetOverrides.showCodexUsage ?? true
-    readonly property bool showWifi: widgetOverrides.showWifi ?? (hostname === "archlinux")
+    readonly property bool showWifi: widgetOverrides.showWifi ?? (hostname === "archlinux" || isLaptop)
     readonly property bool showHsflVpn: widgetOverrides.showHsflVpn ?? (hostname !== "archlinux")
     readonly property bool showPs5: widgetOverrides.showPs5 ?? (hostname === "archlinux")
-    readonly property bool showLanMouse: widgetOverrides.showLanMouse ?? (hostname !== "archlinux")
-    readonly property bool showPomodoro: widgetOverrides.showPomodoro ?? true
-    readonly property bool showVolume: widgetOverrides.showVolume ?? true
-    readonly property bool showMicrophone: widgetOverrides.showMicrophone ?? true
+    readonly property bool showLanMouse: widgetOverrides.showLanMouse ?? (hostname !== "archlinux" && !isLaptop)
+    readonly property bool showPomodoro: widgetOverrides.showPomodoro ?? !isLaptop
+    readonly property bool showVolume: widgetOverrides.showVolume ?? !isLaptop
+    readonly property bool showMicrophone: widgetOverrides.showMicrophone ?? !isLaptop
+    readonly property bool showCpu: widgetOverrides.showCpu ?? isLaptop
     readonly property bool showBluetooth: widgetOverrides.showBluetooth ?? true
     readonly property bool showBattery: widgetOverrides.showBattery ?? true
     readonly property bool showKeyboardLayout: widgetOverrides.showKeyboardLayout ?? true
-    readonly property bool showNotificationIndicator: widgetOverrides.showNotificationIndicator ?? (hostname !== "archlinux")
+    readonly property bool showNotificationIndicator: widgetOverrides.showNotificationIndicator ?? (hostname !== "archlinux" && !isLaptop)
 
     RowLayout {
         anchors.fill: parent
@@ -63,7 +65,12 @@ Rectangle {
                 sourceComponent: NetworkSpeed {}
             }
             CodexUsage { visible: root.showCodexUsage }
-            Wifi { visible: root.showWifi }
+            Loader {
+                Layout.fillHeight: true
+                active: root.showWifi && !root.isLaptop
+                visible: active
+                sourceComponent: Wifi {}
+            }
             Loader {
                 Layout.fillHeight: true
                 active: root.showHsflVpn
@@ -87,8 +94,29 @@ Rectangle {
                 visible: active
                 sourceComponent: Pomodoro { pomoState: root.pomoState }
             }
-            Volume { visible: root.showVolume }
-            Microphone { visible: root.showMicrophone }
+            Loader {
+                Layout.fillHeight: true
+                active: root.showVolume
+                visible: active
+                sourceComponent: Volume {}
+            }
+            Loader {
+                Layout.fillHeight: true
+                active: root.showMicrophone
+                visible: active
+                sourceComponent: Microphone {}
+            }
+            Loader {
+                Layout.fillHeight: true
+                active: root.showWifi && root.isLaptop
+                visible: active
+                sourceComponent: Wifi {}
+            }
+            Loader {
+                active: root.showCpu
+                visible: active
+                sourceComponent: Cpu {}
+            }
             Bluetooth { visible: root.showBluetooth }
             Battery { visible: root.showBattery && UPower.displayDevice && UPower.displayDevice.isLaptopBattery }
             KeyboardLayout { visible: root.showKeyboardLayout }

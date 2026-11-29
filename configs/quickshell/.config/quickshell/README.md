@@ -1,7 +1,15 @@
 # HS Flensburg VPN
 
-Click **HSFL** next to Wi-Fi, then **Install VPN support** on first use.
-The Kitty terminal installs `openconnect` and
+Click **HSFL** next to Wi-Fi. On NixOS, `~/nix/modules/system/base.nix`
+enables NetworkManager and installs OpenConnect with its NetworkManager plugin.
+Apply changes from `~/nix` using `sudo nixos-rebuild switch --flake .#gklaptop`,
+then click **Recheck VPN support** if needed. The helper recognizes the plugin
+under `/run/current-system/sw/lib/NetworkManager/VPN`; it does not run pacman
+on NixOS. A stopped or inaccessible NetworkManager shows **VPN unavailable**
+with the service error and a **Retry** button, separately from missing packages.
+
+On Arch, click **Install VPN support** on first use.
+The login terminal installs `openconnect` and
 `networkmanager-vpn-plugin-openconnect` using `sudo pacman -S --needed`.
 On older Arch installations the plugin package is called
 `networkmanager-openconnect`.
@@ -12,6 +20,9 @@ password in the terminal. The student group `HSFL-Studierende` and server
 or press Ctrl+C to cancel a login. Once connected, the terminal closes and
 NetworkManager keeps the tunnel running. Click **Disconnect** to stop it.
 The lock turns green when NetworkManager reports an active connection.
+The helper uses Foot when available, with Kitty as a fallback. If neither is
+installed, the panel shows an error. Terminal launch goes through the helper
+so a missing executable cannot silently swallow a click.
 
 The helper creates a system-wide `HS Flensburg VPN` NetworkManager profile
 with autoconnect disabled. OpenConnect requires an empty
@@ -20,9 +31,14 @@ profiles are repaired before login. Passwords are not saved. Session cookies
 are passed to NetworkManager through stdin, with secret storage disabled.
 OpenConnect uses normal certificate validation during login.
 
-The tunnel uses MTU 1280. Larger packets were dropped on the HSFL VPN path,
-causing HTTPS connections to stall despite a connected VPN and working DNS.
-The helper applies this setting to new and existing HSFL profiles before login.
+The helper requests MTU 1280 for new and existing HSFL profiles before login.
+The gateway can still negotiate MTU 1390. On this network that stalls GitLab
+HTTPS during the TLS handshake despite working DNS and ping. The NixOS
+configuration in `~/nix/modules/system/base.nix` installs a NetworkManager
+`vpn-pre-up` hook to enforce MTU 1280 on this VPN's actual tunnel interface.
+Apply `sudo nixos-rebuild switch --flake .#gklaptop` from `~/nix`, then reconnect
+the VPN to run the hook. The hook is generated from the Nix repository and
+installed by NixOS activation, including on fresh installations.
 
 VPN login requires your university credentials. The connection cannot be
 verified without them. NetworkManager manages the VPN routes and DNS.

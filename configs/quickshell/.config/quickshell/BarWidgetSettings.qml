@@ -22,6 +22,7 @@ PopupWindow {
         showPomodoro: "Pomodoro",
         showVolume: "Громкость",
         showMicrophone: "Микрофон",
+        showCpu: "Процессор",
         showBluetooth: "Bluetooth",
         showBattery: "Батарея",
         showKeyboardLayout: "Раскладка клавиатуры",
