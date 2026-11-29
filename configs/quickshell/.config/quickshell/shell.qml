@@ -21,6 +21,7 @@ ShellRoot {
 
     AppLauncher {}
     EnergyMeter {}
+    ScreenTime {}
     Ps5LaunchWindow {}
 
     Pomodoro.TimerLogic {

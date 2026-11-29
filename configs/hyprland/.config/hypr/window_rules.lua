@@ -16,6 +16,15 @@ hl.window_rule({
 })
 
 hl.window_rule({
+    name = "screen-time-window",
+    match = { class = "^org\\.quickshell$", title = "^Screen Time$" },
+    float = true,
+    center = true,
+    size = { 650, 670 },
+    group = "barred",
+})
+
+hl.window_rule({
     name = "smart-gaps-borders-tv1",
     match = { workspace = "w[tv1]" },
     border_size = 0,
