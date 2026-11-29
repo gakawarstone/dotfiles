@@ -54,6 +54,10 @@ The checks do not make a later Stow invocation safe. Keep one installer responsi
 for each active target. The existing Stow workflow remains available for other
 packages. With no active shared skills, the target check is skipped.
 
+To hand selected skills to another Home Manager module, list their directory
+names in `dotfiles.sharedSkills.exclude` in the same configuration that imports
+the replacement. See [private Home Manager modules](private-home-manager.md).
+
 ## Evaluate and build without activation
 
 From the repository root:
