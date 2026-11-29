@@ -16,6 +16,14 @@ hl.window_rule({
 })
 
 hl.window_rule({
+    name = "kaufland-window",
+    match = { class = "^org\\.quickshell$", title = "^Акции Kaufland$" },
+    float = true,
+    center = true,
+    group = "barred",
+})
+
+hl.window_rule({
     name = "smart-gaps-borders-tv1",
     match = { workspace = "w[tv1]" },
     border_size = 0,
