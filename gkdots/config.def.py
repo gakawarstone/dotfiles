@@ -30,4 +30,5 @@ INCLUDED_CONFIGS = [
     ConfigDirLinkingInfo("okular"),
     ConfigDirLinkingInfo("codex"),
     ConfigDirLinkingInfo("herdr"),
+    ConfigDirLinkingInfo("idea"),
 ]
