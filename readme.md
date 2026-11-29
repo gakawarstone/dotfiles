@@ -14,7 +14,7 @@ A modular and automated configuration management system for Linux (Arch-based), 
    ```bash
    sudo pacman -S --needed base-devel
    ```
-   Then install other dependencies via:
+   Then install Python, Stow, wget, and uv (which provides `uvx`) via:
    ```bash
    make init
    ```
@@ -25,6 +25,18 @@ A modular and automated configuration management system for Linux (Arch-based), 
    ```bash
    make install
    ```
+
+   When Alacritty or Foot is included, installation builds its missing config
+   with `uvx` (from `uv`) using `main.env`. Set `JINJA_ENV=laptop` when
+   running `make install` to use the laptop profile. Existing generated configs
+   are left unchanged; rebuild them with `make` in the terminal's config
+   directory to change profiles. Foot defaults to the Mocha theme if its
+   `theme.ini` does not exist; an existing theme selection is preserved.
+   Any `ConfigDirLinkingInfo` can also specify `prepare=...`, a function that
+   receives the package directory as a `Path` and runs before Stow. See
+   `gkdots/prepare.py` for examples. Existing `gkdots/config.py` files need
+   the Alacritty and Foot `prepare` entries and imports from `config.def.py`
+   to enable their automatic preparation.
 
 ## 📂 Project Structure
 
@@ -49,4 +61,4 @@ A modular and automated configuration management system for Linux (Arch-based), 
 
 ## ⚠️ Warning
 
-This setup is primarily designed for **Arch Linux**. The `make init` command uses `pacman` and requires `base-devel` (for `make`). If you are on another distribution, ensure you have `stow`, `python`, and `make` installed manually.
+This setup is primarily designed for **Arch Linux**. The `make init` command uses `pacman` and requires `base-devel` (for `make`). If you are on another distribution, install `stow`, `python`, `make`, and `uv` (which provides `uvx`) manually.
