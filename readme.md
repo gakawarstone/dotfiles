@@ -35,6 +35,9 @@ On **Arch Linux** (standalone Home Manager):
    `ln -sfn mocha.ini configs/foot/.config/foot/theme.ini`. The theme stays
    mutable and is switched by `toggle_theme`.
 
+   For Zen, apply Home Manager again after the browser creates its default
+   profile on first launch. See the [Zen setup](configs/zen/readme.md).
+
 ## 📂 Project Structure
 
 - `flake.nix`, `nix/`: Nix configuration: hosts, Home Manager modules, packages, checks.
