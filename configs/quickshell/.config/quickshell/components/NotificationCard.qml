@@ -11,15 +11,17 @@ Rectangle {
     property string notificationImage: ""
     property string summary: ""
     property string body: ""
-    property string ps5Accent: ""
+    property string accentOverride: ""
+    property string iconGlyph: ""
+    property string actionLabel: ""
     property string timestamp: ""
     property int urgency: 1
-    property var activateAction
     property var closeAction
+    property var clickAction: closeAction
     property bool outlined: true
     property bool interactive: true
 
-    readonly property color accentColor: ps5Accent.length > 0 ? ps5Accent
+    readonly property color accentColor: accentOverride.length > 0 ? accentOverride
         : urgency === 2 ? Theme.red : (urgency === 0 ? Theme.overlay1 : Theme.mauve)
 
     implicitHeight: content.implicitHeight + 24
@@ -38,10 +40,7 @@ Rectangle {
         enabled: root.interactive
         hoverEnabled: root.interactive
         cursorShape: root.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: {
-            if (root.activateAction) root.activateAction()
-            else if (root.closeAction) root.closeAction()
-        }
+        onClicked: if (root.clickAction) root.clickAction()
     }
 
     RowLayout {
@@ -50,26 +49,27 @@ Rectangle {
         anchors.margins: 12
         spacing: 12
 
-        Rectangle {
+        Item {
             Layout.preferredWidth: 38
             Layout.preferredHeight: 38
             Layout.alignment: Qt.AlignTop
-            color: Theme.surface0
-            radius: 8
             clip: true
 
             Text {
                 anchors.centerIn: parent
-                text: "󰂚"
+                visible: iconImage.status !== Image.Ready
+                text: root.iconGlyph || "󰂚"
                 color: root.accentColor
                 font.family: "MonaspiceKr Nerd Font"
                 font.pixelSize: 24
             }
 
             Image {
+                id: iconImage
                 anchors.fill: parent
                 anchors.margins: root.notificationImage ? 0 : 7
-                source: root.notificationImage || (root.appIcon ? Quickshell.iconPath(root.appIcon, true) : "")
+                source: root.notificationImage || (root.appIcon.startsWith("file://") || root.appIcon.startsWith("/")
+                    ? root.appIcon : (root.appIcon ? Quickshell.iconPath(root.appIcon) : ""))
                 fillMode: root.notificationImage ? Image.PreserveAspectCrop : Image.PreserveAspectFit
                 visible: status === Image.Ready
             }
@@ -103,6 +103,7 @@ Rectangle {
 
                 Text {
                     text: "󰅖"
+                    visible: !!root.closeAction
                     color: closeMouse.containsMouse ? Theme.red : Theme.overlay1
                     font.family: "MonaspiceKr Nerd Font"
                     font.pixelSize: 18
@@ -135,13 +136,21 @@ Rectangle {
                 visible: root.body.length > 0
                 text: root.body
                 textFormat: Text.PlainText
-                color: root.ps5Accent.length > 0 ? root.accentColor : Theme.subtext0
+                color: root.accentOverride.length > 0 ? root.accentColor : Theme.subtext0
                 wrapMode: Text.Wrap
                 maximumLineCount: 4
                 elide: Text.ElideRight
                 Layout.fillWidth: true
                 font.family: "MonaspiceKr Nerd Font"
                 font.pixelSize: 16
+            }
+
+            Text {
+                visible: root.actionLabel.length > 0
+                text: root.actionLabel
+                color: Theme.text
+                font.family: "MonaspiceKr Nerd Font"
+                font.pixelSize: 13
             }
         }
     }

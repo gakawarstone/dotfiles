@@ -1,7 +1,6 @@
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Io
 import ".."
 
 MouseArea {
@@ -16,50 +15,51 @@ MouseArea {
 
     // This is the shared logic that will be instantiated in shell.qml
     component TimerLogic : Item {
+        id: timerState
+
         property int workTime: 15 * 60
         property int restTime: 15 * 60
         property int timeLeft: workTime
         property bool isRunning: false
+        property bool waitingForStart: false
         property string mode: "work"
+        readonly property string modeIcon: mode === "work" ? "󱎫" : "󱐌"
+
+        signal startPromptRequested()
 
         function toggle() {
-            isRunning = !isRunning
+            if (waitingForStart) startPromptRequested()
+            else isRunning = !isRunning
         }
 
         function reset() {
             isRunning = false
+            waitingForStart = false
             mode = "work"
             timeLeft = workTime
         }
 
-        function nextMode() {
-            if (mode === "work") {
-                mode = "rest"
-                timeLeft = restTime
-                notifyProcess.command = ["notify-send", "Pomodoro", "Work session finished! Time to rest.", "-u", "critical", "-i", "timer-symbolic"]
-            } else {
-                mode = "work"
-                timeLeft = workTime
-                notifyProcess.command = ["notify-send", "Pomodoro", "Rest finished! Back to work.", "-u", "critical", "-i", "timer-symbolic"]
-            }
-            notifyProcess.running = true
+        function finish() {
+            isRunning = false
+            mode = mode === "work" ? "rest" : "work"
+            timeLeft = mode === "rest" ? restTime : workTime
+            waitingForStart = true
+        }
+
+        function startNext() {
+            if (!waitingForStart) return
+            waitingForStart = false
+            isRunning = true
         }
 
         Timer {
             interval: 1000
-            running: parent.isRunning
+            running: timerState.isRunning
             repeat: true
             onTriggered: {
-                if (parent.timeLeft > 0) {
-                    parent.timeLeft--
-                } else {
-                    parent.nextMode()
-                }
+                timerState.timeLeft--
+                if (timerState.timeLeft <= 0) timerState.finish()
             }
-        }
-
-        Process {
-            id: notifyProcess
         }
     }
 
@@ -78,7 +78,7 @@ MouseArea {
         spacing: 8
 
         Text {
-            text: (pomoState && pomoState.mode === "work") ? "󱎫" : "󱐌"
+            text: pomoState ? pomoState.modeIcon : ""
             font.pixelSize: 18
             color: {
                 if (!pomoState || !pomoState.isRunning) return Theme.peach // Peach when paused
