@@ -69,3 +69,25 @@ The default console address is `192.168.178.60`. Set `PS5_PRO_HOST` in the deskt
 session to use another address.
 Change the default in the `showPs5` binding in `Bar.qml` to display the
 indicator on another host.
+
+# Parcel Tracker
+
+Откройте **Parcel Tracker** в лаунчере Quickshell или запустите
+`"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/parcels/launch.sh"`. Нажмите
+**Добавить** или Ctrl+N и введите трек-номер. Для номеров DHL Paket вида `JJD`
+с 18 цифрами срабатывает автоопределение. Перевозчика также можно выбрать вручную.
+Кнопка **На сайте** открывает отслеживание у перевозчика.
+Если на сайте номер нужно вводить вручную, приложение копирует его.
+
+Parcel Tracker загружает публичные статусы Hermes и DHL Paket напрямую.
+Если DHL не отвечает, откройте отслеживание через **На сайте**.
+Для DHL Express и Deutsche Post можно указать ключ **Shipment Tracking – Unified**
+через кнопку **DHL API**. Для DPD, GLS, UPS и FedEx отслеживание открывается в
+браузере. Приложение проверяет отправления с доступным обновлением при запуске,
+по F5 и каждые 30 минут, пока окно открыто.
+[Портал DHL API](https://developer.dhl.com/api-reference/shipment-tracking)
+
+Список, история и ключ DHL хранятся в
+`${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/parcels/shipments.json`.
+Файл доступен только вашему пользователю. Если у старой записи отсутствует
+перевозчик, его можно указать кнопкой **Изменить**.

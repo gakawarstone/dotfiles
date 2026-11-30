@@ -24,6 +24,14 @@ hl.window_rule({
 })
 
 hl.window_rule({
+    name = "parcel-tracker-window",
+    match = { class = "^org\\.quickshell$", title = "^Parcel Tracker$" },
+    float = true,
+    center = true,
+    group = "barred",
+})
+
+hl.window_rule({
     name = "smart-gaps-borders-tv1",
     match = { workspace = "w[tv1]" },
     border_size = 0,
