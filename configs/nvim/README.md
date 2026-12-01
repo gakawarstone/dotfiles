@@ -71,38 +71,3 @@ selection and takes precedence over `include`. Tools already on your
 ```
 
 List the available names with `nix eval --json github:gakawarstone/nvim#nvim-tools.availableTools`.
-The name `kotlin-language-server` also controls the Kotlin package supplied
-by an overlay.
-
-### Home Manager
-
-Add the flake to your inputs and import its module:
-
-```nix
-{
-  inputs.nvim.url = "github:gakawarstone/nvim";
-
-  outputs = { home-manager, nvim, ... }: {
-    # Add nvim.homeManagerModules.default to your Home Manager modules.
-  };
-}
-```
-
-Enable the configuration to include the bundle automatically. Use
-`tools.include` and `tools.exclude` to select from the same list. Use
-`extraPackages` to add your own tools and give them precedence on Neovim's
-`PATH`.
-
-```nix
-{
-  programs.gakawarstone-nvim = {
-    enable = true;
-    tools.exclude = [ "kotlin-language-server" ];
-    extraPackages = [ pkgs.jdt-language-server ];
-  };
-}
-```
-
-The module uses the caller's nixpkgs, including `kotlin-lsp` if an overlay
-provides it. The module owns `~/.config/nvim`. Remove any existing Home
-Manager declaration for that path before enabling it.
