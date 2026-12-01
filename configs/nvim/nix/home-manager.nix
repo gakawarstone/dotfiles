@@ -6,6 +6,8 @@
 }:
 let
   cfg = config.programs.gakawarstone-nvim;
+  tools = import ./tools.nix { inherit pkgs; };
+  toolNames = lib.types.listOf (lib.types.enum tools.availableTools);
 in
 {
   options.programs.gakawarstone-nvim = {
@@ -16,6 +18,25 @@ in
       default = pkgs.neovim;
       defaultText = lib.literalExpression "pkgs.neovim";
       description = "Neovim package to install.";
+    };
+
+    tools = {
+      include = lib.mkOption {
+        type = lib.types.nullOr toolNames;
+        default = null;
+        example = [
+          "lua-language-server"
+          "stylua"
+        ];
+        description = "Names of bundled tools to include. Null selects the full bundle.";
+      };
+
+      exclude = lib.mkOption {
+        type = toolNames;
+        default = [ ];
+        example = [ "kotlin-language-server" ];
+        description = "Names of bundled tools to exclude, even if they are selected by tools.include.";
+      };
     };
 
     extraPackages = lib.mkOption {
@@ -30,7 +51,7 @@ in
     home.packages = [
       (pkgs.writeShellApplication {
         name = "nvim";
-        runtimeInputs = [ cfg.package ] ++ cfg.extraPackages ++ [ (import ./tools.nix { inherit pkgs; }) ];
+        runtimeInputs = [ cfg.package ] ++ cfg.extraPackages ++ [ (tools.override cfg.tools) ];
         text = ''
           export NVIM_NIX=1
           exec ${cfg.package}/bin/nvim "$@"

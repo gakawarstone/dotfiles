@@ -44,19 +44,24 @@
         {
           nvim-tools = import ./nix/tools.nix { inherit pkgs; };
 
-          default = pkgs.writeShellApplication {
-            name = "nvim";
-            runtimeInputs = [
-              pkgs.neovim
-              self.packages.${system}.nvim-tools
-            ]
-            ++ corePackages pkgs;
-            text = ''
-              export NVIM_APPNAME=gakawarstone-nvim
-              export NVIM_NIX=1
-              exec ${pkgs.neovim}/bin/nvim -u "${configSource}/init.lua" "$@"
-            '';
-          };
+          default = pkgs.lib.makeOverridable (
+            {
+              tools ? self.packages.${system}.nvim-tools,
+            }:
+            pkgs.writeShellApplication {
+              name = "nvim";
+              runtimeInputs = [
+                pkgs.neovim
+                tools
+              ]
+              ++ corePackages pkgs;
+              text = ''
+                export NVIM_APPNAME=gakawarstone-nvim
+                export NVIM_NIX=1
+                exec ${pkgs.neovim}/bin/nvim -u "${configSource}/init.lua" "$@"
+              '';
+            }
+          ) { };
         }
       );
 
@@ -74,14 +79,19 @@
           pkgs = nixpkgs.legacyPackages.${system};
         in
         {
-          default = pkgs.mkShell {
-            packages = [
-              pkgs.neovim
-              self.packages.${system}.nvim-tools
-            ]
-            ++ corePackages pkgs;
-            NVIM_NIX = "1";
-          };
+          default = pkgs.lib.makeOverridable (
+            {
+              tools ? self.packages.${system}.nvim-tools,
+            }:
+            pkgs.mkShell {
+              packages = [
+                pkgs.neovim
+                tools
+              ]
+              ++ corePackages pkgs;
+              NVIM_NIX = "1";
+            }
+          ) { };
         }
       );
 
