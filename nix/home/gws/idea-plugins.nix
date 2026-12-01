@@ -34,7 +34,26 @@ let
     hash = "sha256-wDP00X+zworiq+IWYmv3C0IuwdPpZS6nXf3qBwEDhiI=";
     directory = "Catppuccin Theme";
   };
-  pluginDir = ".local/share/JetBrains/IdeaIC2026.2";
+  profile = "IdeaIC2026.2";
+  pluginDir = ".local/share/JetBrains/${profile}";
+  seedVmOptions = pkgs.writeShellApplication {
+    name = "seed-idea-vm-options";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      directory=$1
+      target="$directory/idea64.vmoptions"
+      if [[ -e "$target" || -L "$target" ]]; then
+        exit 0
+      fi
+
+      umask 077
+      mkdir -p -- "$directory"
+      staged=$(mktemp -- "$directory/.vmoptions.XXXXXX")
+      trap 'rm -f -- "$staged"' EXIT
+      cat ${../../../configs/idea/.config/JetBrains/IntelliJIdea2026.2/idea64.vmoptions} > "$staged"
+      mv -T --update=none -- "$staged" "$target"
+    '';
+  };
 in
 {
   options.dotfiles.ideaPlugins = {
@@ -46,4 +65,8 @@ in
     (lib.mkIf cfg.ideaVim { "${pluginDir}/IdeaVIM".source = ideaVim; })
     (lib.mkIf cfg.catppuccin { "${pluginDir}/Catppuccin Theme".source = catppuccin; })
   ];
+
+  config.home.activation.seedIdeaVmOptions = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run ${lib.getExe seedVmOptions} ${lib.escapeShellArg "${config.xdg.configHome}/JetBrains/${profile}"}
+  '';
 }

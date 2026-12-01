@@ -1,14 +1,17 @@
 # IntelliJ IDEA
 
-Custom VM options for IntelliJ IDEA 2026.2. `-Dawt.toolkit.name=XToolkit`
-runs IDEA through XWayland. When using native Wayland, the `WindowDecorationStyle`
-option lets the compositor handle window decorations. `ide.linux.hide.native.title=false`
-disables IDEA's custom Linux title bar so it does not draw its own window controls.
-Restart IDEA after changing these options.
+Custom VM options for IntelliJ IDEA 2026.2. IDEA selects the toolkit from the
+session. In native Wayland, `WindowDecorationStyle=server` requests compositor
+decorations. `ide.linux.hide.native.title=false` disables the IDEA feature
+that hides the native title bar and combines it with the main menu.
 
-Install with `stow -d ~/dotfiles/configs -t ~ idea`. When upgrading IDEA, move
-the VM options file to the new version's configuration directory and reinstall
-the link.
+On Arch, Home Manager creates a writable options file in `IdeaIC2026.2` when
+it is missing. Existing options stay available under **Help → Edit Custom VM
+Options**. To apply the two settings to an existing file, add them there and
+remove any `-Dawt.toolkit.name=XToolkit` override. Restart IDEA afterwards.
 
-See the [JetBrains explanation](https://youtrack.jetbrains.com/articles/SUPPORT-A-639/Why-window-control-buttons-in-IDE-look-or-placed-differently-from-other-Linux-applications).
-See also [how to switch between Wayland and XWayland](https://youtrack.jetbrains.com/projects/DCVR/articles/SUPPORT-A-1166/Linux-how-to-turn-on-off-native-Wayland-mode).
+For an installation that uses `IntelliJIdea2026.2`, the `idea` directory can
+also be installed with `stow -d ~/dotfiles/configs -t ~ idea`.
+
+See [JetBrains' explanation of window decorations](https://support.jetbrains.com/hc/en-us/articles/40254552079634-Why-window-control-buttons-in-IDE-look-or-placed-differently-from-other-Linux-applications)
+and [how IDEA selects Wayland](https://support.jetbrains.com/hc/en-us/articles/40248905603986-Linux-how-to-turn-on-off-native-Wayland-mode).
