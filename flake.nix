@@ -15,6 +15,7 @@
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    private-home.url = "path:./nix/home/private";
   };
 
   outputs =
@@ -85,6 +86,7 @@
       homeConfigurations."gws@arch" = inputs.home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
         modules = [
+          inputs.private-home.homeManagerModules.default
           ./nix/home/gws/shared-skills.nix
           ./nix/home/gws/codex.nix
           ./nix/home/gws/arch-bat.nix

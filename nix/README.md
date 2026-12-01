@@ -25,6 +25,7 @@ nix/modules/system/    System defaults, basic tools, fonts, SOPS integration
 nix/modules/services/  Audio, eduroam, and GnuPG services
 nix/modules/desktop/   Desktop sessions and their system requirements
 nix/home/gws/          Personal apps, editor, Git, SSH, and secrets
+nix/home/private/      Empty public default for the private Home Manager layer
 nix/packages/          Local derivations; gkpager owns its adjacent Cargo.lock
 nix/overlays/          Local packages and selected tools from unstable nixpkgs
 nix/checks/            Formatting, host evaluation, and package build checks
@@ -42,8 +43,9 @@ Home Manager and SOPS dependencies.
 
 ## Setup
 
-Start from an installed NixOS system with the `nix-command` and `flakes`
-experimental features enabled. Clone this repository, then enter its tool shell:
+Start from an installed NixOS system with Nix 2.26 or newer and the `nix-command`
+and `flakes` experimental features enabled. Clone this repository, then enter its
+tool shell:
 
 ```sh
 cd ~/dotfiles
