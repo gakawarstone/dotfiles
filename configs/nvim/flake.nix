@@ -42,9 +42,15 @@
           pkgs = nixpkgs.legacyPackages.${system};
         in
         {
+          nvim-tools = import ./nix/tools.nix { inherit pkgs; };
+
           default = pkgs.writeShellApplication {
             name = "nvim";
-            runtimeInputs = [ pkgs.neovim ] ++ corePackages pkgs;
+            runtimeInputs = [
+              pkgs.neovim
+              self.packages.${system}.nvim-tools
+            ]
+            ++ corePackages pkgs;
             text = ''
               export NVIM_APPNAME=gakawarstone-nvim
               export NVIM_NIX=1
@@ -69,7 +75,11 @@
         in
         {
           default = pkgs.mkShell {
-            packages = [ pkgs.neovim ] ++ corePackages pkgs;
+            packages = [
+              pkgs.neovim
+              self.packages.${system}.nvim-tools
+            ]
+            ++ corePackages pkgs;
             NVIM_NIX = "1";
           };
         }

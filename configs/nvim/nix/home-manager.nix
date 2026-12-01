@@ -21,7 +21,7 @@ in
     extraPackages = lib.mkOption {
       type = with lib.types; listOf package;
       default = [ ];
-      example = lib.literalExpression "with pkgs; [ lua-language-server stylua ]";
+      example = lib.literalExpression "with pkgs; [ jdt-language-server ]";
       description = "Language servers, formatters, and other executables to add to PATH.";
     };
   };
@@ -30,7 +30,7 @@ in
     home.packages = [
       (pkgs.writeShellApplication {
         name = "nvim";
-        runtimeInputs = [ cfg.package ];
+        runtimeInputs = [ cfg.package ] ++ cfg.extraPackages ++ [ (import ./tools.nix { inherit pkgs; }) ];
         text = ''
           export NVIM_NIX=1
           exec ${cfg.package}/bin/nvim "$@"
