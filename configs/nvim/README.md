@@ -4,70 +4,50 @@ Personal Neovim configuration for Neovim 0.11 and newer.
 
 ## Nix
 
-Run the configuration directly without installing it:
-
 ```console
 nix run github:gakawarstone/nvim
 ```
 
-The flake supplies Neovim, its runtime dependencies, and a bundle of language
-servers and formatters. The standalone app uses
-`NVIM_APPNAME=gakawarstone-nvim` to keep its data separate from an existing
-`~/.config/nvim` installation. lazy.nvim manages plugins, and the Nix
-toolchain compiles Tree-sitter parsers locally. The app and `nix develop`
-set `NVIM_NIX=1`, which skips Mason auto-installation and leaves `PATH`
-untouched by Mason.
+The app and `nix develop` put `nvim-tools` on `PATH` and set `NVIM_NIX=1`.
+Mason skips automatic installs and keeps `PATH` as supplied. The app uses
+the separate profile `gakawarstone-nvim`.
 
 ### Tools for system Neovim
-
-Another flake can use `inputs.nvim.packages.${system}.nvim-tools` to get the
-language tools separately. With this configuration installed on Arch, run
-the system Neovim with the bundle on `PATH`:
 
 ```bash
 tools="$(nix build --no-link --print-out-paths github:gakawarstone/nvim#nvim-tools)"
 PATH="$tools/bin:$PATH" NVIM_EXTERNAL_TOOLS=1 /usr/bin/nvim
 ```
 
-`NVIM_EXTERNAL_TOOLS=1` skips Mason auto-installation and its `PATH` changes
-while keeping Blink's usual matcher. If neither variable is set to `1`,
-Mason prepends its bin directory to `PATH` and uses its registry to install
-tools requested by each filetype.
-
-The bundle includes the Kotlin server from nixpkgs. In either external-tools
-mode, the configuration prefers JetBrains `kotlin-lsp` when it is on
-`PATH`. Supply tools for Angular, C#, Fish, Java, Solidity and V separately
-when needed.
+`NVIM_EXTERNAL_TOOLS=1` applies the same Mason settings to a system Neovim
+and keeps Blink's usual matcher. In either mode, Neovim uses JetBrains
+`kotlin-lsp` when it is on `PATH`.
 
 ### Select tools in your flake
 
-Use `include` to select tools by name. Omit it to start with the full bundle,
-or set it to `[ ]` for an empty bundle. `exclude` removes tools from either
-selection and takes precedence over `include`. Tools already on your
-`PATH` are still available to Neovim.
+Set `paths` to the packages you want. Here `nvim` is the flake input.
 
 ```nix
-{
-  inputs.nvim.url = "github:gakawarstone/nvim";
-
-  outputs = { nvim, ... }:
-    let
-      system = "x86_64-linux";
-      base = nvim.packages.${system};
-      tools = base.nvim-tools.override {
-        include = [ "lua-language-server" "stylua" "pyright" "ruff" ];
-        exclude = [ "pyright" ];
-      };
-    in {
-      packages.${system} = {
-        nvim-tools = tools;
-        default = base.default.override { inherit tools; };
-      };
-      devShells.${system}.default = nvim.devShells.${system}.default.override {
-        inherit tools;
-      };
-    };
+let
+  base = nvim.packages.${system};
+  pkgs = nvim.inputs.nixpkgs.legacyPackages.${system};
+  tools = base.nvim-tools.override {
+    paths = [ pkgs.lua-language-server pkgs.stylua ];
+  };
+in {
+  packages.${system} = {
+    nvim-tools = tools;
+    default = base.default.override { inherit tools; };
+  };
+  devShells.${system}.default = nvim.devShells.${system}.default.override { inherit tools; };
 }
 ```
 
-List the available names with `nix eval --json github:gakawarstone/nvim#nvim-tools.availableTools`.
+To remove packages from the default bundle, filter its `paths`. Tools already
+on your `PATH` remain available to Neovim.
+
+```nix
+tools = base.nvim-tools.override (old: {
+  paths = builtins.filter (p: p != pkgs.pyright) old.paths;
+});
+```
