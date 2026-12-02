@@ -5,6 +5,7 @@ DOTFILES="$HOME/dotfiles"
 HYPR_DIR="$DOTFILES/configs/hyprland/.config/hypr"
 FOOT_DIR="$DOTFILES/configs/foot/.config/foot"
 QUICKSHELL_DIR="$DOTFILES/configs/quickshell/.config/quickshell"
+THEME_STATE=${DOTFILES_THEME_STATE:-}
 
 detect_target_from_symlink() {
     # Detect current theme by checking where theme.conf points to
@@ -85,16 +86,28 @@ restart_quickshell() {
     return 1
 }
 
-TARGET=$(detect_target_from_portal || detect_target_from_symlink)
-
-# Only replace theme links. A regular file may contain local settings.
-for path in "$HYPR_DIR/theme.conf" "$HYPR_DIR/hyprpaper.conf" \
-            "$FOOT_DIR/theme.ini" "$QUICKSHELL_DIR/Theme.qml"; do
-    if [ -d "$path" ] || { [ -e "$path" ] && [ ! -L "$path" ]; }; then
-        echo "Cannot replace non-symlink: $path" >&2
+if [[ -n $THEME_STATE ]]; then
+    QUICKSHELL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
+    case "$(readlink -- "$THEME_STATE/current")" in
+        mocha) TARGET=latte ;;
+        latte) TARGET=mocha ;;
+        *) echo "Invalid desktop theme selection: $THEME_STATE/current" >&2; exit 1 ;;
+    esac
+    if [[ ! -d $THEME_STATE/$TARGET ]]; then
+        echo "Desktop theme files are missing: $THEME_STATE/$TARGET" >&2
         exit 1
     fi
-done
+else
+    TARGET=$(detect_target_from_portal || detect_target_from_symlink)
+    # Only replace theme links. A regular file may contain local settings.
+    for path in "$HYPR_DIR/theme.conf" "$HYPR_DIR/hyprpaper.conf" \
+                "$FOOT_DIR/theme.ini" "$QUICKSHELL_DIR/Theme.qml"; do
+        if [ -d "$path" ] || { [ -e "$path" ] && [ ! -L "$path" ]; }; then
+            echo "Cannot replace non-symlink: $path" >&2
+            exit 1
+        fi
+    done
+fi
 
 # The helper validates its own state before changing the GTK palette.
 if [ -e "$HOME/.local/bin/sync_gtk_theme" ] || [ -L "$HOME/.local/bin/sync_gtk_theme" ]; then
@@ -105,7 +118,9 @@ fi
 
 echo "Switching theme to: $TARGET"
 
-if [[ "$TARGET" == "mocha" ]]; then
+if [[ -n $THEME_STATE ]]; then
+    ln -sfnT -- "$TARGET" "$THEME_STATE/current" || exit 1
+elif [[ "$TARGET" == "mocha" ]]; then
     # Swap symlinks in dotfiles repo
     ln -sf mocha.conf "$HYPR_DIR/theme.conf" || exit 1
     ln -sf mocha_hyprpaper.conf "$HYPR_DIR/hyprpaper.conf" || exit 1

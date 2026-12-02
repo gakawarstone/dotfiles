@@ -19,8 +19,7 @@ Then connect from the HSFL panel to `vpn.hs-flensburg.de` using the
 `HSFL-Studierende` group. The helper creates or repairs the NetworkManager
 profile; credentials are entered interactively on each login.
 
-The Quickshell VPN panel lives in the `~/dotfiles` checkout. Its
-helper must recognize the NixOS plugin path,
+Home Manager provides the Quickshell VPN panel. Its helper must recognize the NixOS plugin path,
 `/run/current-system/sw/lib/NetworkManager/VPN/nm-openconnect-service.name`.
 `modules/desktop/hyprland.nix` puts Nix-provided `nmcli`, OpenConnect, Python,
 and Foot on Quickshell's command path. NixOS dependencies are installed by

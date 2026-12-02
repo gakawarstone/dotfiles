@@ -1,9 +1,10 @@
 # Laptop dotfiles
 
-The laptop deliberately uses an editable checkout of this repository at
-`~/dotfiles`. Nix pins the Neovim configuration through the `nvim` flake input;
-Herdr and the scripts listed below use the working checkout directly. A Nix
-rebuild does not fetch or update it.
+The laptop uses an editable checkout at `~/dotfiles` for Herdr. A Nix rebuild
+does not fetch or update it. Hyprland, Quickshell and Foot use configurations
+from the active Home Manager generation. Edit their sources in the repository
+and apply a new generation to use the changes. Start a fresh graphical session
+so running applications load the new files.
 
 `nix/home/gws/editor.nix` patches the pinned Neovim source to select the official
 JetBrains Kotlin server installed by Nix. Running `make -C nix switch` from the
@@ -30,23 +31,20 @@ If SSH authentication has not been restored yet, use the HTTPS URL instead:
 git clone https://github.com/gakawarstone/dotfiles.git ~/dotfiles
 ```
 
-Required paths used directly by this configuration:
-
-| Path under `~/dotfiles` | Consumer |
-| --- | --- |
-| `configs/herdr/.config/herdr` | Home Manager symlink for the Herdr configuration |
-| `configs/hyprland/.config/hypr` | Home Manager symlink for the Hyprland configuration |
-| `configs/foot/.config/foot` | Mutable theme link used by `toggle_theme` |
-| `configs/quickshell/.config/quickshell` | Home Manager symlink for the panel configuration and mutable theme |
+The Herdr link uses `~/dotfiles/configs/herdr/.config/herdr` directly.
 
 Before the first activation, preserve any existing local configurations or Stow
 links at `~/.config/hypr` and `~/.config/quickshell` so Home Manager can manage
-those paths. Put the intended laptop configurations in `~/dotfiles` first.
+those paths. Build the intended laptop configuration before activating.
 Hyprland starts Quickshell and Hyprpaper when the laptop session opens. Launch
 the browser and other apps manually. `nix/home/gws/desktop.nix` installs the
 shell wrappers with their runtime dependencies. `screen`, `toggle_theme` and its
-Okular helper use repository snapshots, so changes require a rebuild. Keep the
-checkout available at this location for the mutable configurations and themes.
+Okular helper use repository snapshots, so changes require a rebuild. The
+Mocha/Latte selection lives in `$XDG_STATE_HOME/dotfiles-theme/current`
+(`~/.local/state/dotfiles-theme/current` by default). `toggle_theme` changes the
+selection immediately. Each generation provides its own palettes and wallpapers
+for that selection. First activation takes the selection from the old Hyprland
+theme link in `~/dotfiles`, with Mocha as the default.
 
 Other desktop configuration in this repository must be installed using the
 root README's setup instructions. Home Manager also supports the shared agent skills described in
@@ -58,8 +56,9 @@ links and wrappers listed above. The VM does not depend on this checkout.
 Use a local console. Build the candidate first and record its Git revision,
 `readlink -f /run/booted-system`, and
 `readlink -f /nix/var/nix/profiles/system` so you can identify the working boot
-entries. Make sure the mutable sources under `~/dotfiles` contain the intended
-configurations.
+entries. Keep the existing `~/dotfiles` checkout available for older generations
+that still link to it. Build the candidate in a separate checkout if you need to
+preserve local edits for rollback.
 
 Before `make -C nix test CONFIGURATION=gklaptop`, save each occupied path that
 the trial needs to take over. Run as the desktop user from the repository root.
@@ -83,6 +82,9 @@ boot the previously working entry, using the boot menu if needed. Compare
 selected. Wait for `home-manager-gws.service` to finish before restoring home
 paths. Home Manager can remove trial links when the booted generation does not
 provide them. It leaves the saved originals alongside those paths.
+Between generations that both manage the new desktop configs, rollback restores
+their files automatically. Restoring a legacy Stow link still requires the
+original files at its target.
 
 Set `suffix` to the recorded value in the new console and run `restore` with
 the same paths. For the November trial, the recorded suffix was

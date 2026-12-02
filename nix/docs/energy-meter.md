@@ -1,6 +1,6 @@
 # Energy Meter on the laptop
 
-The Quickshell window and launcher entry live in `~/dotfiles`. This NixOS
+Home Manager provides the Quickshell window and launcher entry. This NixOS
 configuration installs their `omaenergy` backend, starts its user sampler, and
 grants the `wheel` group read access to package-level RAPL energy counters.
 Do not run `~/dotfiles/packages/energy-meter/install.sh` on NixOS: that

@@ -3,7 +3,7 @@ set -eu
 
 target=$1
 source=$2
-if [ ! -d "$source" ] || [ ! -f "$source/theme.ini" ]; then
+if [ "${3:-}" != --snapshot ] && [ ! -f "$source/theme.ini" ]; then
     echo "foot: theme link is missing in $source (create it with: ln -sfn mocha.ini '$source/theme.ini')" >&2
     exit 1
 fi
@@ -27,7 +27,7 @@ for name in foot.ini theme.ini; do
             /nix/store/*-home-manager-files/.config/foot/"$name"|"$source/theme.ini") ;;
             *) echo "foot: preserve $path before activation" >&2; exit 1 ;;
         esac
-    elif [ "$name" = theme.ini ] && [ -L "$target/foot.ini" ]; then
+    elif [ "$name" = theme.ini ] && [ "${3:-}" != --snapshot ] && [ -L "$target/foot.ini" ]; then
         echo "foot: theme.ini is missing next to a managed foot.ini" >&2
         exit 1
     fi

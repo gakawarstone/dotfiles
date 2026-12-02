@@ -1,4 +1,9 @@
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   lock = pkgs.writeShellApplication {
     name = "lock";
@@ -38,6 +43,7 @@ let
       syncOkularTheme
     ];
     text = ''
+      export DOTFILES_THEME_STATE=${lib.escapeShellArg "${config.xdg.stateHome}/dotfiles-theme"}
       exec ${pkgs.bash}/bin/bash ${../../../bins/toggle_theme} "$@"
     '';
   };
