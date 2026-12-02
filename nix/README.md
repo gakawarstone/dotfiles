@@ -25,6 +25,7 @@ nix/modules/system/    System defaults, basic tools, fonts, SOPS integration
 nix/modules/services/  Audio, eduroam, and GnuPG services
 nix/modules/desktop/   Desktop sessions and their system requirements
 nix/home/gws/          Personal apps, editor, Git, SSH, and secrets
+nix/home/private/      Empty public default for the private Home Manager layer
 nix/packages/          Local derivations; gkpager owns its adjacent Cargo.lock
 nix/overlays/          Local packages and selected tools from unstable nixpkgs
 nix/checks/            Formatting, host evaluation, and package build checks
@@ -42,8 +43,9 @@ Home Manager and SOPS dependencies.
 
 ## Setup
 
-Start from an installed NixOS system with the `nix-command` and `flakes`
-experimental features enabled. Clone this repository, then enter its tool shell:
+Start from an installed NixOS system with Nix 2.26 or newer and the `nix-command`
+and `flakes` experimental features enabled. Clone this repository, then enter its
+tool shell:
 
 ```sh
 cd ~/dotfiles
@@ -160,7 +162,8 @@ Java 24 comes from the separately locked `nixpkgs-java24` input (NixOS 25.05),
 because current Nixpkgs removed it after end of life. That input supplies only
 the Java 24 SDK; the rest of the system stays on the main package inputs.
 
-Feature guides: [dotfiles](docs/dotfiles.md), [shared skills](docs/shared-skills.md), [SOPS](docs/sops.md),
+Feature guides: [dotfiles](docs/dotfiles.md), [shared skills](docs/shared-skills.md),
+[private Home Manager modules](docs/private-home-manager.md), [SOPS](docs/sops.md),
 [HS Flensburg Git](docs/hsflensburg.md), [eduroam](docs/eduroam.md),
 [SSH](docs/ssh.md), [password store](docs/pass.md), and
 [Energy Meter](docs/energy-meter.md).

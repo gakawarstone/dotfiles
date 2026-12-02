@@ -1,26 +1,35 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   # Only directories in skills/ are active; skills-disabled/ is never scanned.
   names = builtins.attrNames (
-    lib.filterAttrs (_: type: type == "directory") (builtins.readDir skills)
+    lib.filterAttrs (
+      name: type: type == "directory" && !(builtins.elem name config.dotfiles.sharedSkills.exclude)
+    ) (builtins.readDir skills)
   );
   skills = ../../../configs/agents/.agents/skills;
 in
 {
-  home.file = lib.genAttrs (map (name: ".agents/skills/${name}") names) (
-    target:
-    let
-      name = baseNameOf target;
-    in
-    {
-      source = skills + "/${name}";
-    }
-  );
+  options.dotfiles.sharedSkills.exclude = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    default = [ ];
+    description = "Names of shared skill directories whose paths this module leaves unmanaged.";
+  };
 
-  # Do not let Stow's folded directory links or HM's backup policy move local skills.
-  home.activation.checkSharedSkillTargets = lib.mkIf (names != [ ]) (
-    lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
-      ${pkgs.bash}/bin/bash ${./check-shared-skill-targets.sh} ${lib.escapeShellArgs names}
-    ''
-  );
+  config = {
+    home.file = lib.genAttrs' names (
+      name: lib.nameValuePair ".agents/skills/${name}" { source = skills + "/${name}"; }
+    );
+
+    # Do not let Stow's folded directory links or HM's backup policy move local skills.
+    home.activation.checkSharedSkillTargets = lib.mkIf (names != [ ]) (
+      lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+        ${pkgs.bash}/bin/bash ${./check-shared-skill-targets.sh} ${lib.escapeShellArgs names}
+      ''
+    );
+  };
 }

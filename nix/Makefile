@@ -1,9 +1,11 @@
 .PHONY: check check-build fmt fmt-check build test switch switch-install-bootloader update clean verify-host
 
 CONFIGURATION ?= gklaptop
+PRIVATE_HOME ?=
 HARDWARE_CONFIG := hosts/$(CONFIGURATION)/hardware-configuration.nix
 BUILD_OPTIONS_gklaptop := --max-jobs 2 --cores 2
 BUILD_OPTIONS := $(BUILD_OPTIONS_$(CONFIGURATION))
+PRIVATE_HOME_ARGS = $(if $(PRIVATE_HOME),--override-input private-home "$(PRIVATE_HOME)")
 
 check: fmt-check
 	cd .. && nix flake check --no-build --no-update-lock-file
@@ -29,20 +31,20 @@ verify-host:
 	fi
 
 build: verify-host
-	cd .. && nix build --no-update-lock-file ".#nixosConfigurations.$(CONFIGURATION).config.system.build.toplevel" $(BUILD_OPTIONS)
+	cd .. && nix build $(if $(PRIVATE_HOME),$(PRIVATE_HOME_ARGS),--no-update-lock-file) ".#nixosConfigurations.$(CONFIGURATION).config.system.build.toplevel" $(BUILD_OPTIONS)
 
 test: verify-host
-	cd .. && sudo nixos-rebuild test --flake ".#$(CONFIGURATION)" $(BUILD_OPTIONS)
+	cd .. && sudo nixos-rebuild test --flake ".#$(CONFIGURATION)" $(PRIVATE_HOME_ARGS) $(BUILD_OPTIONS)
 
 clean:
 	sudo nix-collect-garbage --delete-old
 	sudo nix store optimise
 
 switch: verify-host
-	cd .. && sudo nixos-rebuild switch --flake ".#$(CONFIGURATION)" $(BUILD_OPTIONS)
+	cd .. && sudo nixos-rebuild switch --flake ".#$(CONFIGURATION)" $(PRIVATE_HOME_ARGS) $(BUILD_OPTIONS)
 
 switch-install-bootloader: verify-host
-	cd .. && sudo nixos-rebuild switch --install-bootloader --flake ".#$(CONFIGURATION)" $(BUILD_OPTIONS)
+	cd .. && sudo nixos-rebuild switch --install-bootloader --flake ".#$(CONFIGURATION)" $(PRIVATE_HOME_ARGS) $(BUILD_OPTIONS)
 
 update:
 	cd .. && nix flake update
