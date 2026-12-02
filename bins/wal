@@ -1,3 +1,1 @@
-#!/bin/bash
-
-uvx --from pywal16@3.8.9 wal "$@"
+../legacy/bins/wal
