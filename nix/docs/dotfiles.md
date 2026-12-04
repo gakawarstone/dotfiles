@@ -1,0 +1,141 @@
+# Laptop dotfiles
+
+The laptop uses an editable checkout at `~/dotfiles` for Herdr. A Nix rebuild
+does not fetch or update it. Hyprland, Quickshell and Foot use configurations
+from the active Home Manager generation. Edit their sources in the repository
+and apply a new generation to use the changes. Start a fresh graphical session
+so running applications load the new files.
+
+`nix/home/gws/editor.nix` patches the pinned Neovim source to select the official
+JetBrains Kotlin server installed by Nix. Running `make -C nix switch` from the
+repository root includes the Kotlin migration without overriding the input to a
+local checkout.
+Remove `nix/home/gws/nvim-kotlin.patch` and the source override when the `nvim` input
+is updated to a revision that includes the migration. Completion remains manual:
+press `Ctrl-Space` in insert mode to show suggestions.
+
+The Kotlin server runs on Java 25, while its Gradle importer defaults to a
+Nix-provided Java 21 so it works with Gradle 8 projects and avoids incompatible
+downloaded JDKs. An explicit `com.jetbrains.ls.imports.gradle.java.home` in
+`IJ_JAVA_OPTIONS` can override the default for other projects.
+
+For user `gws`, clone this repository before starting the desktop:
+
+```sh
+git clone git@github.com:gakawarstone/dotfiles.git ~/dotfiles
+```
+
+If SSH authentication has not been restored yet, use the HTTPS URL instead:
+
+```sh
+git clone https://github.com/gakawarstone/dotfiles.git ~/dotfiles
+```
+
+The Herdr link uses `~/dotfiles/configs/herdr/.config/herdr` directly.
+
+Before the first activation, preserve any existing local configurations or Stow
+links at `~/.config/hypr` and `~/.config/quickshell` so Home Manager can manage
+those paths. Build the intended laptop configuration before activating.
+Hyprland starts Quickshell and Hyprpaper when the laptop session opens. Launch
+the browser and other apps manually. `nix/home/gws/desktop.nix` installs the
+shell wrappers with their runtime dependencies. `screen`, `toggle_theme` and its
+Okular helper use repository snapshots, so changes require a rebuild. The
+Mocha/Latte selection lives in `$XDG_STATE_HOME/dotfiles-theme/current`
+(`~/.local/state/dotfiles-theme/current` by default). `toggle_theme` changes the
+selection immediately. Each generation provides its own palettes and wallpapers
+for that selection. First activation takes the selection from the old Hyprland
+theme link in `~/dotfiles`, with Mocha as the default.
+
+Other desktop configuration in this repository must be installed using the
+root README's setup instructions. Home Manager also supports the shared agent skills described in
+the [shared skills guide](shared-skills.md). The Nix configuration manages the
+links and wrappers listed above. The VM does not depend on this checkout.
+
+## Laptop trial and rollback
+
+Use a local console. Build the candidate first and record its Git revision,
+`readlink -f /run/booted-system`, and
+`readlink -f /nix/var/nix/profiles/system` so you can identify the working boot
+entries. Keep the existing `~/dotfiles` checkout available for older generations
+that still link to it. Build the candidate in a separate checkout if you need to
+preserve local edits for rollback.
+
+Before `make -C nix test CONFIGURATION=gklaptop`, save each occupied path that
+the trial needs to take over. Run as the desktop user from the repository root.
+The example lists the seven paths moved during the November trial. Include only
+occupied paths that need to move, and record the suffix and list for recovery.
+
+```sh
+suffix=".pre-dotfiles-$(date +%Y%m%dT%H%M%S)"
+printf 'Trial backup suffix: %s\n' "$suffix"
+bash scripts/trial-home-paths.sh save "$suffix" \
+  .config/hypr .config/quickshell .config/foot/foot.ini .config/foot/theme.ini \
+  .codex/AGENTS.md .config/fish/config.fish .config/lazygit/config.yml
+```
+
+Once `save` succeeds and you have recorded the suffix, run
+`make -C nix test CONFIGURATION=gklaptop`.
+
+`test` changes the running system and keeps the boot default. To roll back,
+boot the previously working entry, using the boot menu if needed. Compare
+`readlink -f /run/booted-system` with the recorded path or the older entry you
+selected. Wait for `home-manager-gws.service` to finish before restoring home
+paths. Home Manager can remove trial links when the booted generation does not
+provide them. It leaves the saved originals alongside those paths.
+Between generations that both manage the new desktop configs, rollback restores
+their files automatically. Restoring a legacy Stow link still requires the
+original files at its target.
+
+Set `suffix` to the recorded value in the new console and run `restore` with
+the same paths. For the November trial, the recorded suffix was
+`.pre-dotfiles-gklaptop-activate.FVmO3qnp`.
+
+```sh
+bash scripts/trial-home-paths.sh restore "$suffix" \
+  .config/hypr .config/quickshell .config/foot/foot.ini .config/foot/theme.ini \
+  .codex/AGENTS.md .config/fish/config.fish .config/lazygit/config.yml
+```
+
+The script keeps all backups. It copies missing paths back, including the exact
+targets of saved symlinks, and reports any occupied path for inspection. Compare
+each occupied path with its backup and keep the one appropriate to the booted
+generation. If the trial left a generated file or a dangling link, inspect it
+and move it aside individually before retrying. Run `restore` a second time to
+check that it leaves the recovered paths in place. Verify the config contents
+and symlink targets, then start a fresh graphical session.
+
+The minimal NixOS VM test exercises the normal reboot and a one-time selection
+of an older entry. Run it from the repository root on a machine with KVM.
+
+```sh
+nix build --no-link --impure --file nix/tests/gklaptop-trial-rollback.nix
+```
+
+## Codex instructions handoff
+
+Home Manager manages only `~/.codex/AGENTS.md` from the repository through the
+Nix store on both hosts. Changes to the source take effect after applying a new
+Home Manager generation. The Codex configuration, credentials, sessions, and
+other files under `~/.codex` remain local.
+
+Before the first activation on each machine:
+
+1. Check whether `~/.codex` itself is a symlink and inspect the existing
+   `~/.codex/AGENTS.md`. Preserve any existing file or link and its contents;
+   do not replace the entire `.codex` directory.
+2. Ensure no Stow-based installer still manages `~/.codex/AGENTS.md`. The
+   repository no longer ships one; an old checkout may keep a retired local
+   `gkdots/config.py` on disk — leave it unused. Do not run Stow for Codex
+   against the same target after the handoff.
+3. After preserving any existing target, make `~/.codex/AGENTS.md` available for
+   Home Manager. If `.codex` is a directory symlink, unfold it carefully while
+   preserving its contents and other links. Home Manager's pre-activation check
+   refuses an occupied target or a symlinked `.codex` directory.
+4. Apply the appropriate Home Manager configuration when ready, then verify that
+   `~/.codex/AGENTS.md` points to the Home Manager generation and that the local
+   `config.toml` and other Codex data are intact. Inspect the laptop separately;
+   its existing files have not been checked here.
+
+The old `~/.codex/instructions.md` or `agents` links, if present, are separate
+paths. Inspect them before deciding what to do with them; this handoff does not
+remove them.

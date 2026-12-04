@@ -1,0 +1,73 @@
+#!/bin/bash
+# grid_generator.sh
+# WARN: Generated with gpt
+#
+# Usage: ./grid_generator.sh <num_pages> <output_file> [--blank]
+# Example: ./grid_generator.sh 5 my_grid.pdf --blank
+
+NUM_PAGES=""
+OUTPUT_FILE=""
+BLANK=false
+
+# Parse arguments
+for arg in "$@"; do
+    if [[ "$arg" == "--blank" ]] || [[ "$arg" == "-b" ]]; then
+        BLANK=true
+    elif [ -z "$NUM_PAGES" ]; then
+        NUM_PAGES="$arg"
+    elif [ -z "$OUTPUT_FILE" ]; then
+        OUTPUT_FILE="$arg"
+    fi
+done
+
+# Check arguments
+if [ -z "$NUM_PAGES" ] || [ -z "$OUTPUT_FILE" ]; then
+    echo "Usage: $0 <num_pages> <output_file> [--blank]"
+    exit 1
+fi
+
+if [[ ! "$NUM_PAGES" =~ ^[1-9][0-9]*$ ]]; then
+    echo "Number of pages must be a positive integer" >&2
+    exit 1
+fi
+
+# Grid dimensions (A4 at 150 dpi)
+WIDTH=1240
+HEIGHT=1754
+STEP=30
+
+# Initialize lines variable
+lines=""
+
+if [ "$BLANK" = false ]; then
+    # Vertical lines
+    for ((i=0; i<=WIDTH; i+=STEP)); do
+        lines="$lines line $i,0 $i,$HEIGHT"
+    done
+
+    # Horizontal lines
+    for ((j=0; j<=HEIGHT; j+=STEP)); do
+        lines="$lines line 0,$j $WIDTH,$j"
+    done
+fi
+
+# Keep intermediate files separate from the caller's working directory.
+tmp_dir=$(mktemp -d) || exit 1
+trap 'rm -rf -- "$tmp_dir"' EXIT
+pages=()
+
+# Generate pages
+for ((p=1; p<=NUM_PAGES; p++)); do
+    page="$tmp_dir/page_$p.png"
+    if [ "$BLANK" = true ]; then
+        magick -size ${WIDTH}x${HEIGHT} xc:white "$page" || exit 1
+    else
+        magick -size ${WIDTH}x${HEIGHT} xc:white -stroke "#cccccc" -strokewidth 1 -draw "$lines" "$page" || exit 1
+    fi
+    pages+=("$page")
+done
+
+# Combine into a single PDF
+magick "${pages[@]}" "$OUTPUT_FILE" || exit 1
+
+echo "Created $OUTPUT_FILE with $NUM_PAGES pages."
