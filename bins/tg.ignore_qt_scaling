@@ -1,2 +1,1 @@
-#!/bin/bash
-QT_SCALE_FACTOR=1 Telegram
+../legacy/bins/tg.ignore_qt_scaling

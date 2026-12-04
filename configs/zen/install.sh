@@ -2,73 +2,97 @@
 
 set -euo pipefail
 
-config_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-
-if [[ -f "$HOME/.zen/profiles.ini" ]]; then
-    zen_root="$HOME/.zen"
-elif [[ -f "$HOME/.var/app/app.zen_browser.zen/.zen/profiles.ini" ]]; then
-    zen_root="$HOME/.var/app/app.zen_browser.zen/.zen"
+if [[ $# == 0 ]]; then
+    user_dir=$HOME
+    config_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+elif [[ $# == 2 && $1 == --home-manager ]]; then
+    user_dir=$2
+    config_dir="$user_dir/dotfiles/configs/zen"
 else
-    echo "Could not find a Zen profiles.ini file" >&2
+    printf 'Usage: %s [--home-manager HOME_DIRECTORY]\n' "$0" >&2
+    exit 2
+fi
+user_dir=$(CDPATH= cd -- "$user_dir" && pwd -P)
+
+if [[ -f "$user_dir/.zen/profiles.ini" ]]; then
+    zen_root="$user_dir/.zen"
+elif [[ -f "$user_dir/.var/app/app.zen_browser.zen/.zen/profiles.ini" ]]; then
+    zen_root="$user_dir/.var/app/app.zen_browser.zen/.zen"
+else
+    if [[ $# == 2 ]]; then
+        echo 'Zen has no profile yet. Run Zen once and reapply Home Manager to link its settings.'
+        exit 0
+    fi
+    echo 'Could not find a Zen profiles.ini file' >&2
     exit 1
 fi
 
-profiles_ini="$zen_root/profiles.ini"
 profile_path=$(
-    awk -F= '
-        /^\[Install[^]]*\]$/ { in_install = 1; next }
-        /^\[/ { in_install = 0 }
-        in_install && $1 == "Default" {
-            print substr($0, index($0, "=") + 1)
-            exit
+    awk '
+        function save_default() {
+            if (in_profile && is_default && path != "") profiles[path] = 1
         }
-    ' "$profiles_ini"
+        { sub(/\r$/, "") }
+        /^\[/ {
+            save_default()
+            in_install = /^\[Install[^]]*\]$/
+            in_profile = /^\[Profile[0-9]+\]$/
+            path = ""
+            is_default = 0
+        }
+        in_install && /^Default=./ { installs[substr($0, 9)] = 1 }
+        in_profile && /^Path=/ { path = substr($0, 6) }
+        in_profile && /^Default=1$/ { is_default = 1 }
+        END {
+            save_default()
+            for (entry in installs) { default_path = entry; ++count }
+            if (!count) {
+                for (entry in profiles) { default_path = entry; ++count }
+            }
+            if (count == 1) print default_path
+        }
+    ' "$zen_root/profiles.ini"
 )
 
 if [[ -z "$profile_path" ]]; then
-    profile_path=$(
-        awk -F= '
-            /^\[Profile[0-9]+\]$/ { in_profile = 1; path = ""; next }
-            /^\[/ { in_profile = 0 }
-            in_profile && $1 == "Path" {
-                path = substr($0, index($0, "=") + 1)
-            }
-            in_profile && $1 == "Default" && $2 == "1" {
-                print path
-                exit
-            }
-        ' "$profiles_ini"
-    )
-fi
-
-if [[ -z "$profile_path" ]]; then
-    echo "Could not determine the default Zen profile" >&2
+    echo 'Could not determine a single default Zen profile' >&2
     exit 1
 fi
 
 profile_dir="$zen_root/$profile_path"
 chrome_dir="$profile_dir/chrome"
-mkdir -p "$chrome_dir"
+if [[ ! -d "$profile_dir" || $(realpath -e -- "$profile_dir") != "$profile_dir" ]]; then
+    printf 'Expected an existing Zen profile directory under %s\n' "$zen_root" >&2
+    exit 1
+fi
+if [[ -L "$chrome_dir" || ( -e "$chrome_dir" && ! -d "$chrome_dir" ) ]]; then
+    printf 'Refusing to use non-directory or linked chrome path: %s\n' "$chrome_dir" >&2
+    exit 1
+fi
 
-link_config() {
-    local source=$1
-    local target=$2
-
-    if [[ -L "$target" && $(readlink -f "$target") == "$source" ]]; then
-        echo "$target is already linked"
-        return
-    fi
-
-    if [[ -e "$target" || -L "$target" ]]; then
-        echo "Refusing to replace existing file: $target" >&2
+pending=()
+for relative in user.js chrome/userChrome.css; do
+    source="$config_dir/${relative##*/}"
+    target="$profile_dir/$relative"
+    if [[ ! -f "$source" ]]; then
+        printf 'Zen configuration source is missing: %s\n' "$source" >&2
         exit 1
     fi
+    if [[ -L "$target" && $(realpath -e -- "$target") == "$(realpath -e -- "$source")" ]]; then
+        continue
+    fi
+    if [[ -e "$target" || -L "$target" ]]; then
+        printf 'Refusing to replace existing Zen file: %s\n' "$target" >&2
+        exit 1
+    fi
+    pending+=("$relative")
+done
 
-    ln -s "$source" "$target"
-    echo "Linked $target"
-}
-
-link_config "$config_dir/userChrome.css" "$chrome_dir/userChrome.css"
-link_config "$config_dir/user.js" "$profile_dir/user.js"
-
-echo "Restart Zen to apply the configuration"
+if (( ${#pending[@]} )); then
+    mkdir -p -- "$chrome_dir"
+    for relative in "${pending[@]}"; do
+        ln -sT -- "$config_dir/${relative##*/}" "$profile_dir/$relative"
+        printf 'Linked %s\n' "$profile_dir/$relative"
+    done
+    echo 'Restart Zen to apply the configuration'
+fi
