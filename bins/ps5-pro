@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import time
 
 APP = "io.github.streetpea.Chiaki4deck"
@@ -14,6 +15,13 @@ HOST = os.environ.get("PS5_PRO_HOST", "192.168.178.60")
 FLATPAK = ["/usr/bin/flatpak", "run", "--user", "--branch=master"]
 CLI = FLATPAK + ["--command=chiaki-cli", APP]
 CONFIG = Path.home() / ".var/app" / APP / "config/Chiaki/Chiaki.conf"
+FRAMEGEN = Path.home() / ".local/bin/chiaki-ng-framegen"
+FRAMEGEN_CONFIG = (
+    Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    / "chiaki-ng-framegen/Chiaki/Chiaki.conf"
+)
+NOTIFY = Path("/usr/bin/notify-send")
+LG_SERIAL = "312NTSU0H038"
 
 
 def run(args, timeout=8):
@@ -26,9 +34,16 @@ def state():
     return match[1] if match else None
 
 
-def registration_key():
+def read_config(path):
     config = configparser.ConfigParser(interpolation=None, strict=False)
-    config.read(CONFIG)
+    config.optionxform = str  # QSettings keys are case-sensitive.
+    config.read(path, encoding="utf-8")
+    return config
+
+
+def registration_key(config=None):
+    if config is None:
+        config = read_config(CONFIG)
     match = re.match(
         r"@ByteArray\(([0-9a-fA-F]{8})(?:\\0|\))",
         config["registered_hosts"]["1\\rp_regist_key"],
@@ -38,10 +53,10 @@ def registration_key():
     return match[1]
 
 
-def wake():
+def wake(config=None):
     if state() != "standby":
         return
-    key = registration_key()
+    key = registration_key(config)
     # The tested wake succeeds with the app closed and its normal UDP port free.
     # Standby confirms this console has no active streaming session.
     rows = run(["/usr/bin/flatpak", "ps", "--columns=application,instance,branch"])
@@ -55,9 +70,67 @@ def wake():
         time.sleep(2)
         if state() == "ready":
             return
-    notify = Path("/usr/bin/notify-send")
-    if notify.exists():
-        run([str(notify), "PS5 PRO", "Wake-up was not confirmed. Opening Remote Play."])
+    if NOTIFY.exists():
+        run([str(NOTIFY), "PS5 PRO", "Wake-up was not confirmed. Opening Remote Play."])
+
+
+def try_wake(config=None):
+    try:
+        wake(config)
+    except (OSError, ValueError, KeyError, configparser.Error, subprocess.TimeoutExpired):
+        # Open Chiaki even if local wake fails.
+        pass
+
+
+def switch_lg_to_hdmi():
+    try:
+        # This LG switches inputs via its DDC/CI side channel. The standard
+        # input status can still report DisplayPort on the PC connection.
+        run([
+            "ddcutil", "--sn", LG_SERIAL, "--i2c-source-addr=x50", "--noverify",
+            "setvcp", "F4", "x0090",
+        ]).check_returncode()
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"PS5 PRO HDMI: could not switch the LG to HDMI 1: {error}", file=sys.stderr)
+        if NOTIFY.exists():
+            subprocess.run([str(NOTIFY), "PS5 PRO HDMI", "Select HDMI 1 on the LG monitor."])
+
+
+def hdmi_session(profile=None):
+    if not os.access(FRAMEGEN, os.X_OK):
+        raise FileNotFoundError("Chiaki-ng Frame Generation is not installed")
+    if profile is None:
+        default = read_config(FRAMEGEN_CONFIG)
+        profile = default.get("settings", "current_profile", fallback="").strip('"')
+    source = FRAMEGEN_CONFIG.with_name(f"Chiaki-{profile}.conf") if profile else FRAMEGEN_CONFIG
+    if not source.is_file():
+        raise FileNotFoundError(f"Chiaki profile {profile!r} was not found")
+    config = read_config(source)
+    nickname = config["registered_hosts"]["1\\server_nickname"].strip('"')
+    try_wake(config)
+    config.remove_section("profiles")
+    if not config.has_section("settings"):
+        config.add_section("settings")
+    settings = config["settings"]
+    for key in list(settings):
+        if key.startswith("psn_") or key in {"current_profile", "auto_connect_mac"}:
+            del settings[key]
+    settings["audio_video_disabled"] = "2"  # Chiaki's CHIAKI_VIDEO_DISABLED
+    settings["frame_generation"] = "false"
+    settings["window_type"] = "Adjust Manually"
+
+    # The Frame Generation wrapper appends chiaki-ng-framegen to XDG_CONFIG_HOME.
+    with TemporaryDirectory(prefix="ps5-hdmi-", dir=os.environ.get("XDG_RUNTIME_DIR")) as directory:
+        target = Path(directory) / "chiaki-ng-framegen" / "Chiaki" / source.name
+        target.parent.mkdir(parents=True)
+        with target.open("w", encoding="utf-8") as file:
+            config.write(file, space_around_delimiters=False)
+        command = [str(FRAMEGEN), "--exit-app-on-stream-exit"]
+        if profile:
+            command += ["--profile", profile]
+        command += ["stream", nickname, HOST]
+        switch_lg_to_hdmi()
+        return subprocess.call(command, env={**os.environ, "XDG_CONFIG_HOME": directory})
 
 
 if __name__ == "__main__":
@@ -66,9 +139,14 @@ if __name__ == "__main__":
         print("Pairing configuration is valid.")
         print("Console:", HOST, "State:", state() or "not discovered")
         raise SystemExit(0)
-    try:
-        wake()
-    except (OSError, ValueError, KeyError, configparser.Error, subprocess.TimeoutExpired):
-        # Keep the app available when away from home or when local wake fails.
-        pass
+    if sys.argv[1:2] == ["--hdmi"]:
+        try:
+            profile = sys.argv[2] if len(sys.argv) > 2 else None
+            raise SystemExit(hdmi_session(profile))
+        except (OSError, ValueError, KeyError, configparser.Error) as error:
+            print(f"PS5 PRO HDMI: {error}", file=sys.stderr)
+            if NOTIFY.exists():
+                subprocess.run([str(NOTIFY), "PS5 PRO HDMI", "Check your local pairing in Chiaki."])
+            raise SystemExit(1)
+    try_wake()
     os.execv(FLATPAK[0], FLATPAK + [APP])

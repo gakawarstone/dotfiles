@@ -42,6 +42,8 @@ link_file() {
 link_file "$repo_dir/bins/ps5-pro" "$HOME/.local/bin/ps5-pro"
 link_file "$repo_dir/configs/ps5-pro/.local/share/applications/io.github.streetpea.Chiaki4deck.desktop" \
     "$HOME/.local/share/applications/io.github.streetpea.Chiaki4deck.desktop"
+link_file "$repo_dir/configs/ps5-pro/.local/share/applications/ps5-pro-hdmi.desktop" \
+    "$HOME/.local/share/applications/ps5-pro-hdmi.desktop"
 link_file "$repo_dir/configs/ps5-pro/.local/share/icons/hicolor/scalable/apps/ps5-pro.svg" \
     "$HOME/.local/share/icons/hicolor/scalable/apps/ps5-pro.svg"
 

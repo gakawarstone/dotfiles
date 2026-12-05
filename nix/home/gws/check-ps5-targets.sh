@@ -5,6 +5,7 @@ home=$1
 for relative in \
     .local/bin/ps5-pro \
     .local/share/applications/io.github.streetpea.Chiaki4deck.desktop \
+    .local/share/applications/ps5-pro-hdmi.desktop \
     .local/share/icons/hicolor/scalable/apps/ps5-pro.svg; do
     target="$home/$relative"
     case "$relative" in
@@ -26,7 +27,7 @@ for relative in \
     if [ -e "$target" ] || [ -L "$target" ]; then
         link=$(readlink "$target" || true)
         case "$link" in
-            /nix/store/*-home-manager-files/"$relative") ;;
+            /nix/store/*-home-manager-files/"$relative"|"$source") ;;
             *) echo "ps5: preserve $target before activation" >&2; exit 1 ;;
         esac
     fi

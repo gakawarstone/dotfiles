@@ -22,20 +22,32 @@ Required commands are `flatpak`, `curl`, `sha256sum`, and `python3`. Flatpak
 installs the required KDE 6.9 runtime, which is now end-of-life. The bundle is
 pinned to the build verified on this machine.
 
-To link only the script, application entry, and icon without downloading Chiaki:
+To link the script, application entries, and icon without downloading Chiaki:
 
 ```bash
 bash ~/dotfiles/scripts/install_ps5_pro.sh --configure-only
 ```
 
 Existing files at those destinations are backed up before linking. This setup
-is intended for the PC. On Arch, Home Manager manages the three links to files
+is intended for the PC. On Arch, Home Manager manages these links to files
 in `~/dotfiles`, and `scripts/install_ps5_pro.sh` recognizes those links and
 can still install Chiaki separately. The desktop
 session needs `~/.local/bin` on `PATH` for the application entry.
 
 Search for **PS5 PRO** in the application launcher. Press **Ctrl+Q** in Chiaki
 to disconnect and choose whether to put the console into Rest Mode.
+
+Use **PS5 PRO HDMI** when the console is connected to your monitor by HDMI.
+The shortcut connects over the local network with video disabled in Chiaki.
+Audio and controller input still use Remote Play. Like the game shortcuts,
+this shortcut uses the `gws` profile from the Frame Generation build. It
+copies the profile into a temporary config for the HDMI session.
+
+After waking the console, the shortcut switches the LG UltraGear
+`312NTSU0H038` to HDMI 1. On Arch this requires `ddcutil` and the `i2c-dev`
+kernel module. The launcher uses LG's DDC/CI input command (`F4` at source
+address `x50`). If sending the command fails, Chiaki still starts and the
+launcher asks you to select HDMI 1 on the monitor.
 
 For [Frame Generation](../ps5-pro-framegen/README.md) and PS5 game shortcuts on
 the PC, install the separate Chiaki build and run

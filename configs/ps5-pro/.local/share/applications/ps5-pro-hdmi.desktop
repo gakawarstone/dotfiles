@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PS5 PRO HDMI
+Comment=Play over HDMI with audio and controller input through Chiaki
+Comment[ru]=Игра по HDMI со звуком и управлением через Chiaki
+Exec=ps5-pro --hdmi gws
+Icon=ps5-pro
+Categories=Game;
+Keywords=PS5;PS5 PRO;PlayStation;Sony;Chiaki;Remote Play;HDMI;
+Terminal=false
