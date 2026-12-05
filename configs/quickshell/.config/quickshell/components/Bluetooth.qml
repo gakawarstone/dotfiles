@@ -123,6 +123,26 @@ MouseArea {
                         color: Theme.base
                     }
                 }
+
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    width: chargeText.implicitWidth + 4
+                    height: 12
+                    radius: 4
+                    color: Theme.green
+                    visible: badge.battery?.state === UPowerDeviceState.Charging
+
+                    Text {
+                        id: chargeText
+                        anchors.centerIn: parent
+                        text: badge.battery ? Math.round(badge.battery.percentage * 100) + "%" : ""
+                        color: Theme.base
+                        font.pixelSize: 9
+                        font.family: "MonaspiceKr Nerd Font"
+                        font.bold: true
+                    }
+                }
             }
         }
     }
