@@ -2,6 +2,7 @@ import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Bluetooth
+import Quickshell.Services.UPower
 import Quickshell.Wayland
 import ".."
 
@@ -21,7 +22,8 @@ MouseArea {
     readonly property var connectedDevice: connectedDevices[0] ?? null
     readonly property var deviceBadges: connectedDevices.map(device => ({
         type: root.deviceType(device),
-        name: device.name || device.address
+        name: device.name || device.address,
+        address: device.address
     })).filter(badge => badge.type !== "")
 
     onClicked: menuOpen = !menuOpen
@@ -71,6 +73,10 @@ MouseArea {
                 id: badge
                 required property var modelData
                 readonly property bool isDualSense: modelData.type === "dualsense"
+                readonly property var battery: isDualSense
+                    ? UPower.devices.values.find(device => device.ready
+                        && device.nativePath.toLowerCase().endsWith(modelData.address.toLowerCase())) ?? null
+                    : null
                 implicitWidth: 32
                 implicitHeight: 28
 
@@ -79,6 +85,8 @@ MouseArea {
                     height: parent.height - 1
                     radius: 6
                     color: Theme.surface0
+                    border.width: badge.battery && badge.battery.percentage < 0.2 ? 1 : 0
+                    border.color: Theme.red
 
                     Text {
                         anchors.centerIn: parent
