@@ -14,16 +14,34 @@ MouseArea {
 
     property bool menuOpen: false
     property var adapter: Bluetooth.defaultAdapter
-    property var connectedDevice: {
-        if (!Bluetooth || !Bluetooth.devices || !Bluetooth.devices.values) return null;
-        for (let i = 0; i < Bluetooth.devices.values.length; i++) {
-            const device = Bluetooth.devices.values[i];
-            if (device && device.connected) return device;
-        }
-        return null;
-    }
+    readonly property bool adapterEnabled: adapter?.enabled ?? false
+    readonly property var connectedDevices: adapterEnabled
+        ? Bluetooth.devices.values.filter(device => device?.connected)
+        : []
+    readonly property var connectedDevice: connectedDevices[0] ?? null
+    readonly property var deviceBadges: connectedDevices.map(device => ({
+        type: root.deviceType(device),
+        name: device.name || device.address
+    })).filter(badge => badge.type !== "")
 
     onClicked: menuOpen = !menuOpen
+    Accessible.role: Accessible.Button
+    Accessible.name: root.deviceBadges.length > 0
+        ? root.deviceBadges.map(badge => badge.name).join(", ")
+        : root.connectedDevice?.name || "Bluetooth"
+    Accessible.onPressAction: root.menuOpen = !root.menuOpen
+
+    function deviceType(device): string {
+        if (device.icon === "audio-headset" || device.icon === "audio-headphones")
+            return "headphones";
+
+        const names = (device.deviceName ?? "") + " " + (device.name ?? "");
+        if (/\bxbox\b.*\bcontroller\b/i.test(names))
+            return "xbox";
+        if (/\bdualsense\b/i.test(names))
+            return "dualsense";
+        return "";
+    }
 
     RowLayout {
         id: layout
@@ -31,18 +49,73 @@ MouseArea {
         spacing: 8
 
         Text {
-            text: !root.adapter || !root.adapter.enabled ? "󰂲" : (root.connectedDevice ? "󰂰" : "󰂯")
+            visible: root.deviceBadges.length === 0
+            text: !root.adapterEnabled ? "󰂲" : (root.connectedDevice ? "󰂰" : "󰂯")
             font.pixelSize: 18
-            color: !root.adapter || !root.adapter.enabled ? Theme.red : (root.connectedDevice ? Theme.blue : Theme.text)
+            color: !root.adapterEnabled ? Theme.red : (root.connectedDevice ? Theme.blue : Theme.text)
             font.family: "MonaspiceKr Nerd Font"
         }
 
         Text {
-            visible: root.connectedDevice !== null
-            text: root.connectedDevice ? root.connectedDevice.name : ""
+            visible: root.connectedDevice !== null && root.deviceBadges.length === 0
+            text: root.connectedDevice?.name ?? ""
             color: Theme.text
             font.pixelSize: 14
             font.family: "MonaspiceKr Nerd Font"
+        }
+
+        Repeater {
+            model: root.deviceBadges
+
+            Item {
+                id: badge
+                required property var modelData
+                readonly property bool isDualSense: modelData.type === "dualsense"
+                implicitWidth: 32
+                implicitHeight: 28
+
+                Rectangle {
+                    width: 29
+                    height: parent.height - 1
+                    radius: 6
+                    color: Theme.surface0
+
+                    Text {
+                        anchors.centerIn: parent
+                        visible: !badge.isDualSense
+                        text: badge.modelData.type === "xbox" ? "󰖺" : "󰋋"
+                        font.pixelSize: 18
+                        font.family: "MonaspiceKr Nerd Font"
+                        color: Theme.text
+                    }
+
+                    Loader {
+                        anchors.centerIn: parent
+                        active: badge.isDualSense
+                        sourceComponent: DualSenseIcon {
+                            scale: 0.85
+                        }
+                    }
+                }
+
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    width: 13
+                    height: width
+                    radius: width / 2
+                    color: Theme.blue
+                    border.color: Theme.base
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰂯"
+                        font.pixelSize: 9
+                        font.family: "MonaspiceKr Nerd Font"
+                        color: Theme.base
+                    }
+                }
+            }
         }
     }
 

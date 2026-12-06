@@ -17,6 +17,7 @@ ShellRoot {
 
     NotificationCenter {
         id: notificationCenter
+        pomodoro: globalPomoState
     }
 
     BarWidgetSettings {

@@ -10,10 +10,16 @@ import "./components"
 Scope {
     id: root
 
+    required property var pomodoro
     property bool centerOpen: false
     property var activeScreen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
     property var activeAnchor: null
-    readonly property int historyCount: historyModel.count
+    property bool pomodoroToastHidden: false
+    readonly property bool pomodoroPending: pomodoro ? pomodoro.waitingForStart : false
+    readonly property int historyCount: historyModel.count + (pomodoroPending ? 1 : 0)
+    readonly property bool pomodoroIsRest: pomodoro ? pomodoro.mode === "rest" : false
+    readonly property string pomodoroBody: pomodoroIsRest ? "Work session finished! Time to rest." : "Rest finished! Back to work."
+    readonly property string pomodoroAccent: pomodoroIsRest ? Theme.green.toString() : ""
 
     GKNetMonitor {
         id: homeNetwork
@@ -58,7 +64,8 @@ Scope {
             "image": notification.image || "",
             "summary": notification.summary || "Notification",
             "body": notification.body || "",
-            "ps5Accent": root.ps5Accent(notification),
+            "accentOverride": root.ps5Accent(notification),
+            "iconGlyph": "",
             "urgency": notification.urgency,
             "timestamp": timestamp()
         }
@@ -70,8 +77,51 @@ Scope {
             }
         }
 
+        insertHistory(entry)
+    }
+
+    function insertHistory(entry) {
         historyModel.insert(0, entry)
         if (historyModel.count > 50) historyModel.remove(50, historyModel.count - 50)
+    }
+
+    function startPomodoro() {
+        if (!pomodoroPending) return
+
+        insertHistory({
+            "notificationId": -1,
+            "appName": "Pomodoro",
+            "appIcon": "",
+            "image": "",
+            "summary": "Pomodoro",
+            "body": pomodoroBody,
+            "accentOverride": pomodoroAccent,
+            "iconGlyph": pomodoro.modeIcon,
+            "urgency": NotificationUrgency.Critical,
+            "timestamp": timestamp()
+        })
+        pomodoro.startNext()
+    }
+
+    Connections {
+        target: root.pomodoro || null
+        function onWaitingForStartChanged() { root.pomodoroToastHidden = false }
+        function onStartPromptRequested() { root.pomodoroToastHidden = false }
+    }
+
+    Component {
+        id: pomodoroPrompt
+
+        NotificationCard {
+            summary: "Pomodoro"
+            body: root.pomodoroBody
+            accentOverride: root.pomodoroAccent
+            iconGlyph: root.pomodoro.modeIcon
+            urgency: NotificationUrgency.Critical
+            actionLabel: root.pomodoroIsRest ? "Click to start break" : "Click to start work"
+            clickAction: function() { root.startPomodoro() }
+            closeAction: root.centerOpen ? null : function() { root.pomodoroToastHidden = true }
+        }
     }
 
     ListModel {
@@ -109,7 +159,8 @@ Scope {
     PanelWindow {
         id: toastWindow
         screen: root.activeScreen
-        visible: !root.centerOpen && (homeNetwork.alertVisible || notificationServer.trackedNotifications.values.length > 0)
+        visible: !root.centerOpen && (homeNetwork.alertVisible || pomodoroToast.active
+            || notificationServer.trackedNotifications.values.length > 0)
         color: "transparent"
         implicitWidth: 380
         implicitHeight: toastColumn.implicitHeight
@@ -141,8 +192,16 @@ Scope {
                 summary: "GKNet без интернета"
                 body: "Нажми, чтобы открыть шпаргалку и сохранить диагностику FRITZ!Box до перезагрузки."
                 urgency: NotificationUrgency.Critical
-                activateAction: function() { homeNetwork.openGuide() }
+                clickAction: function() { homeNetwork.openGuide() }
                 closeAction: function() { homeNetwork.dismissAlert() }
+            }
+
+            Loader {
+                id: pomodoroToast
+                Layout.fillWidth: true
+                active: root.pomodoroPending && !root.pomodoroToastHidden
+                visible: active
+                sourceComponent: pomodoroPrompt
             }
 
             Repeater {
@@ -157,7 +216,7 @@ Scope {
                     notificationImage: modelData.image
                     summary: modelData.summary
                     body: modelData.body
-                    ps5Accent: root.ps5Accent(modelData)
+                    accentOverride: root.ps5Accent(modelData)
                     urgency: modelData.urgency
                     closeAction: function() { modelData.dismiss() }
 
@@ -218,7 +277,7 @@ Scope {
 
                     Text {
                         visible: historyModel.count > 0
-                        text: "Clear all"
+                        text: "Clear history"
                         color: clearMouse.containsMouse ? Theme.red : Theme.overlay1
                         font.family: "MonaspiceKr Nerd Font"
                         font.pixelSize: 11
@@ -256,6 +315,13 @@ Scope {
                     color: Theme.surface0
                 }
 
+                Loader {
+                    Layout.fillWidth: true
+                    active: root.pomodoroPending
+                    visible: active
+                    sourceComponent: pomodoroPrompt
+                }
+
                 ListView {
                     id: historyList
                     Layout.fillWidth: true
@@ -273,7 +339,8 @@ Scope {
                         required property string image
                         required property string summary
                         required property string body
-                        required property string ps5Accent
+                        required property string accentOverride
+                        required property string iconGlyph
                         required property string timestamp
                         required property int urgency
 
@@ -288,7 +355,8 @@ Scope {
                             notificationImage: historyDelegate.image
                             summary: historyDelegate.summary
                             body: historyDelegate.body
-                            ps5Accent: historyDelegate.ps5Accent
+                            accentOverride: historyDelegate.accentOverride
+                            iconGlyph: historyDelegate.iconGlyph
                             timestamp: historyDelegate.timestamp
                             urgency: historyDelegate.urgency
                             outlined: true
@@ -299,7 +367,7 @@ Scope {
 
                     Text {
                         anchors.centerIn: parent
-                        visible: historyModel.count === 0
+                        visible: root.historyCount === 0
                         text: "󰂜\nAll caught up"
                         color: Theme.overlay0
                         horizontalAlignment: Text.AlignHCenter

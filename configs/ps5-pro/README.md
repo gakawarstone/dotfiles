@@ -1,0 +1,140 @@
+# PS5 PRO
+
+PlayStation launcher with local wake-up before opening Chiaki-ng. The script
+discovers the paired PS5, sends a wake command when it reports standby, and waits
+up to 35 seconds for it to report ready. If an idle Chiaki instance is open while
+the PS5 is in standby, the script closes it before waking so the normal UDP port
+is available. It then opens Chiaki, including when local wake fails.
+
+Install as your normal desktop user:
+
+```bash
+bash ~/dotfiles/scripts/install_ps5_pro.sh
+```
+
+The installer downloads the official x86_64 weekly Flatpak at commit `a9a2805`,
+verifies its SHA-256, and installs it for the current user on branch `master`.
+This build includes the PSN certificate-chain recovery fix. The system-wide
+stable build can remain installed. The weekly build reports version `1.10.0`,
+so the version number alone does not identify the patched build.
+
+Required commands are `flatpak`, `curl`, `sha256sum`, and `python3`. Flatpak
+installs the required KDE 6.9 runtime, which is now end-of-life. The bundle is
+pinned to the build verified on this machine.
+
+To link only the script, application entry, and icon without downloading Chiaki:
+
+```bash
+bash ~/dotfiles/scripts/install_ps5_pro.sh --configure-only
+```
+
+Existing files at those destinations are backed up before linking. This setup
+is intended for the PC. On Arch, Home Manager manages the three links to files
+in `~/dotfiles`, and `scripts/install_ps5_pro.sh` recognizes those links and
+can still install Chiaki separately. The desktop
+session needs `~/.local/bin` on `PATH` for the application entry.
+
+Search for **PS5 PRO** in the application launcher. Press **Ctrl+Q** in Chiaki
+to disconnect and choose whether to put the console into Rest Mode.
+
+For [Frame Generation](../ps5-pro-framegen/README.md) and PS5 game shortcuts on
+the PC, install the separate Chiaki build and run
+`bash ~/dotfiles/scripts/install_ps5_game_shortcuts.sh`. The shortcut installer
+uses `curl` and ImageMagick. Launching a game requires `uv`, `secret-tool` and the
+paired Chiaki profile. Search for **PS5 Pro Games** to open the Quickshell menu.
+
+```bash
+ps5-pro --check
+PS5_PRO_HOST=192.168.178.60 ps5-pro
+```
+
+The default console address is `192.168.178.60`. Change it in `bins/ps5-pro`,
+or set `PS5_PRO_HOST` in the desktop session if the console's address changes.
+The launcher follows the operating system's routing preferences. On this
+machine Ethernet has metric 100 and Wi-Fi has metric 600.
+
+Pairing keys and PSN tokens stay in the existing user configuration at
+`~/.var/app/io.github.streetpea.Chiaki4deck/config/Chiaki/Chiaki.conf`.
+The script reads the first registered console's wake key at runtime. On a new
+machine, pair the console in Chiaki before testing wake-up. The PS5 must be in
+Rest Mode with network access and network wake enabled.
+
+## Remote Play over Ethernet
+
+Check the route and the address used by the active stream.
+
+```bash
+ip -4 route get 192.168.178.60
+ss -umapn | rg -A 1 'ESTAB.*chiaki'
+```
+
+The wired route goes through `eno1` with source `192.168.178.22`. A socket
+using `192.168.178.52` is on the Wi-Fi side. On November 21, 2026, NetworkManager
+logged an address conflict for Ethernet with the MAC of this PC's own Wi-Fi
+adapter, `wlp8s0`. Ethernet still showed as connected but had no IPv4 route to the
+PS5. Linux can answer ARP requests for a local IP on another interface when both
+interfaces are on the same subnet. [Linux ARP settings](https://docs.kernel.org/networking/ip-sysctl.html#arp-ignore-integer)
+
+The machine has the following persistent settings in
+`/etc/sysctl.d/70-local-lan-arp.conf`. They scope ARP replies and announcements
+to the relevant interface.
+
+```ini
+net.ipv4.conf.eno1.arp_ignore = 1
+net.ipv4.conf.eno1.arp_announce = 2
+net.ipv4.conf.wlp8s0.arp_ignore = 1
+net.ipv4.conf.wlp8s0.arp_announce = 2
+```
+
+After applying the file with `sudo sysctl -p /etc/sysctl.d/70-local-lan-arp.conf`,
+`nmcli connection up 'Wired connection 1' ifname eno1` restored the wired route.
+A reconnect picked up `192.168.178.22` as the local address. A short packet
+capture confirmed Remote Play traffic in both directions on `eno1` with Wi-Fi
+still connected. Reactivate the connection between streams. The configuration
+was applied live and has yet to be tested after a reboot.
+
+## Bitrate and packet loss
+
+Use `nstat -az UdpRcvbufErrors` for the system-wide receive-buffer error count
+and the `d` field in `ss -umapn` for the current socket's drop count. Chiaki
+session logs are under
+`~/.var/app/io.github.streetpea.Chiaki4deck/data/Chiaki/Chiaki/log/`. Look for
+`Clamping reported packet loss`, `FEC failed`, and `Missing reference frame`.
+Loss samples cover 200 ms. The crossed-out Wi-Fi icon indicates loss above
+the configured threshold and can also appear on Ethernet. [Loss reporting](https://github.com/chiaki-ng/chiaki-ng/blob/a9a2805/lib/src/congestioncontrol.c) · [Stream indicator](https://github.com/chiaki-ng/chiaki-ng/blob/a9a2805/gui/src/qml/StreamView.qml)
+
+- With **100 Mbps requested** on Ethernet, one 1080p session showed 77 socket
+  drops and a 53.4% loss spike at 08:03:22. Earlier, on Wi-Fi, the 582 socket
+  drops matched 582 system-wide `UdpRcvbufErrors`, evidence of drops at the
+  local receive queue.
+- With **30 Mbps requested** on the same wired route, the next session had zero
+  socket drops when checked several minutes in. A six-second capture averaged
+  15.7 Mbps of incoming IP traffic. This is the setting saved in the `gws`
+  profile for local PS5 play at 1080p and 30 fps.
+
+Chiaki sends the configured bitrate at session start. The PS5 controls the
+actual encode rate. A lower bitrate persisting until reconnect is consistent
+with the console adapting after a loss spike. Confirming that requires the
+verbose log entries for target and measured bitrate. [Stream negotiation and bitrate logging](https://github.com/chiaki-ng/chiaki-ng/blob/a9a2805/lib/src/streamconnection.c)
+
+Chiaki requests **100 KiB** of `SO_RCVBUF` using the same constant as the
+Takion receive window advertised to the console. Linux reports **200 KiB**
+because it doubles the requested size to account for overhead. A larger local
+buffer could absorb bursts. If the receiver falls behind for longer, queued
+packets can add latency. An untested experiment is to request 512 KiB in a
+separate build while keeping the advertised Takion window at 100 KiB. The
+host's `net.core.rmem_max` is already 7 MiB. [Chiaki socket setup](https://github.com/chiaki-ng/chiaki-ng/blob/a9a2805/lib/src/takion.c#L348) · [Linux socket buffers](https://man7.org/linux/man-pages/man7/socket.7.html)
+
+## 1080p on the LG UltraGear
+
+The LG on `DP-1` runs at 2560×1440. The `gws` profile currently saves
+**HQ + Adv Spatial** for native Chiaki rendering. **Ctrl+O** opens the stream
+menu, where **HQ + Spatial** is also available as a lighter preset. The preset
+can be changed during a stream and is saved with the profile.
+
+## Credits
+
+The PlayStation logo path comes from
+[Simple Icons](https://github.com/simple-icons/simple-icons/blob/develop/icons/playstation.svg).
+The pinned bundle is available from the
+[official weekly release](https://github.com/chiaki-ng/chiaki-ng/releases/tag/weekly-canary-release-a9a2805884cfa83865fdfcc09ca3ddfcd628aa42).

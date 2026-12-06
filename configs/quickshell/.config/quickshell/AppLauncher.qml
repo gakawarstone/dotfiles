@@ -60,6 +60,8 @@ Scope {
         { id: "actions", parent: "root", kind: "menu", icon: "󱓞", label: "Actions", description: "Common desktop actions" },
         { id: "setup", parent: "root", kind: "menu", icon: "", label: "Setup", description: "Edit desktop configuration" },
         { id: "system", parent: "root", kind: "menu", icon: "", label: "System", description: "Lock, suspend, or log out" },
+        { id: "kaufland", parent: "root", kind: "action", icon: "", label: "Kaufland Flensburg", description: "Weekly offers", command: 'exec "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/kaufland/launch.sh"' },
+        { id: "parcels", parent: "root", kind: "action", icon: "󰏗", label: "Parcel Tracker", description: "DHL, Hermes, DPD, GLS, UPS, FedEx", command: 'exec "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/parcels/launch.sh"' },
         { id: "energy", parent: "root", kind: "action", icon: "", label: "Energy Meter", description: "Power use and electricity cost", command: "qs ipc call energy-meter toggle" },
         { id: "screen-time", parent: "root", kind: "action", icon: "󰥔", label: "Screen Time", description: "Time spent in apps", command: "qs ipc call screen-time toggle" },
 
@@ -73,7 +75,7 @@ Scope {
         { id: "setup.hyprland", parent: "setup", kind: "action", icon: "", label: "Hyprland", description: "Edit hyprland.lua", command: "foot -e nvim ~/.config/hypr/hyprland.lua" },
         { id: "setup.quickshell", parent: "setup", kind: "action", icon: "󰖯", label: "Quickshell", description: "Edit the shell configuration", command: "foot -e nvim ~/.config/quickshell/shell.qml" },
 
-        { id: "system.lock", parent: "system", kind: "action", icon: "", label: "Lock", description: "Lock the session", command: "lock" },
+        { id: "system.lock", parent: "system", kind: "action", icon: "", label: "Lock", description: "Lock the session", command: "swaylock --daemonize --color 1e1e2e" },
         { id: "system.suspend", parent: "system", kind: "action", icon: "󰒲", label: "Suspend", description: "Suspend the computer", command: "systemctl suspend" },
         { id: "system.logout", parent: "system", kind: "action", icon: "󰍃", label: "Log out", description: "Exit Hyprland", command: "hyprctl dispatch exit" }
     ]

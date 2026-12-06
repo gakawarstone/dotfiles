@@ -1,8 +1,8 @@
 # HS Flensburg VPN
 
-Click **HSFL** next to Wi-Fi. On NixOS, `~/nix/modules/system/base.nix`
+Click **HSFL** next to Wi-Fi. On NixOS, `nix/modules/system/base.nix`
 enables NetworkManager and installs OpenConnect with its NetworkManager plugin.
-Apply changes from `~/nix` using `sudo nixos-rebuild switch --flake .#gklaptop`,
+Apply changes from `~/dotfiles` using `make -C nix switch CONFIGURATION=gklaptop`,
 then click **Recheck VPN support** if needed. The helper recognizes the plugin
 under `/run/current-system/sw/lib/NetworkManager/VPN`; it does not run pacman
 on NixOS. A stopped or inaccessible NetworkManager shows **VPN unavailable**
@@ -34,11 +34,9 @@ OpenConnect uses normal certificate validation during login.
 The helper requests MTU 1280 for new and existing HSFL profiles before login.
 The gateway can still negotiate MTU 1390. On this network that stalls GitLab
 HTTPS during the TLS handshake despite working DNS and ping. The NixOS
-configuration in `~/nix/modules/system/base.nix` installs a NetworkManager
+configuration in `nix/modules/system/base.nix` installs a NetworkManager
 `vpn-pre-up` hook to enforce MTU 1280 on this VPN's actual tunnel interface.
-Apply `sudo nixos-rebuild switch --flake .#gklaptop` from `~/nix`, then reconnect
-the VPN to run the hook. The hook is generated from the Nix repository and
-installed by NixOS activation, including on fresh installations.
+Reconnect the VPN after NixOS activation to run the hook.
 
 VPN login requires your university credentials. The connection cannot be
 verified without them. NetworkManager manages the VPN routes and DNS.
@@ -54,8 +52,10 @@ Quickshell's state directory. Shift-right-click resets Pomodoro or stops
 LanMouse when used on those widgets.
 
 The `show` bindings in `Bar.qml` use the value after `??` when a widget has no
-saved setting. Those defaults can depend on the Linux hostname. Media and
-battery appear only when a player or laptop battery is available.
+saved setting. On `archlinux`, Wi-Fi, PS5 status and Pomodoro are enabled and
+HSFL VPN is hidden. On `gklaptop`, HSFL VPN, Wi-Fi and CPU appear before
+Bluetooth. Media and battery appear only when a player or laptop battery is
+available.
 
 # PS5 Pro indicator
 
@@ -69,3 +69,25 @@ The default console address is `192.168.178.60`. Set `PS5_PRO_HOST` in the deskt
 session to use another address.
 Change the default in the `showPs5` binding in `Bar.qml` to display the
 indicator on another host.
+
+# Parcel Tracker
+
+Откройте **Parcel Tracker** в лаунчере Quickshell или запустите
+`"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/parcels/launch.sh"`. Нажмите
+**Добавить** или Ctrl+N и введите трек-номер. Для номеров DHL Paket вида `JJD`
+с 18 цифрами срабатывает автоопределение. Перевозчика также можно выбрать вручную.
+Кнопка **На сайте** открывает отслеживание у перевозчика.
+Если на сайте номер нужно вводить вручную, приложение копирует его.
+
+Parcel Tracker загружает публичные статусы Hermes и DHL Paket напрямую.
+Если DHL не отвечает, откройте отслеживание через **На сайте**.
+Для DHL Express и Deutsche Post можно указать ключ **Shipment Tracking – Unified**
+через кнопку **DHL API**. Для DPD, GLS, UPS и FedEx отслеживание открывается в
+браузере. Приложение проверяет отправления с доступным обновлением при запуске,
+по F5 и каждые 30 минут, пока окно открыто.
+[Портал DHL API](https://developer.dhl.com/api-reference/shipment-tracking)
+
+Список, история и ключ DHL хранятся в
+`${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/parcels/shipments.json`.
+Файл доступен только вашему пользователю. Если у старой записи отсутствует
+перевозчик, его можно указать кнопкой **Изменить**.
