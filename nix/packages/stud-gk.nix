@@ -7,11 +7,11 @@
 
 let
   pname = "stud-gk";
-  version = "0.0.2";
+  version = "0.0.3";
 
   src = fetchurl {
     url = "https://github.com/gakawarstone/stud.gk/releases/download/v${version}/Stud.GK-${version}-linux-x86_64.AppImage";
-    hash = "sha256-YIunDxgRBP3lPfF4xZ/zcxD+t1Q2U7DnCu0qXfmAbeg=";
+    hash = "sha256-1ApbfIVBwi4FhA3GcvJeAT5VUO0Ios8pkp2xUoPD6uo=";
   };
 
   contents = appimageTools.extractType2 {
