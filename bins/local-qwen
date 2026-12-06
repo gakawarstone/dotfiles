@@ -1,0 +1,42 @@
+#!/usr/bin/bash
+
+model=qwen/qwen4-35b-a3b
+context_length=32768
+lms="$HOME/.lmstudio/bin/lms"
+models_url=http://127.0.0.1:1234/api/v1/models
+
+fail() {
+    printf '\n%s\n' "$1" >&2
+    read -r -p 'Нажмите Enter, чтобы закрыть окно. '
+    exit 1
+}
+
+if ! models=$(curl --noproxy '*' -fsS --max-time 3 "$models_url" 2>/dev/null); then
+    "$lms" server start --bind 127.0.0.1 --port 1234 || fail 'Не удалось запустить API LM Studio.'
+    models=$(curl --noproxy '*' -fsS --retry 3 --retry-connrefused --max-time 3 "$models_url") \
+        || fail 'API LM Studio недоступен на 127.0.0.1:1234.'
+fi
+
+loaded_context=$(jq -r --arg model "$model" '
+    .models[]?.loaded_instances[]? | select(.id == $model) | .config.context_length
+' <<< "$models")
+if [[ -z "$loaded_context" ]]; then
+    "$lms" load "$model" --identifier "$model" --context-length "$context_length" \
+        --parallel 1 --gpu 0.22 --yes || fail 'Не удалось загрузить Qwen4 в LM Studio.'
+    loaded_context=$context_length
+fi
+
+OPENCODE_CONFIG_CONTENT=$(jq -cn --arg model "$model" --argjson context "$loaded_context" '
+    {
+        default_agent: "strict",
+        model: ("lmstudio/" + $model),
+        providers: {lmstudio: {models: {($model): {limit: {context: $context}}}}}
+    }
+') || fail 'Не удалось задать размер контекста в OpenCode.'
+export OPENCODE_CONFIG_CONTENT
+
+if [[ ${1:-} == --temp ]]; then
+    workdir=$(mktemp -d --tmpdir=/tmp local-qwen.XXXXXXXX) || fail 'Не удалось создать временную папку.'
+    cd -- "$workdir" || fail 'Не удалось открыть временную папку.'
+fi
+exec /usr/bin/opencode --standalone
