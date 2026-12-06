@@ -2,7 +2,7 @@
 
 A Quickshell window for time spent in the focused app, with an activity chart and a breakdown by app. Open the launcher with Win+Space and choose **Screen Time**.
 
-On gklaptop, ActivityWatch starts with the systemd user manager. The `awatcher` service from `~/nix/home/gws/activitywatch.nix` records focused apps and idle status. Screen Time reads that history through the local API and counts only time marked active.
+On gklaptop, ActivityWatch starts with the systemd user manager. The [`awatcher` service](../../nix/home/gws/activitywatch.nix) records focused apps and idle status. Screen Time reads that history through the local API and counts only time marked active.
 
 ## Empty Week on gklaptop
 
