@@ -1,4 +1,4 @@
-"""Exercise the patched backend without loading NVML or reading hardware."""
+"""Exercise NVML lifecycle and recovery without reading hardware."""
 
 import ctypes
 import runpy
@@ -27,7 +27,8 @@ def nvml_library(*, count=1, init_result=0, count_result=0,
         return handle_result
 
     def get_power(device, pointer):
-        write_pointer(pointer, device.value * 25000)
+        index = device if isinstance(device, int) else device.value
+        write_pointer(pointer, index * 25000)
         return power_result
 
     def get_limit(device, pointer):
@@ -39,8 +40,9 @@ def nvml_library(*, count=1, init_result=0, count_result=0,
         nvmlInit_v2=Mock(return_value=init_result),
         nvmlDeviceGetCount_v2=Mock(side_effect=get_count),
         nvmlDeviceGetHandleByIndex_v2=Mock(side_effect=get_handle),
+        nvmlDeviceGetName=Mock(return_value=0),
         nvmlDeviceGetPowerUsage=Mock(side_effect=get_power),
-        nvmlDeviceGetPowerManagementLimit=Mock(side_effect=get_limit),
+        nvmlDeviceGetEnforcedPowerLimit=Mock(side_effect=get_limit),
         nvmlShutdown=Mock(return_value=0),
     )
 
@@ -119,13 +121,15 @@ class NvmlLifecycleTest(unittest.TestCase):
 
         sensor = GpuSensor({})
         self.assertTrue(sensor.available)
-        self.assertEqual(str(sensor.path), "nvml:1")
+        self.assertEqual(sensor.descriptor, "nvml:1")
         self.assertEqual(sensor.cap_w, 200.0)
         self.assertEqual(sensor.watts(), 50.0)
         self.assertEqual(nvml.nvmlShutdown.call_count, 2)
-        self.register.assert_called_once_with(nvml.nvmlShutdown)
+        self.register.assert_called_once_with(sensor.close)
         callback = self.register.call_args.args[0]
         callback()
+        sensor.close()
+        self.assertFalse(sensor.available)
         self.assertEqual(nvml.nvmlInit_v2.call_count, 3)
         self.assertEqual(nvml.nvmlShutdown.call_count, 3)
 
@@ -138,8 +142,25 @@ class NvmlLifecycleTest(unittest.TestCase):
         nvml.nvmlDeviceGetPowerUsage.side_effect = None
         nvml.nvmlDeviceGetPowerUsage.return_value = 1
         self.assertEqual(sensor.watts(), 0.0)
+        self.assertFalse(sensor.available)
+        self.assertTrue(sensor.retryable)
         nvml.nvmlShutdown.assert_not_called()
-        self.register.assert_called_once_with(nvml.nvmlShutdown)
+        self.register.assert_called_once_with(sensor.close)
+
+    def test_initialization_failure_can_be_retried(self):
+        self.cdll.return_value = nvml_library(init_result=9)
+        sensor = GpuSensor({})
+        self.assertFalse(sensor.available)
+        self.assertTrue(sensor.retryable)
+
+    def test_exception_during_device_selection_releases_library(self):
+        nvml = nvml_library()
+        nvml.nvmlDeviceGetPowerUsage.side_effect = RuntimeError("device lost")
+        self.cdll.return_value = nvml
+        with self.assertRaises(RuntimeError):
+            GpuSensor({})
+        nvml.nvmlShutdown.assert_called_once_with()
+        self.register.assert_not_called()
 
     def test_disabled_gpu_does_not_load_nvml(self):
         self.assertFalse(GpuSensor({"gpu_source": "off"}).available)

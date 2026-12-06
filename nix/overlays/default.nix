@@ -21,6 +21,25 @@ in
   );
   opencode = unstable.opencode;
   jdk24 = java24Packages.temurin-bin-24;
+  jetbrains = prev.jetbrains // {
+    idea = prev.jetbrains.idea.overrideAttrs (old: {
+      # Unpack directly into the output to avoid two 4 GiB copies during installation.
+      preUnpack = (old.preUnpack or "") + ''
+        mkdir -p "$out"
+        cd "$out"
+      '';
+      postUnpack = (old.postUnpack or "") + ''
+        mv "$sourceRoot" "$pname"
+        sourceRoot="$out/$pname"
+      '';
+      installPhase =
+        assert prev.lib.hasInfix "cp -a . $out/$pname" old.installPhase;
+        prev.lib.replaceStrings
+          [ "cp -a . $out/$pname" ]
+          [ "# Sources are already installed by unpackPhase." ]
+          old.installPhase;
+    });
+  };
   omaenergy = final.callPackage ../packages/omaenergy.nix { };
   gkpager = final.callPackage ../packages/gkpager { };
   helium = final.callPackage ../packages/helium.nix { };
