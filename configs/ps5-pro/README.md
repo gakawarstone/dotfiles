@@ -43,11 +43,18 @@ Audio and controller input still use Remote Play. Like the game shortcuts,
 this shortcut uses the `gws` profile from the Frame Generation build. It
 copies the profile into a temporary config for the HDMI session.
 
-After waking the console, the shortcut switches the LG UltraGear
-`312NTSU0H038` to HDMI 1. On Arch this requires `ddcutil` and the `i2c-dev`
-kernel module. The launcher uses LG's DDC/CI input command (`F4` at source
-address `x50`). If sending the command fails, Chiaki still starts and the
-launcher asks you to select HDMI 1 on the monitor.
+The Quickshell launch window shows progress as soon as the shortcut runs.
+After waking the console, the launcher starts Chiaki and switches the LG
+UltraGear `312NTSU0H038` to HDMI 1. Hyprland places the Chiaki window on the
+LG's PC output (`DP-1`). On Arch, switching inputs requires `ddcutil` and the
+`i2c-dev` kernel module. The launcher uses LG's DDC/CI input command (`F4` at
+source address `x50`). If the command fails, Chiaki still starts and the
+launch window asks you to select HDMI 1 on the monitor.
+
+On the `archlinux` PC, connecting the paired DualSense (`34:6F:3F:F3:28:99`)
+over Bluetooth also opens **PS5 PRO HDMI** while Quickshell is running.
+Reloading Quickshell with the controller already connected leaves the console
+alone. Reconnecting during an open HDMI session keeps that session active.
 
 For [Frame Generation](../ps5-pro-framegen/README.md) and PS5 game shortcuts on
 the PC, install the separate Chiaki build and run
