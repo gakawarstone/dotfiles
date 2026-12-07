@@ -1,5 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "instructions": ["~/.config/opencode/strict-shell.md"],
   "agents": {
     "strict": {
       "description": "Allow routine inspection, ask for edits and other shell commands",
@@ -9,10 +10,15 @@
         { "action": "shell", "resource": "*", "effect": "ask" },
         { "action": "shell", "resource": "pwd", "effect": "allow" },
         { "action": "shell", "resource": "ls *", "effect": "allow" },
+        { "action": "shell", "resource": "cat *", "effect": "allow" },
+        { "action": "shell", "resource": "head *", "effect": "allow" },
+        { "action": "shell", "resource": "echo *", "effect": "allow" },
         { "action": "shell", "resource": "stat *", "effect": "allow" },
         { "action": "shell", "resource": "df *", "effect": "allow" },
         { "action": "shell", "resource": "du *", "effect": "allow" },
         { "action": "shell", "resource": "wc *", "effect": "allow" },
+        { "action": "shell", "resource": "find . -maxdepth ? -type d", "effect": "allow" },
+        { "action": "shell", "resource": "grep -Ei -- *", "effect": "allow" },
         { "action": "shell", "resource": "rg --files", "effect": "allow" },
         { "action": "shell", "resource": "rg --files -- *", "effect": "allow" },
         { "action": "shell", "resource": "git status *", "effect": "allow" },
@@ -26,6 +32,14 @@
         { "action": "shell", "resource": "git log", "effect": "allow" },
         { "action": "shell", "resource": "git log --oneline", "effect": "allow" },
         { "action": "shell", "resource": "*>*", "effect": "ask" },
+        { "action": "shell", "resource": "ls 2>/dev/null", "effect": "allow" },
+        { "action": "shell", "resource": "ls * 2>/dev/null", "effect": "allow" },
+        { "action": "shell", "resource": "cat 2>/dev/null", "effect": "allow" },
+        { "action": "shell", "resource": "cat * 2>/dev/null", "effect": "allow" },
+        { "action": "shell", "resource": "head 2>/dev/null", "effect": "allow" },
+        { "action": "shell", "resource": "head * 2>/dev/null", "effect": "allow" },
+        { "action": "shell", "resource": "find . -maxdepth ? -type d 2>/dev/null", "effect": "allow" },
+        { "action": "shell", "resource": "*>*2>/dev/null", "effect": "ask" },
         { "action": "shell", "resource": "*<*", "effect": "ask" }
       ]
     }
