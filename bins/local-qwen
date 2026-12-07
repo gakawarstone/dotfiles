@@ -3,6 +3,7 @@
 model=qwen/qwen4-35b-a3b
 context_length=32768
 lms="$HOME/.lmstudio/bin/lms"
+loader="$HOME/.local/bin/local-qwen-load"
 models_url=http://127.0.0.1:1234/api/v1/models
 
 fail() {
@@ -21,8 +22,10 @@ loaded_context=$(jq -r --arg model "$model" '
     .models[]?.loaded_instances[]? | select(.id == $model) | .config.context_length
 ' <<< "$models")
 if [[ -z "$loaded_context" ]]; then
-    "$lms" load "$model" --identifier "$model" --context-length "$context_length" \
-        --parallel 1 --gpu 0.22 --yes || fail 'Не удалось загрузить Qwen4 в LM Studio.'
+    if [[ ! -x "$loader" ]] || ! "$loader" "$model" "$context_length"; then
+        "$lms" load "$model" --identifier "$model" --context-length "$context_length" \
+            --parallel 1 --gpu 0.22 --yes || fail 'Не удалось загрузить Qwen4 в LM Studio.'
+    fi
     loaded_context=$context_length
 fi
 
