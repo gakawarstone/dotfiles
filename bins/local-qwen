@@ -31,7 +31,7 @@ fi
 
 OPENCODE_CONFIG_CONTENT=$(jq -cn --arg model "$model" --argjson context "$loaded_context" '
     {
-        default_agent: "strict",
+        default_agent: "build",
         model: ("lmstudio/" + $model),
         providers: {lmstudio: {models: {($model): {limit: {context: $context}}}}}
     }
