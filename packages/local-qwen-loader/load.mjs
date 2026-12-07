@@ -25,6 +25,8 @@ try {
       maxParallelPredictions: 1,
       flashAttention: true,
       offloadKVCacheToGpu: true,
+      speculativeDraftMtp: true,
+      speculativeDraftMaxTokens: 2,
       llamaKCacheQuantizationType: false,
       llamaVCacheQuantizationType: false,
     },
