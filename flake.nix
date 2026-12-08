@@ -84,48 +84,7 @@
       };
       homeConfigurations."gws@arch" = inputs.home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
-        modules = [
-          ./nix/home/gws/shared-skills.nix
-          ./nix/home/gws/codex.nix
-          ./nix/home/gws/arch-bat.nix
-          ./nix/home/gws/arch-lazygit.nix
-          ./nix/home/gws/arch-zathura.nix
-          ./nix/home/gws/arch-opencode.nix
-          ./nix/home/gws/arch-starship.nix
-          ./nix/home/gws/arch-yazi.nix
-          ./nix/home/gws/arch-okular.nix
-          ./nix/home/gws/arch-fish.nix
-          ./nix/home/gws/arch-gtk4.nix
-          ./nix/home/gws/arch-fonts.nix
-          ./nix/home/gws/gtk3.nix
-          ./nix/home/gws/arch-herdr.nix
-          ./nix/home/gws/arch-screen.nix
-          ./nix/home/gws/arch-toggle-theme.nix
-          ./nix/home/gws/arch-tgsend.nix
-          ./nix/home/gws/arch-mobile-screen.nix
-          ./nix/home/gws/arch-webcam.nix
-          ./nix/home/gws/stay.nix
-          ./nix/home/gws/arch-ps5.nix
-          ./nix/home/gws/arch-xdg-links.nix
-          ./nix/home/gws/arch-lock.nix
-          ./nix/home/gws/arch-hyprland.nix
-          ./nix/home/gws/arch-foot.nix
-          ./nix/home/gws/quickshell.nix
-          ./nix/home/gws/arch-thunderbird-theme.nix
-          ./nix/home/gws/arch-sunshine.nix
-          ./nix/home/gws/arch-zen.nix
-          ./nix/home/gws/ideavim.nix
-          ./nix/home/gws/idea-plugins.nix
-          {
-            home.username = "gws";
-            home.homeDirectory = "/home/gws";
-            home.stateVersion = "26.05";
-            dotfiles.ideaPlugins = {
-              ideaVim = true;
-              catppuccin = true;
-            };
-          }
-        ];
+        modules = [ ./nix/home/gws/arch.nix ];
       };
       nixosConfigurations = {
         gklaptop = mkHost "gklaptop";
