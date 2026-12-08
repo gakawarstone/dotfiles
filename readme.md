@@ -75,7 +75,7 @@ Nix installation before starting.
 - [`scripts/`](scripts/) contains maintenance scripts and standalone installers.
   [`wallpapers/`](wallpapers/) contains desktop backgrounds.
 - [`legacy/`](legacy/) holds archived configs and scripts.
-  [`docs/`](docs/) contains migration and maintenance notes.
+  [`docs/`](docs/) contains maintenance notes and reports.
 
 ## 📝 Maintenance
 
