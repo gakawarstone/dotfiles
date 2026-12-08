@@ -1,8 +1,8 @@
 # Fonts are installed by Home Manager (nix/home/gws/arch-fonts.nix).
 
-.PHONY: init check build switch
+.PHONY: init check check-tests build switch
 init:
 	sudo pacman -S --noconfirm curl flatpak jq python uv swaylock
 
-check build switch:
+check check-tests build switch:
 	$(MAKE) -C nix $@

@@ -5,8 +5,85 @@
   hosts,
   homes,
 }:
+let
+  tests = {
+    shared-skill-targets = pkgs.runCommand "shared-skill-targets" { } ''
+      bash ${source}/nix/tests/shared-skill-targets.sh
+      touch "$out"
+    '';
+
+    mutable-config-targets =
+      pkgs.runCommand "mutable-config-targets"
+        {
+          nativeBuildInputs = [
+            pkgs.bash
+            pkgs.coreutils
+            pkgs.gawk
+            pkgs.python3
+          ];
+        }
+        ''
+          python3 -B -m unittest discover -s ${source}/tests -p 'test_*_ownership.py'
+          touch "$out"
+        '';
+
+    thunderbird-policy =
+      pkgs.runCommand "thunderbird-policy"
+        {
+          nativeBuildInputs = [
+            pkgs.bash
+            pkgs.coreutils
+            pkgs.python3
+          ];
+        }
+        ''
+          python3 -B ${source}/tests/test_thunderbird_policy.py
+          touch "$out"
+        '';
+
+    desktop-scripts =
+      pkgs.runCommand "desktop-scripts"
+        {
+          nativeBuildInputs = [
+            pkgs.bash
+            pkgs.coreutils
+            pkgs.gawk
+            pkgs.jq
+            pkgs.lua
+            pkgs.python3
+          ];
+        }
+        ''
+          cd ${source}
+          lua tests/test_hyprland_profiles.lua
+          python3 -B tests/test_hyprland_autostart.py
+          python3 -B tests/test_screen.py
+          python3 -B tests/test_toggle_theme.py
+          touch "$out"
+        '';
+
+    sunshine-config-sync =
+      pkgs.runCommand "sunshine-config-sync"
+        {
+          nativeBuildInputs = [
+            pkgs.bash
+            pkgs.coreutils
+            pkgs.diffutils
+            pkgs.python3
+            pkgs.util-linux
+          ];
+        }
+        ''
+          python3 -B ${source}/tests/test_sunshine_config_sync.py
+          touch "$out"
+        '';
+  };
+in
 packages
+// tests
 // {
+  test-suite = pkgs.linkFarm "dotfiles-tests" tests;
+
   # Force the complete derivations: checking their type alone can miss lazy
   # option conflicts in generated configuration files.
   host-evaluation = builtins.deepSeq (builtins.mapAttrs (
@@ -16,77 +93,6 @@ packages
   home-evaluation = builtins.deepSeq (builtins.mapAttrs (
     _: home: home.activationPackage.drvPath
   ) homes) (pkgs.runCommand "home-evaluation" { } ''touch "$out"'');
-
-  shared-skill-targets = pkgs.runCommand "shared-skill-targets" { } ''
-    bash ${source}/nix/tests/shared-skill-targets.sh
-    touch "$out"
-  '';
-
-  mutable-config-targets =
-    pkgs.runCommand "mutable-config-targets"
-      {
-        nativeBuildInputs = [
-          pkgs.bash
-          pkgs.coreutils
-          pkgs.gawk
-          pkgs.python3
-        ];
-      }
-      ''
-        python3 -B -m unittest discover -s ${source}/tests -p 'test_*_ownership.py'
-        touch "$out"
-      '';
-
-  thunderbird-policy =
-    pkgs.runCommand "thunderbird-policy"
-      {
-        nativeBuildInputs = [
-          pkgs.bash
-          pkgs.coreutils
-          pkgs.python3
-        ];
-      }
-      ''
-        python3 -B ${source}/tests/test_thunderbird_policy.py
-        touch "$out"
-      '';
-
-  desktop-scripts =
-    pkgs.runCommand "desktop-scripts"
-      {
-        nativeBuildInputs = [
-          pkgs.bash
-          pkgs.coreutils
-          pkgs.gawk
-          pkgs.jq
-          pkgs.lua
-          pkgs.python3
-        ];
-      }
-      ''
-        cd ${source}
-        lua tests/test_hyprland_profiles.lua
-        python3 -B tests/test_hyprland_autostart.py
-        python3 -B tests/test_screen.py
-        python3 -B tests/test_toggle_theme.py
-        touch "$out"
-      '';
-
-  sunshine-config-sync =
-    pkgs.runCommand "sunshine-config-sync"
-      {
-        nativeBuildInputs = [
-          pkgs.bash
-          pkgs.coreutils
-          pkgs.diffutils
-          pkgs.python3
-          pkgs.util-linux
-        ];
-      }
-      ''
-        python3 -B ${source}/tests/test_sunshine_config_sync.py
-        touch "$out"
-      '';
 
   formatting =
     pkgs.runCommand "nix-formatting"

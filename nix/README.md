@@ -89,6 +89,7 @@ Run these commands from the repository root, `~/dotfiles`.
 | `make -C nix fmt` | Format Nix files |
 | `make -C nix fmt-check` | Check formatting without changing files |
 | `make check` | Check formatting and fully evaluate both host derivations and flake outputs |
+| `make check-tests` | Run the behavioral flake checks |
 | `make -C nix check-build` | Build local packages and run the flake checks |
 | `make -C nix update` | Update `flake.lock` without activating the system |
 | `make build CONFIGURATION=<host>` | Build a host and create a `result` link in the repository root |
@@ -121,9 +122,9 @@ local packages use stable nixpkgs.
 
 ## Tests
 
-Run these commands from the repository root. `make check` checks formatting and
-evaluates the flake. `make -C nix check-build` also builds local packages and runs
-these behavioral checks.
+Run `make check-tests` from the repository root to run the five behavioral
+checks below. `make check` checks formatting and evaluates the flake.
+`make -C nix check-build` runs the full flake checks and builds local packages.
 
 | Flake check | Test files |
 | --- | --- |

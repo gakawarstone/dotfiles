@@ -1,4 +1,4 @@
-.PHONY: check check-build fmt fmt-check build test switch switch-install-bootloader update clean verify-host
+.PHONY: check check-tests check-build fmt fmt-check build test switch switch-install-bootloader update clean verify-host
 
 CONFIGURATION ?= gklaptop
 HARDWARE_CONFIG := hosts/$(CONFIGURATION)/hardware-configuration.nix
@@ -7,6 +7,9 @@ BUILD_OPTIONS := $(BUILD_OPTIONS_$(CONFIGURATION))
 
 check: fmt-check
 	cd .. && nix flake check --no-build --no-update-lock-file
+
+check-tests:
+	cd .. && nix build -L --no-link --no-update-lock-file .#checks.x86_64-linux.test-suite $(BUILD_OPTIONS)
 
 check-build:
 	cd .. && nix flake check --no-update-lock-file $(BUILD_OPTIONS)
