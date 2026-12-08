@@ -1,0 +1,270 @@
+/* ──────────────────────────────────────────────────────────────
+     Палитра — Catppuccin Mocha
+     ────────────────────────────────────────────────────────────── */
+  :root {
+    --ctp-rosewater: #f5e0dc;
+    --ctp-flamingo:  #f2cdcd;
+    --ctp-pink:      #f5c2e7;
+    --ctp-mauve:     #cba6f7;
+    --ctp-red:       #f38ba8;
+    --ctp-maroon:    #eba0ac;
+    --ctp-peach:     #fab387;
+    --ctp-yellow:    #f9e2af;
+    --ctp-green:     #a6e3a1;
+    --ctp-teal:      #94e2d5;
+    --ctp-sky:       #89dceb;
+    --ctp-sapphire:  #74c7ec;
+    --ctp-blue:      #89b4fa;
+    --ctp-lavender:  #b4befe;
+
+    --ctp-text:      #cdd6f4;
+    --ctp-subtext1:  #bac2de;
+    --ctp-subtext0:  #a6adc8;
+    --ctp-overlay2:  #9399b2;
+    --ctp-overlay1:  #7f849c;
+    --ctp-overlay0:  #6c7086;
+    --ctp-surface2:  #585b70;
+    --ctp-surface1:  #45475a;
+    --ctp-surface0:  #313244;
+    --ctp-base:      #1e1e2e;
+    --ctp-mantle:    #181825;
+    --ctp-crust:     #11111b;
+
+    /* акцент — меняется здесь */
+    --ctp-accent:       #cba6f7;  /* mauve */
+    --ctp-accent-dim:   #b193e0;
+    --ctp-accent-light: #d7bdfa;
+  }
+
+  /* ──────────────────────────────────────────────────────────────
+     Карта токенов сайта → Catppuccin
+     !important обязателен: после гидрации сайт пишет свои значения
+     инлайн и перебивает обычные правила. Список селекторов покрывает
+     и html/body, и оболочку приложения — чья бы запись ни оказалась
+     последней, наши значения выигрывают.
+     ────────────────────────────────────────────────────────────── */
+  :root:not([data-theme="light"]),
+  :root:not([data-theme="light"]) body,
+  :root:not([data-theme="light"]) .fb-desktop,
+  :root:not([data-theme="light"]) .workspace-product,
+  :root:not([data-theme="light"]) .workspace-appearance,
+  :root:not([data-theme="light"]) .desktop-shell {
+    /* канвас и слои поверхностей */
+    --dk-shell-base: var(--ctp-mantle) !important;
+    --dk-chrome: var(--dk-shell-base) !important;
+    --dk-workspace-surface: var(--ctp-base) !important;
+    --dk-bg: var(--dk-workspace-surface) !important;
+    --dk-surface: var(--ctp-mantle) !important;
+    --dk-surface-2: var(--ctp-base) !important;
+    --dk-raised: var(--ctp-surface0) !important;
+    --dk-popover: var(--ctp-base) !important;
+    --dk-border: var(--ctp-surface0) !important;
+    --dk-panel-divider: var(--ctp-surface0) !important;
+
+    /* текст */
+    --dk-text: var(--ctp-text) !important;
+    --dk-muted: var(--ctp-subtext0) !important;
+    --dk-faint: var(--ctp-overlay1) !important;
+    --dk-placeholder: var(--ctp-overlay0) !important;
+    --dk-accent: var(--dk-text) !important;
+    --dk-accent-dim: var(--dk-faint) !important;
+
+    /* бренд / акцентные действия */
+    --dk-brand-1: var(--ctp-accent-dim) !important;
+    --dk-brand-2: var(--ctp-accent) !important;
+    --dk-brand-3: var(--ctp-accent-light) !important;
+    --dk-brand: var(--dk-brand-2) !important;
+    --dk-brand-ink: var(--dk-brand) !important;
+    --dk-brand-dim: var(--ctp-accent-dim) !important;
+    --dk-primary-action: var(--dk-brand) !important;
+    --dk-primary-action-text: var(--ctp-crust) !important;
+    --dk-focus-ring: var(--dk-brand) !important;
+    --dk-green: var(--ctp-green) !important;
+    --dk-ok: var(--ctp-green) !important;
+    --dk-premium: var(--ctp-yellow) !important;
+
+    /* контролы, поля, рамки */
+    --dk-input: var(--dk-surface-2) !important;
+    --dk-field-focus: var(--ctp-accent) !important;
+    --dk-matte-edge: var(--ctp-surface1) !important;
+    --dk-control-border: var(--dk-matte-edge) !important;
+    --dk-control-border-hover: var(--ctp-surface2) !important;
+    --dk-control-bg: var(--dk-surface-2) !important;
+    --dk-control-bg-hover: color-mix(in srgb, var(--ctp-text) 6%, var(--dk-surface-2)) !important;
+    --dk-control-bg-pressed: color-mix(in srgb, var(--ctp-text) 10%, var(--dk-surface-2)) !important;
+
+    /* выделение, табы, скрим */
+    --dk-selected: var(--ctp-surface0) !important;
+    --dk-tab-track: var(--ctp-mantle) !important;
+    --dk-tab-active-surface: var(--ctp-surface0) !important;
+    --dk-tab-indicator: var(--ctp-text) !important;
+    --dk-tab-selected-text: var(--ctp-crust) !important;
+    --dk-scrim: color-mix(in srgb, var(--ctp-crust) 72%, transparent) !important;
+
+    /* сообщения пользователя */
+    --dk-bubble: var(--dk-surface-2) !important;
+    --dk-message-fill: var(--dk-raised) !important;
+    --dk-message-ink: var(--ctp-text) !important;
+
+    /* статусы */
+    --dk-danger: var(--ctp-red) !important;
+    --dk-danger-text: var(--ctp-red) !important;
+    --dk-success-text: var(--ctp-green) !important;
+    --dk-warn: var(--ctp-yellow) !important;
+    --dk-warning-text: var(--ctp-yellow) !important;
+    --dk-info: var(--ctp-sky) !important;
+    --dk-conflict: var(--ctp-yellow) !important;
+    --dk-merged: var(--ctp-pink) !important;
+    --dk-settings-danger: var(--ctp-red) !important;
+    --dk-settings-danger-hover: var(--ctp-maroon) !important;
+
+    /* подсветка кода и диффы */
+    --dk-syntax-comment: var(--ctp-overlay0) !important;
+    --dk-syntax-keyword: var(--ctp-mauve) !important;
+    --dk-syntax-string: var(--ctp-green) !important;
+    --dk-syntax-number: var(--ctp-peach) !important;
+    --dk-syntax-function: var(--ctp-blue) !important;
+    --dk-syntax-type: var(--ctp-yellow) !important;
+    --dk-syntax-property: var(--ctp-teal) !important;
+    --dk-syntax-punctuation: var(--ctp-overlay2) !important;
+    --dk-diffs-bg: var(--dk-bg) !important;
+
+    /* слой глубины теней — под тон панелей */
+    --dk-shadow: var(--ctp-crust) !important;
+
+    /* онбординг/рекламные экраны живут на отдельной ветке --ob-* */
+    --ob-bg: var(--ctp-crust) !important;
+    --ob-surface: var(--ctp-mantle) !important;
+    --ob-surface-2: var(--ctp-base) !important;
+    --ob-raised: var(--ctp-surface0) !important;
+    --ob-raised-hover: var(--ctp-surface1) !important;
+    --ob-field: var(--ctp-mantle) !important;
+    --ob-text: var(--ctp-text) !important;
+    --ob-muted: var(--ctp-subtext0) !important;
+    --ob-faint: var(--ctp-overlay1) !important;
+    --ob-edge: color-mix(in srgb, var(--ctp-surface1) 60%, transparent) !important;
+    --ob-edge-strong: var(--ctp-surface1) !important;
+    --ob-field-edge: var(--ctp-surface1) !important;
+    --ob-field-edge-hover: var(--ctp-surface2) !important;
+    --ob-field-focus: var(--ctp-accent) !important;
+    --ob-brand: var(--ctp-accent) !important;
+    --ob-brand-ink: var(--ctp-accent) !important;
+    --ob-brand-soft: color-mix(in srgb, var(--ctp-accent) 16%, transparent) !important;
+    --ob-action: var(--ctp-accent) !important;
+    --ob-action-hover: var(--ctp-accent-light) !important;
+    --ob-action-text: var(--ctp-crust) !important;
+    --ob-danger: var(--ctp-red) !important;
+    --ob-display: var(--ctp-lavender) !important;
+
+    /* не-токенные hsl-переменные (docs/маркетинг-поверхности внутри приложения) */
+    --surface-workspace: 240 21% 15% !important;   /* base */
+    --surface-hover: 237 16% 23% !important;       /* surface0 */
+    --surface-selected: 237 16% 20% !important;
+    --content-secondary: 227 35% 80% !important;   /* subtext1 */
+    --content-muted: 228 16% 73% !important;       /* subtext0 */
+    --content-subtle: 228 16% 73% !important;
+    --content-disabled: 231 11% 53% !important;    /* overlay0 */
+  }
+
+  /* ──────────────────────────────────────────────────────────────
+     Мелочи, которые сайт красит литералами, а не токенами
+     ────────────────────────────────────────────────────────────── */
+
+  /* фон за оболочкой — чтобы не мигало тёмно-зелёным до гидрации */
+  :root:not([data-theme="light"]) {
+    background-color: var(--ctp-crust) !important;
+    color-scheme: dark !important;
+  }
+
+  :root:not([data-theme="light"]) body {
+    background-color: var(--ctp-crust) !important;
+  }
+
+  /* выделение текста */
+  :root:not([data-theme="light"]) .fb-desktop ::selection {
+    background-color: color-mix(in srgb, var(--ctp-accent) 34%, transparent) !important;
+    color: var(--ctp-text) !important;
+  }
+
+  /* плавающая панель над выделением в документе (та самая «таблетка»
+     с галочкой, списком, карандашом, развернуть и «…») */
+  :root:not([data-theme="light"]) .fb-desktop .fb-doc-seltoolbar {
+    color: var(--ctp-text) !important;
+    font-family: var(--dk-font-sans);
+  }
+
+  /* ссылочное поле внутри неё (проявляется при вставке ссылки) */
+  :root:not([data-theme="light"]) .fb-desktop .fb-doc-seltoolbar-link-input {
+    background: var(--ctp-mantle) !important;
+    border-color: var(--ctp-surface1) !important;
+    color: var(--ctp-text) !important;
+  }
+
+  :root:not([data-theme="light"]) .fb-desktop .fb-doc-seltoolbar-link-input::placeholder {
+    color: var(--ctp-overlay0) !important;
+  }
+
+  /* мягкая граница у всплывающих поверхностей: на Catppuccin-фоне
+     штатная почти чёрная рамка теряется */
+  :root:not([data-theme="light"]) .fb-desktop
+    :is(.fb-popover-content, .fb-artifact-menu-surface, .header-menu, .agent-menu,
+        .effort-menu, .picker-menu, .proposal-menu, .context-usage-popover,
+        .sidebar-session-pause-popover, .cost-ladder-popover, .app-tooltip) {
+    border-color: var(--ctp-surface1) !important;
+  }
+
+  /* ──────────────────────────────────────────────────────────────
+     Плоские поверхности вместо градиента.
+     При включённых обоях сайт делает оболочки прозрачными
+     ([data-wallpaper="true"] … background: 0 0) и сквозь них виден
+     градиент фона: сайдбар светлее сверху, темнее снизу. Красим
+     оболочки сплошным base — как нижняя часть этого градиента.
+     ────────────────────────────────────────────────────────────── */
+  :root:not([data-theme="light"]) .fb-desktop
+    :is(.workspace-frame, .project-sidebar, .shell-tab-row, .project-workspace,
+        .app-body, .workspace, .explorer, .terminal-group-header, [class*="_shell"]) {
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  :root:not([data-theme="light"]) .fb-desktop
+    :is(.workspace-frame, .project-sidebar, .project-workspace, .app-body, .workspace,
+        [class*="_shell"]) {
+    background-color: var(--ctp-base) !important;
+  }
+
+  /* верхняя полоса — в тон «шапке», без светлой градиентной подложки */
+  :root:not([data-theme="light"]) .fb-desktop .shell-tab-row {
+    background-color: var(--ctp-mantle) !important;
+  }
+
+  :root:not([data-theme="light"]) .fb-desktop .desktop-shell:before {
+    background: none !important;
+  }
+
+  /* ──────────────────────────────────────────────────────────────
+     ОПЦИОНАЛЬНО: скроллбары в тон теме.
+     Если у вас в системе тонкие/автоскрывающиеся скроллбары, этот блок
+     можно удалить целиком — на вёрстку он не влияет.
+     ────────────────────────────────────────────────────────────── */
+  :root:not([data-theme="light"]) .fb-desktop ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  :root:not([data-theme="light"]) .fb-desktop ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  :root:not([data-theme="light"]) .fb-desktop ::-webkit-scrollbar-thumb {
+    background: var(--ctp-surface1);
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background-clip: content-box;
+  }
+
+  :root:not([data-theme="light"]) .fb-desktop ::-webkit-scrollbar-thumb:hover {
+    background: var(--ctp-surface2);
+    background-clip: content-box;
+  }

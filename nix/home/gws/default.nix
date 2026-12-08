@@ -7,6 +7,7 @@
     ./zathura.nix
     ./okular.nix
     ./thunderbird.nix
+    ./helium-userstyles.nix
     ./opencode.nix
     ./packages.nix
     ./development.nix

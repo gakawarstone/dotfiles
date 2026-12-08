@@ -114,6 +114,7 @@
           ./nix/home/gws/arch-thunderbird-theme.nix
           ./nix/home/gws/arch-sunshine.nix
           ./nix/home/gws/arch-zen.nix
+          ./nix/home/gws/helium-userstyles.nix
           ./nix/home/gws/ideavim.nix
           ./nix/home/gws/idea-plugins.nix
           {
