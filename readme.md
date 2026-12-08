@@ -4,7 +4,8 @@ A personal configuration repository for NixOS and Arch-based Linux, managed with
 
 ## 🚀 Quick Start
 
-On a **NixOS** host, add the host to `nix/hosts/` and activate it with `nixos-rebuild`.
+On **NixOS**, run `make switch` from the repository root to activate `gklaptop`.
+For another host configured under `nix/hosts/`, run `make switch CONFIGURATION=<host>`.
 
 On **Arch Linux** (standalone Home Manager):
 
