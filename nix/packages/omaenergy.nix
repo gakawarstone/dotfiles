@@ -8,13 +8,13 @@
 
 stdenvNoCC.mkDerivation {
   pname = "omaenergy";
-  version = "1f920b7";
+  version = "1.2.7";
 
   src = fetchFromGitHub {
     owner = "kevzakaria";
     repo = "omarchy-energy-meter";
-    rev = "1f920b7d99c4c2d61fe125ba36d22307b2edcb20";
-    hash = "sha256-rBk73td2I2mhtNuKB8n+4xiFENLzhPswQ9ycRjweXc0=";
+    rev = "095e39548a534d73f392a94b5f3d435d3d5748d4";
+    hash = "sha256-gy5pgrqaWXO3j++iTY9wd7OSJ6IRjjqW6+Du4B9jigo=";
   };
 
   patches = [ ./omaenergy-nvidia.patch ];

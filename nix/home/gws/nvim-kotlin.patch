@@ -10,3 +10,23 @@ index cce099d..23d6912 100644
 +-- The official server uses the IntelliJ launcher in current releases.
 +vim.lsp.config("kotlin_lsp", { cmd = { "intellij-server", "--stdio" } })
 +vim.lsp.enable("kotlin_lsp")
+@@ -5 +7,2 @@
+-require("conform").formatters_by_ft.kotlin = { "ktlint" }
++-- ktlint starts a JVM for each invocation, which takes several seconds.
++require("conform").formatters_by_ft.kotlin = { "ktlint", timeout_ms = 10000 }
+diff --git a/lua/plugins/conform.lua b/lua/plugins/conform.lua
+--- a/lua/plugins/conform.lua
++++ b/lua/plugins/conform.lua
+@@ -4,5 +4,7 @@
+-		format_on_save = {
+-			-- These options will be passed to conform.format()
+-			timeout_ms = 500,
+-			lsp_format = "fallback",
+-		},
++		format_on_save = function(bufnr)
++			return {
++				-- Allow time for ktlint's JVM startup.
++				timeout_ms = vim.bo[bufnr].filetype == "kotlin" and 10000 or 500,
++				lsp_format = "fallback",
++			}
++		end,

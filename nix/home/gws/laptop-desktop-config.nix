@@ -8,6 +8,7 @@ let
   hypr = ../../../configs/hyprland/.config/hypr;
   quickshell = ../../../configs/quickshell/.config/quickshell;
   foot = ../../../configs/foot/.config/foot;
+  screenTime = ../../../packages/screen-time;
   state = "${config.xdg.stateHome}/dotfiles-theme";
   # Only this selector is mutable. Home Manager supplies both palette directories.
   current = "${state}/current";
@@ -38,10 +39,14 @@ in
     quickshell.source = pkgs.runCommand "laptop-quickshell-config" { } ''
       mkdir "$out"
       cp -R --no-preserve=mode ${quickshell}/. "$out"
-      rm "$out/Theme.qml" "$out/EnergyMeter.qml"
+      rm "$out/Theme.qml" "$out/EnergyMeter.qml" "$out/ScreenTime.qml"
       ln -s ${lib.escapeShellArg "${current}/Theme.qml"} "$out/Theme.qml"
-      # The checkout's relative link reaches outside the Quickshell directory.
+      # The checkout's relative links reach outside the Quickshell directory.
       cp ${../../../packages/energy-meter/qml/EnergyMeter.qml} "$out/EnergyMeter.qml"
+      substitute ${screenTime}/qml/ScreenTime.qml "$out/ScreenTime.qml" \
+        --replace-fail '(Quickshell.env("HOME") || "") + "/dotfiles/packages/screen-time/screen-time.py"' \
+          '"${screenTime}/screen-time.py"' \
+        --replace-fail '"python3", script' '"${pkgs.python314}/bin/python3", script'
     '';
   };
 

@@ -121,9 +121,10 @@ stable nixpkgs.
 ## Java development
 
 The laptop provides Java 25 as the default (`java`, `javac`, and `JAVA_HOME`),
-with Java 24 available alongside it. Stable SDK paths for IntelliJ and Gradle are
-`~/.jdks/java-24` and `~/.jdks/java-25`; `JAVA_24_HOME` and `JAVA_25_HOME` also point
-to the corresponding JDKs. After applying the configuration, log in again to
+with Java 21 and Java 24 available alongside it. Stable SDK paths for IntelliJ and
+Gradle are `~/.jdks/java-21`, `~/.jdks/java-24`, and `~/.jdks/java-25`;
+`JAVA_21_HOME`, `JAVA_24_HOME`, and `JAVA_25_HOME` also point to the corresponding
+JDKs. After applying the configuration, log in again to
 refresh the session variables.
 
 Use Java 24 for a project in its terminal:
@@ -147,7 +148,7 @@ If Gradle does not discover the SDK directories, add this to the project's
 `gradle.properties`:
 
 ```properties
-org.gradle.java.installations.fromEnv=JAVA_24_HOME,JAVA_25_HOME
+org.gradle.java.installations.fromEnv=JAVA_21_HOME,JAVA_24_HOME,JAVA_25_HOME
 ```
 
 In IntelliJ, add `~/.jdks/java-24` as an SDK and select it as both the project's
