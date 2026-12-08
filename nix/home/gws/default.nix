@@ -1,6 +1,7 @@
 { ... }:
 {
   imports = [
+    ./common.nix
     ./bat.nix
     ./lazygit.nix
     ./yazi.nix
@@ -11,15 +12,9 @@
     ./packages.nix
     ./development.nix
     ./editor.nix
-    ./ideavim.nix
-    ./herdr.nix
     ./fish.nix
     ./laptop-desktop-config.nix
-    ./gtk.nix
     ./starship.nix
-    ./stay.nix
-    ./shared-skills.nix
-    ./codex.nix
     ./energy-meter.nix
     ./git.nix
     ./ssh.nix

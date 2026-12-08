@@ -68,6 +68,7 @@ Nix installation before starting.
 - [`nix/home/gws/`](nix/home/gws/) contains Home Manager modules.
   [`arch.nix`](nix/home/gws/arch.nix) selects them for Arch, and
   [`default.nix`](nix/home/gws/default.nix) selects them for the NixOS laptop.
+  Both import [`common.nix`](nix/home/gws/common.nix) for shared settings.
 - [`configs/`](configs/) contains application configs. [`bins/`](bins/) contains
   personal commands and launchers that Home Manager can install.
 - [`packages/`](packages/) contains local sources, including Quickshell widgets

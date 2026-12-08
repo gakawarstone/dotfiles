@@ -1,7 +1,6 @@
 {
   imports = [
-    ./shared-skills.nix
-    ./codex.nix
+    ./common.nix
     ./arch-bat.nix
     ./arch-lazygit.nix
     ./arch-zathura.nix
@@ -11,14 +10,11 @@
     ./arch-okular.nix
     ./arch-fish.nix
     ./arch-fonts.nix
-    ./gtk.nix
-    ./herdr.nix
     ./arch-screen.nix
     ./arch-toggle-theme.nix
     ./arch-tgsend.nix
     ./arch-mobile-screen.nix
     ./arch-webcam.nix
-    ./stay.nix
     ./arch-ps5.nix
     ./arch-xdg-links.nix
     ./arch-lock.nix
@@ -28,7 +24,6 @@
     ./arch-thunderbird-theme.nix
     ./arch-sunshine.nix
     ./arch-zen.nix
-    ./ideavim.nix
     ./idea-plugins.nix
   ];
 
