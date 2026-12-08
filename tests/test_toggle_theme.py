@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import tempfile
 import unittest
@@ -27,7 +28,9 @@ class ToggleThemeTests(unittest.TestCase):
             self.command(home / "bin" / name, "exit 1")
         self.command(home / "bin/hyprctl", "exit 0")
         self.command(repo / "scripts/sync_okular_theme.sh", "exit 0")
-        self.env = dict(os.environ, HOME=str(home), PATH=f"{home}/bin:/usr/bin:/bin")
+        self.env = dict(os.environ, HOME=str(home), PATH=f"{home}/bin:{os.environ['PATH']}",
+                        XDG_CONFIG_HOME=str(home / ".config"), XDG_STATE_HOME=str(home / ".local/state"),
+                        XDG_DATA_HOME=str(home / ".local/share"), DOTFILES_THEME_STATE="")
         self.bin = home / "bin"
 
     @staticmethod
@@ -71,16 +74,29 @@ class ToggleThemeTests(unittest.TestCase):
         self.assertEqual(self.run_toggle().returncode, 0)
         self.assertEqual(marker.read_text(), "latte")
 
+    def test_reports_okular_failure_and_still_reloads_hyprland(self):
+        state = Path(self.env["HOME"]) / "theme"
+        (state / "latte").mkdir(parents=True)
+        (state / "current").symlink_to("mocha")
+        self.env["DOTFILES_THEME_STATE"] = str(state)
+        marker = self.bin / "reloaded"
+        self.command(self.bin / "sync_okular_theme", "exit 9")
+        self.command(self.bin / "hyprctl", f'printf "%s" "$1" > "{marker}"')
+        self.assertNotEqual(self.run_toggle().returncode, 0)
+        self.assertEqual((state / "current").readlink(), Path("latte"))
+        self.assertEqual(marker.read_text(), "reload")
+
     def test_switches_gtk_and_preserves_conflicting_state(self):
         home = Path(self.env["HOME"])
         local_bin = home / ".local/bin"
         local_bin.mkdir(parents=True)
-        (local_bin / "sync_gtk_theme").symlink_to(GTK_HELPER)
+        self.command(local_bin / "sync_gtk_theme", f'exec bash {shlex.quote(str(GTK_HELPER))} "$@"')
         palettes = home / ".local/share/dotfiles-gtk"
         palettes.mkdir(parents=True)
         for theme in ("mocha", "latte"):
             (palettes / f"{theme}.css").write_text(theme)
-        self.assertEqual(self.run_toggle().returncode, 0)
+        result = self.run_toggle()
+        self.assertEqual(result.returncode, 0, result.stderr)
         current = home / ".local/state/dotfiles-gtk/current.css"
         self.assertEqual(current.read_text(), "latte")
         current.unlink()

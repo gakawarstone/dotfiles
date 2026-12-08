@@ -39,7 +39,7 @@ Singleton {
 
     Process {
         id: probe
-        command: ["/usr/bin/python3", Quickshell.shellPath("scripts/ps5-status.py")]
+        command: ["python3", Quickshell.shellPath("scripts/ps5-status.py")]
         running: true
         stdout: StdioCollector { id: output }
         onExited: exitCode => {

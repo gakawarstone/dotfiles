@@ -1,7 +1,8 @@
 # Laptop dotfiles
 
-The laptop uses an editable checkout at `~/dotfiles` for Herdr. A Nix rebuild
-does not fetch or update it. Hyprland, Quickshell and Foot use configurations
+The laptop uses an editable checkout at `~/dotfiles` for Herdr and the
+Quickshell **Setup** shortcuts. A Nix rebuild does not fetch or update it.
+Hyprland, Quickshell and Foot use configurations
 from the active Home Manager generation. Edit their sources in the repository
 and apply a new generation to use the changes. Start a fresh graphical session
 so running applications load the new files.
@@ -32,7 +33,12 @@ If SSH authentication has not been restored yet, use the HTTPS URL instead:
 git clone https://github.com/gakawarstone/dotfiles.git ~/dotfiles
 ```
 
-The Herdr link uses `~/dotfiles/configs/herdr/.config/herdr` directly.
+Home Manager links only Herdr's `config.toml` to the checkout. The application
+keeps its runtime files in the local Herdr configuration directory and its
+endpoint catalog under `$XDG_STATE_HOME/herdr/client`. Stop Herdr before the
+first activation that replaces its old Home Manager directory link. The
+migration copies existing session files into the new local directory and
+leaves the originals in the checkout.
 
 Before the first activation, preserve any existing local configurations or Stow
 links at `~/.config/hypr` and `~/.config/quickshell` so Home Manager can manage

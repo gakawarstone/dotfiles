@@ -52,6 +52,25 @@ packages
         touch "$out"
       '';
 
+  desktop-scripts =
+    pkgs.runCommand "desktop-scripts"
+      {
+        nativeBuildInputs = [
+          pkgs.bash
+          pkgs.coreutils
+          pkgs.jq
+          pkgs.lua
+          pkgs.python3
+        ];
+      }
+      ''
+        cd ${source}
+        lua tests/test_hyprland_profiles.lua
+        python3 -B tests/test_hyprland_autostart.py
+        python3 -B tests/test_toggle_theme.py
+        touch "$out"
+      '';
+
   sunshine-config-sync =
     pkgs.runCommand "sunshine-config-sync"
       {
@@ -60,6 +79,7 @@ packages
           pkgs.coreutils
           pkgs.diffutils
           pkgs.python3
+          pkgs.util-linux
         ];
       }
       ''

@@ -13,7 +13,7 @@
     ./arch-gtk4.nix
     ./arch-fonts.nix
     ./gtk3.nix
-    ./arch-herdr.nix
+    ./herdr.nix
     ./arch-screen.nix
     ./arch-toggle-theme.nix
     ./arch-tgsend.nix

@@ -1,6 +1,8 @@
 """Verify declarative Sunshine settings without touching a running service."""
 from pathlib import Path
 import os
+import shlex
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -33,11 +35,12 @@ class SunshineSyncTests(unittest.TestCase):
         self.systemctl.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$STATUS_LOG"\nprintf "' + status + '\\n"\n')
         self.systemctl.chmod(0o755)
 
-    def run_sync(self, mode, device='iphone'):
+    def run_sync(self, mode, device='iphone', path=None):
         return subprocess.run(['bash', str(SCRIPT), mode, device, str(self.config),
                                str(self.desired / 'sunshine.conf'), str(self.desired / 'apps.json'),
                                str(self.previous), str(self.systemctl)], capture_output=True,
-                              env=dict(os.environ, STATUS_LOG=str(self.root / 'calls')))
+                              env=dict(os.environ, PATH=path or os.environ['PATH'],
+                                       STATUS_LOG=str(self.root / 'calls')))
 
     def test_identical_files_are_left_untouched_even_if_running(self):
         for name in ('sunshine.conf', 'apps.json'):
@@ -60,6 +63,34 @@ class SunshineSyncTests(unittest.TestCase):
             self.assertEqual((self.config / name).read_bytes(), (self.desired / name).read_bytes())
             self.assertEqual((self.config / name).stat().st_mode & 0o777, 0o600)
         self.assertEqual((self.private / 'key.pem').read_text(), 'private data')
+
+    def test_second_replace_failure_restores_the_original_pair(self):
+        bin_dir = self.root / 'bin'
+        bin_dir.mkdir()
+        move = bin_dir / 'mv'
+        real_move = shlex.quote(shutil.which('mv'))
+        move.write_text('#!/bin/sh\n'
+                        'case "$3" in */new-apps.json) exit 9 ;; esac\n'
+                        f'exec {real_move} "$@"\n')
+        move.chmod(0o755)
+        for existing in (True, False):
+            with self.subTest(existing=existing):
+                for name in ('sunshine.conf', 'apps.json'):
+                    target = self.config / name
+                    if existing:
+                        target.write_bytes((self.previous / name).read_bytes())
+                    else:
+                        target.unlink()
+                result = self.run_sync('apply', path=f'{bin_dir}:{os.environ["PATH"]}')
+                self.assertEqual(result.returncode, 9, result.stderr)
+                for name in ('sunshine.conf', 'apps.json'):
+                    target = self.config / name
+                    if existing:
+                        self.assertEqual(target.read_bytes(), (self.previous / name).read_bytes())
+                    else:
+                        self.assertFalse(target.exists())
+                self.assertEqual(list(self.config.glob('.home-manager.*')), [])
+                self.assertEqual((self.private / 'key.pem').read_text(), 'private data')
 
     def test_rejects_unmanaged_changes_and_symlinks(self):
         target = self.config / 'sunshine.conf'

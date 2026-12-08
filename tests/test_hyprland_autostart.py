@@ -35,7 +35,7 @@ printf '%s' "$n" > "$TEST_COUNT"
         for name in ('zen-browser', 'legcord', 't3code-nightly'):
             self.command(name, f'printf "{name} %s\\n" "$*" >> "$TEST_LOG"\n')
         self.command('sleep', ':\n')
-        self.env = dict(os.environ, PATH=f'{self.bin}:/usr/bin:/bin',
+        self.env = dict(os.environ, PATH=f'{self.bin}:{os.environ["PATH"]}',
                         TEST_LOG=str(self.log), TEST_RESPONSES=str(self.responses),
                         TEST_COUNT=str(self.root / 'count'),
                         TEST_FAIL_HYPRCTL=str(self.root / 'fail-hyprctl'))

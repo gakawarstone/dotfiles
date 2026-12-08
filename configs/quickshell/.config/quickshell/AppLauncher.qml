@@ -19,6 +19,12 @@ Scope {
     readonly property int rowHeight: 68
     readonly property string query: searchField.text.trim()
     readonly property var searchVariants: queryVariants(query)
+    readonly property string editableConfigRoot: ""
+    readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
+    readonly property string hyprlandConfig: editableConfigRoot
+        ? editableConfigRoot + "/hyprland/.config/hypr/hyprland.lua" : configHome + "/hypr/hyprland.lua"
+    readonly property string quickshellConfig: editableConfigRoot
+        ? editableConfigRoot + "/quickshell/.config/quickshell/shell.qml" : configHome + "/quickshell/shell.qml"
 
     // Mapping from the Russian keyboard layout to the US layout, so that
     // typing "кув" (what "red" produces on a Russian keyboard) also matches "red".
@@ -72,8 +78,8 @@ Scope {
         { id: "actions.notifications", parent: "actions", kind: "action", icon: "󰂚", label: "Notifications", description: "Toggle notification center", command: "qs ipc call notifications toggle" },
         { id: "actions.theme", parent: "actions", kind: "action", icon: "󰸌", label: "Toggle theme", description: "Switch between Latte and Mocha", command: "toggle_theme" },
 
-        { id: "setup.hyprland", parent: "setup", kind: "action", icon: "", label: "Hyprland", description: "Edit hyprland.lua", command: "foot -e nvim ~/.config/hypr/hyprland.lua" },
-        { id: "setup.quickshell", parent: "setup", kind: "action", icon: "󰖯", label: "Quickshell", description: "Edit the shell configuration", command: "foot -e nvim ~/.config/quickshell/shell.qml" },
+        { id: "setup.hyprland", parent: "setup", kind: "action", icon: "", label: "Hyprland", description: "Edit hyprland.lua", command: ["foot", "-e", "nvim", hyprlandConfig] },
+        { id: "setup.quickshell", parent: "setup", kind: "action", icon: "󰖯", label: "Quickshell", description: "Edit the shell configuration", command: ["foot", "-e", "nvim", quickshellConfig] },
 
         { id: "system.lock", parent: "system", kind: "action", icon: "", label: "Lock", description: "Lock the session", command: "swaylock --daemonize --color 1e1e2e" },
         { id: "system.suspend", parent: "system", kind: "action", icon: "󰒲", label: "Suspend", description: "Suspend the computer", command: "systemctl suspend" },
@@ -266,7 +272,7 @@ Scope {
             Qt.openUrlExternally("file://" + item.path.split("/").map(encodeURIComponent).join("/"))
             hide()
         } else {
-            actionProcess.command = ["sh", "-lc", item.command]
+            actionProcess.command = Array.isArray(item.command) ? item.command : ["sh", "-lc", item.command]
             actionProcess.running = true
             hide()
         }

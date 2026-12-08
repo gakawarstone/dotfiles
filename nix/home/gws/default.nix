@@ -12,7 +12,7 @@
     ./development.nix
     ./editor.nix
     ./ideavim.nix
-    ./dotfiles.nix
+    ./herdr.nix
     ./fish.nix
     ./laptop-desktop-config.nix
     ./gtk3.nix

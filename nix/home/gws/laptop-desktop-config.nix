@@ -9,6 +9,7 @@ let
   quickshell = ../../../configs/quickshell/.config/quickshell;
   foot = ../../../configs/foot/.config/foot;
   screenTime = ../../../packages/screen-time;
+  editableConfigRoot = "${config.home.homeDirectory}/dotfiles/configs";
   state = "${config.xdg.stateHome}/dotfiles-theme";
   # Only this selector is mutable. Home Manager supplies both palette directories.
   current = "${state}/current";
@@ -41,6 +42,9 @@ in
       cp -R --no-preserve=mode ${quickshell}/. "$out"
       rm "$out/Theme.qml" "$out/EnergyMeter.qml" "$out/ScreenTime.qml"
       ln -s ${lib.escapeShellArg "${current}/Theme.qml"} "$out/Theme.qml"
+      substituteInPlace "$out/AppLauncher.qml" \
+        --replace-fail 'readonly property string editableConfigRoot: ""' \
+          ${lib.escapeShellArg "readonly property string editableConfigRoot: ${builtins.toJSON editableConfigRoot}"}
       # The checkout's relative links reach outside the Quickshell directory.
       cp ${../../../packages/energy-meter/qml/EnergyMeter.qml} "$out/EnergyMeter.qml"
       substitute ${screenTime}/qml/ScreenTime.qml "$out/ScreenTime.qml" \

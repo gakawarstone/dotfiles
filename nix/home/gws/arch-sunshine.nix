@@ -20,23 +20,26 @@ let
         cert = ${configDir}/credentials/cacert.pem
       '';
       apps = source + /apps.json;
-      previous = "${config.home.homeDirectory}/.local/state/home-manager/gcroots/current-home/home-files/.local/share/sunshine-managed/${device}";
+      template = "sunshine-managed/${device}";
+      previousTemplate = "${lib.removePrefix "${config.home.homeDirectory}/" config.xdg.dataHome}/${template}";
       command = mode: ''
+        sunshineTemplate=${lib.escapeShellArg previousTemplate}
         PATH=${
           lib.makeBinPath [
             pkgs.coreutils
             pkgs.diffutils
+            pkgs.util-linux
           ]
         }:$PATH \
           ${pkgs.bash}/bin/bash ${./sync-sunshine-config.sh} ${mode} ${device} \
           ${lib.escapeShellArg configDir} ${lib.escapeShellArg (toString conf)} \
-          ${lib.escapeShellArg (toString apps)} ${lib.escapeShellArg previous} /usr/bin/systemctl
+          ${lib.escapeShellArg (toString apps)} "''${oldGenPath:+$oldGenPath/home-files/$sunshineTemplate}" /usr/bin/systemctl
       '';
     in
     {
       # Keep generated templates distinct from private pairing and log data.
-      xdg.dataFile."sunshine-managed/${device}/sunshine.conf".source = conf;
-      xdg.dataFile."sunshine-managed/${device}/apps.json".source = apps;
+      xdg.dataFile."${template}/sunshine.conf".source = conf;
+      xdg.dataFile."${template}/apps.json".source = apps;
 
       home.activation."checkSunshine${label}" = lib.hm.dag.entryBefore [ "checkLinkTargets" ] (
         command "check"

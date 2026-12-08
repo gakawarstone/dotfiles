@@ -137,14 +137,14 @@ fi
 sync_portal_preference
 
 # Keep Okular's interface and document palette in step with the desktop theme.
+reload_status=0
 if command -v sync_okular_theme >/dev/null 2>&1; then
-    sync_okular_theme "$TARGET"
+    sync_okular_theme "$TARGET" || reload_status=1
 else
-    "$DOTFILES/scripts/sync_okular_theme.sh" "$TARGET"
+    "$DOTFILES/scripts/sync_okular_theme.sh" "$TARGET" || reload_status=1
 fi
 
 # Keep switching applications after a reload failure and report it to the caller.
-reload_status=0
 hyprctl reload || reload_status=1
 
 if pgrep -u "$UID" -x hyprpaper >/dev/null; then
