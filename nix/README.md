@@ -128,9 +128,9 @@ these behavioral checks.
 | Flake check | Test files |
 | --- | --- |
 | `shared-skill-targets` | `nix/tests/shared-skill-targets.sh` |
-| `mutable-config-targets` | `tests/test_mutable_config_ownership.py`, `tests/test_zen_ownership.py` |
+| `mutable-config-targets` | All `tests/test_*_ownership.py` |
 | `thunderbird-policy` | `tests/test_thunderbird_policy.py` |
-| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_hyprland_autostart.py`, `tests/test_toggle_theme.py` |
+| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_hyprland_autostart.py`, `tests/test_screen.py`, `tests/test_toggle_theme.py` |
 | `sunshine-config-sync` | `tests/test_sunshine_config_sync.py` |
 
 Build an individual check by name for a focused run.
@@ -139,8 +139,7 @@ Build an individual check by name for a focused run.
 nix build --no-link --no-update-lock-file .#checks.x86_64-linux.desktop-scripts
 ```
 
-Run Python's test discovery to also cover the Screen script and configuration
-ownership for Bat, Codex, Lazygit, OpenCode, and Zathura.
+Run the same Python tests directly when working on a script.
 
 ```sh
 nix shell --no-update-lock-file --inputs-from . \

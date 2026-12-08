@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -16,22 +17,26 @@ class ScreenTests(unittest.TestCase):
         (self.home / "Images").mkdir()
         self.bin = self.home / "bin"
         self.bin.mkdir()
+        self.bash = shutil.which("bash")
+        self.assertIsNotNone(self.bash, "Bash is required")
         self.env = dict(os.environ, HOME=str(self.home), XDG_SESSION_TYPE="wayland",
-                        PATH=f"{self.bin}:/usr/bin:/bin", TEST_HOME=str(self.home))
+                        PATH=f"{self.bin}:{os.environ['PATH']}", TEST_HOME=str(self.home))
         self.command("slurp", 'printf "10,20 100x80\\n"')
         self.command("grim", 'printf "%s\\n" "$*" > "$TEST_HOME/grim-args"; printf new > "${@: -1}"')
         self.command("wl-copy", 'cat > "$TEST_HOME/clipboard"')
 
     def command(self, name, body):
         path = self.bin / name
-        path.write_text("#!/bin/bash\n" + body + "\n")
+        path.write_text(f"#!{self.bash}\n{body}\n")
         path.chmod(0o755)
 
     def run_screen(self, mode):
-        return subprocess.run(["bash", str(SCRIPT), mode], env=self.env, capture_output=True)
+        return subprocess.run([self.bash, str(SCRIPT), mode], env=self.env,
+                              capture_output=True, text=True)
 
     def test_success_copies_new_screenshot(self):
-        self.assertEqual(self.run_screen("area").returncode, 0)
+        result = self.run_screen("area")
+        self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.home / "clipboard").read_text(), "new")
         self.assertIn("-g 11,21 98x78", (self.home / "grim-args").read_text())
 
@@ -57,7 +62,8 @@ class ScreenTests(unittest.TestCase):
         self.command("xwd", 'printf source > "${@: -1}"')
         self.command("convert", 'printf new > "$2"')
         self.command("xclip", 'cat > "$TEST_HOME/clipboard"')
-        self.assertEqual(self.run_screen("root").returncode, 0)
+        result = self.run_screen("root")
+        self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.home / "clipboard").read_text(), "new")
 
     def test_invalid_mode_fails(self):

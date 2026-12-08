@@ -33,8 +33,7 @@ packages
         ];
       }
       ''
-        python3 -B ${source}/tests/test_mutable_config_ownership.py
-        python3 -B ${source}/tests/test_zen_ownership.py
+        python3 -B -m unittest discover -s ${source}/tests -p 'test_*_ownership.py'
         touch "$out"
       '';
 
@@ -58,6 +57,7 @@ packages
         nativeBuildInputs = [
           pkgs.bash
           pkgs.coreutils
+          pkgs.gawk
           pkgs.jq
           pkgs.lua
           pkgs.python3
@@ -67,6 +67,7 @@ packages
         cd ${source}
         lua tests/test_hyprland_profiles.lua
         python3 -B tests/test_hyprland_autostart.py
+        python3 -B tests/test_screen.py
         python3 -B tests/test_toggle_theme.py
         touch "$out"
       '';
