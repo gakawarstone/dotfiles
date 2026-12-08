@@ -89,7 +89,7 @@ Run these commands from the repository root, `~/dotfiles`.
 | `make -C nix fmt` | Format Nix files |
 | `make -C nix fmt-check` | Check formatting without changing files |
 | `make check` | Check formatting and fully evaluate both host derivations and flake outputs |
-| `make -C nix check-build` | Build the formatting, host evaluation, and local package checks |
+| `make -C nix check-build` | Build local packages and run the flake checks |
 | `make -C nix update` | Update `flake.lock` without activating the system |
 | `make build CONFIGURATION=<host>` | Build a host and create a `result` link in the repository root |
 | `make -C nix test CONFIGURATION=<host>` | Activate a host for the running system |
@@ -118,6 +118,56 @@ choices are defined once in `nix/overlays/default.nix`. Other local packages use
 stable nixpkgs.
 
 `stud-gk` automatically downloads a hash-pinned AppImage from its public upstream.
+
+## Tests
+
+Run these commands from the repository root. `make check` checks formatting and
+evaluates the flake. `make -C nix check-build` also builds local packages and runs
+these behavioral checks.
+
+| Flake check | Test files |
+| --- | --- |
+| `shared-skill-targets` | `nix/tests/shared-skill-targets.sh` |
+| `mutable-config-targets` | `tests/test_mutable_config_ownership.py`, `tests/test_zen_ownership.py` |
+| `thunderbird-policy` | `tests/test_thunderbird_policy.py` |
+| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_hyprland_autostart.py`, `tests/test_toggle_theme.py` |
+| `sunshine-config-sync` | `tests/test_sunshine_config_sync.py` |
+
+Build an individual check by name for a focused run.
+
+```sh
+nix build --no-link --no-update-lock-file .#checks.x86_64-linux.desktop-scripts
+```
+
+Run Python's test discovery to also cover the Screen script and configuration
+ownership for Bat, Codex, Lazygit, OpenCode, and Zathura.
+
+```sh
+nix shell --no-update-lock-file --inputs-from . \
+  nixpkgs#python3 nixpkgs#gawk nixpkgs#jq nixpkgs#util-linux \
+  --command python3 -B -m unittest discover -s tests
+```
+
+The application smoke checks use installed binaries. Some use the active
+Home Manager configuration. Run the relevant check on a machine with the
+listed prerequisites.
+
+| Application | Command | Prerequisites |
+| --- | --- | --- |
+| Fish | `python3 -B tests/check_fish.py configs/fish/.config/fish` | Arch system Fish at `/usr/bin/fish` |
+| GTK 4 | `xvfb-run -a /usr/bin/python3 -B tests/check_gtk4.py configs/gtk4/.config/gtk-4.0` | System Python with PyGObject, GTK 4, and Xvfb |
+| Lazygit | `python3 -B tests/check_lazygit.py` | Git, Lazygit configured to call `gkpager`, and `gkpager` in `PATH` |
+| Okular | `xvfb-run -a python3 -B tests/check_okular.py` | Arch system Okular, installed color schemes, Xvfb, and `xwininfo` |
+| OpenCode | `python3 -B tests/check_opencode.py` | Node.js and the installed OpenCode config. The Python script runs the JavaScript check with isolated state. |
+| Thunderbird | `python3 -B tests/check_thunderbird_theme.py` | `thunderbird` in `PATH`. Pass the path to the policy-enabled launcher as an argument to check policy installation. |
+| Yazi | `python3 -B tests/check_yazi.py configs/yazi/.config/yazi` | `yazi` in `PATH` |
+| Zathura | `xvfb-run -a python3 -B tests/check_zathura.py` | Arch system Zathura with a PDF plugin, installed config, Xvfb, and `xwininfo` |
+
+Complete Lazygit's first-run prompt before running its check. The repository
+config uses `git.diffRenderers`. Lazygit 0.61.1 expects `git.pagers`.
+
+The rollback scenario runs separately in a NixOS VM on a machine with KVM.
+See the [laptop rollback guide](docs/dotfiles.md#laptop-trial-and-rollback).
 
 ## Java development
 

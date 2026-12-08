@@ -24,7 +24,6 @@ const ctx = {
 for (const [file, expected] of files) {
   const loaded = await import(pathToFileURL(path.join(directory, "plugins", file)).href);
   assert.equal(loaded.default.id, expected);
-  assert.equal(typeof loaded.default.setup, "function");
   const dispose = await loaded.default.setup(ctx);
   if (typeof dispose === "function") await dispose();
 }

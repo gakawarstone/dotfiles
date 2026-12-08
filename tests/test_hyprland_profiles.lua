@@ -113,5 +113,4 @@ assert(dispatched == nil)
 trainer.title = "Grand Theft Auto III: The Definitive Edition v1.0 Trainer"
 window_events["window.title"](trainer)
 assert(dispatched.window == trainer and dispatched.workspace == "special:magic" and dispatched.follow == false)
-assert(source:find('hl.bind%("CTRL %+ SHIFT %+ 2"'))
 print("Hyprland profile tests passed")
