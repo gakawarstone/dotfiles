@@ -24,7 +24,7 @@
     ./arch-xdg-links.nix
     ./arch-lock.nix
     ./arch-hyprland.nix
-    ./arch-foot.nix
+    ./foot.nix
     ./quickshell.nix
     ./arch-thunderbird-theme.nix
     ./arch-sunshine.nix
@@ -36,6 +36,7 @@
   home.username = "gws";
   home.homeDirectory = "/home/gws";
   home.stateVersion = "26.05";
+  dotfiles.foot.font-size = "16.1";
   dotfiles.ideaPlugins = {
     ideaVim = true;
     catppuccin = true;
