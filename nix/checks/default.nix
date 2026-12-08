@@ -8,7 +8,7 @@
 let
   tests = {
     shared-skill-targets = pkgs.runCommand "shared-skill-targets" { } ''
-      bash ${source}/nix/tests/shared-skill-targets.sh
+      bash ${source}/tests/shared-skill-targets.sh
       touch "$out"
     '';
 

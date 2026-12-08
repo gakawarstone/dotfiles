@@ -62,7 +62,7 @@ From the repository root:
 nix flake check --no-build --no-update-lock-file
 nix build --no-link --no-update-lock-file '.#homeConfigurations."gws@arch".activationPackage'
 nix eval --raw --no-update-lock-file '.#nixosConfigurations.gklaptop.config.system.build.toplevel.drvPath'
-bash nix/tests/shared-skill-targets.sh
+bash tests/shared-skill-targets.sh
 ```
 
 Git-backed flakes include tracked files only. During migration, if new modules

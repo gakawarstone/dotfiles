@@ -1,6 +1,6 @@
-# Run from the repository root with nix build --no-link --impure --file nix/tests/gklaptop-trial-rollback.nix.
+# Run from the repository root with nix build --no-link --impure --file tests/gklaptop-trial-rollback.nix.
 let
-  inherit ((builtins.getFlake (toString ../..)).inputs) nixpkgs home-manager;
+  inherit ((builtins.getFlake (toString ../.)).inputs) nixpkgs home-manager;
   pkgs = nixpkgs.legacyPackages.x86_64-linux;
 in
 pkgs.testers.runNixOSTest {
@@ -16,14 +16,14 @@ pkgs.testers.runNixOSTest {
     home-manager.users.gws.home.stateVersion = "26.05";
 
     environment.systemPackages = [
-      (pkgs.writeShellScriptBin "trial-home-paths" (builtins.readFile ../../scripts/trial-home-paths.sh))
-      (pkgs.writeShellScriptBin "toggle_theme" (builtins.readFile ../../bins/toggle_theme))
+      (pkgs.writeShellScriptBin "trial-home-paths" (builtins.readFile ../scripts/trial-home-paths.sh))
+      (pkgs.writeShellScriptBin "toggle_theme" (builtins.readFile ../bins/toggle_theme))
     ];
 
     specialisation.older.configuration = {
       environment.etc."rollback-generation".text = "older\n";
       home-manager.users.gws = {
-        imports = [ ../home/gws/laptop-desktop-config.nix ];
+        imports = [ ../nix/home/gws/laptop-desktop-config.nix ];
         xdg.configFile.hypr.source = lib.mkForce (pkgs.writeTextDir "hyprland.lua" "older config\n");
         xdg.configFile.quickshell.source = lib.mkForce (pkgs.writeTextDir "shell.qml" "older panel\n");
       };
@@ -32,7 +32,7 @@ pkgs.testers.runNixOSTest {
     specialisation.trial.configuration = {
       environment.etc."rollback-generation".text = "trial\n";
       home-manager.users.gws = {
-        imports = [ ../home/gws/laptop-desktop-config.nix ];
+        imports = [ ../nix/home/gws/laptop-desktop-config.nix ];
         xdg.configFile."fish/config.fish".text = "trial fish\n";
       };
     };

@@ -115,7 +115,7 @@ The minimal NixOS VM test exercises the normal reboot and a one-time selection
 of an older entry. Run it from the repository root on a machine with KVM.
 
 ```sh
-nix build --no-link --impure --file nix/tests/gklaptop-trial-rollback.nix
+nix build --no-link --impure --file tests/gklaptop-trial-rollback.nix
 ```
 
 ## Codex instructions handoff

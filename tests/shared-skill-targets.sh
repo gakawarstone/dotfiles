@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 
-checker=$(cd "$(dirname "$0")/../home/gws" && pwd)/check-shared-skill-targets.sh
+checker=$(cd "$(dirname "$0")/../nix/home/gws" && pwd)/check-shared-skill-targets.sh
 test_home=$(mktemp -d)
 trap 'rm -rf "$test_home"' EXIT
 export HOME="$test_home"
