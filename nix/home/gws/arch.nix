@@ -10,9 +10,8 @@
     ./arch-yazi.nix
     ./arch-okular.nix
     ./arch-fish.nix
-    ./gtk4.nix
     ./arch-fonts.nix
-    ./gtk3.nix
+    ./gtk.nix
     ./herdr.nix
     ./arch-screen.nix
     ./arch-toggle-theme.nix

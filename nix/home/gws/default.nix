@@ -15,8 +15,7 @@
     ./herdr.nix
     ./fish.nix
     ./laptop-desktop-config.nix
-    ./gtk3.nix
-    ./gtk4.nix
+    ./gtk.nix
     ./starship.nix
     ./stay.nix
     ./shared-skills.nix
