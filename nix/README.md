@@ -113,9 +113,9 @@ nix build .#stud-gk
 ```
 
 `codex-bin` uses the local binary derivation with dependencies from unstable
-nixpkgs; `opencode` and the Elm 0.19.2 compiler come directly from unstable. These
-choices are defined once in `nix/overlays/default.nix`. Other local packages use
-stable nixpkgs.
+nixpkgs. `lazygit`, `opencode`, and the Elm 0.19.2 compiler come directly from
+unstable. These choices are defined once in `nix/overlays/default.nix`. Other
+local packages use stable nixpkgs.
 
 `stud-gk` automatically downloads a hash-pinned AppImage from its public upstream.
 
@@ -164,7 +164,7 @@ listed prerequisites.
 | Zathura | `xvfb-run -a python3 -B tests/check_zathura.py` | Arch system Zathura with a PDF plugin, installed config, Xvfb, and `xwininfo` |
 
 Complete Lazygit's first-run prompt before running its check. The repository
-config uses `git.diffRenderers`. Lazygit 0.61.1 expects `git.pagers`.
+config uses `git.diffRenderers`, which requires Lazygit 0.64 or newer.
 
 The rollback scenario runs separately in a NixOS VM on a machine with KVM.
 See the [laptop rollback guide](docs/dotfiles.md#laptop-trial-and-rollback).

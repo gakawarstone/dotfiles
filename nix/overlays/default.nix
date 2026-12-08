@@ -20,6 +20,7 @@ in
     }
   );
   opencode = unstable.opencode;
+  lazygit = unstable.lazygit;
   jdk24 = java24Packages.temurin-bin-24;
   jetbrains = prev.jetbrains // {
     idea = prev.jetbrains.idea.overrideAttrs (old: {
