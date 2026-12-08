@@ -64,12 +64,13 @@ nix develop
 4. Stage newly added or moved project files before using Git-backed flake commands:
    `git add <paths>`. The flake only includes files known to Git. Stage encrypted
    secret files, never plaintext keys or credentials.
-5. Run `make -C nix check`, build the chosen host, and apply it:
+5. Check the flake, build the chosen host, and apply it.
 
 ```sh
-make -C nix build CONFIGURATION=gklaptop
+make check
+make build CONFIGURATION=gklaptop
 make -C nix test CONFIGURATION=gklaptop
-make -C nix switch CONFIGURATION=gklaptop
+make switch CONFIGURATION=gklaptop
 ```
 
 `test` activates the configuration for the running system. `switch` also makes
@@ -87,19 +88,19 @@ Run these commands from the repository root, `~/dotfiles`.
 | --- | --- |
 | `make -C nix fmt` | Format Nix files |
 | `make -C nix fmt-check` | Check formatting without changing files |
-| `make -C nix check` | Check formatting and fully evaluate both host derivations and flake outputs |
+| `make check` | Check formatting and fully evaluate both host derivations and flake outputs |
 | `make -C nix check-build` | Build the formatting, host evaluation, and local package checks |
 | `make -C nix update` | Update `flake.lock` without activating the system |
-| `make -C nix build CONFIGURATION=<host>` | Build a host without activating it; creates `result` in the repository root |
+| `make build CONFIGURATION=<host>` | Build a host and create a `result` link in the repository root |
 | `make -C nix test CONFIGURATION=<host>` | Activate a host for the running system |
-| `make -C nix switch CONFIGURATION=<host>` | Activate a host and update its boot default |
+| `make switch CONFIGURATION=<host>` | Activate a host and update its boot default |
 | `make -C nix switch-install-bootloader CONFIGURATION=<host>` | Activate a host, explicitly install the bootloader, and update its boot default |
 | `make -C nix clean` | Delete old generations and optimize the Nix store |
 
 The default host is `gklaptop`. After `make -C nix update`, review the lockfile
-change, run `make -C nix check`, then build and apply the selected host. Evaluation
+change, run `make check`, then build and apply the selected host. Evaluation
 does not verify that downloads or compilation succeed; use `make -C nix check-build`
-for local packages or `make -C nix build` for the full host. Package checks do not
+for local packages or `make build` for the full host. Package checks do not
 boot either host.
 
 All local packages are exposed as flake outputs, for example:

@@ -10,8 +10,8 @@ Follow the [NixOS setup guide](nix/README.md#setup) for a new machine. From the
 repository root, check the flake, build the selected host, and activate it.
 
 ```sh
-make -C nix check
-make -C nix build CONFIGURATION=gklaptop
+make check
+make build CONFIGURATION=gklaptop
 make switch CONFIGURATION=gklaptop
 ```
 
