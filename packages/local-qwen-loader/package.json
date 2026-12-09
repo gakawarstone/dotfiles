@@ -1,0 +1,11 @@
+{
+  "name": "local-qwen-loader",
+  "version": "1.0.0",
+  "private": true,
+  "bin": {
+    "local-qwen-load": "load.mjs"
+  },
+  "dependencies": {
+    "@lmstudio/sdk": "2.1.0"
+  }
+}

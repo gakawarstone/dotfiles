@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Bluetooth
 import Quickshell.Wayland
 import Quickshell.Io
 import QtQuick
@@ -29,6 +30,17 @@ ShellRoot {
     EnergyMeter {}
     ScreenTime {}
     Ps5LaunchWindow {}
+
+    Connections {
+        target: hostnameFile.text().trim() === "archlinux"
+            ? Bluetooth.devices.values.find(device => device.address === "34:6F:3F:F3:28:99") ?? null
+            : null
+
+        function onConnectedChanged() {
+            if (target.paired && target.connected)
+                DesktopEntries.byId("ps5-pro-hdmi")?.execute();
+        }
+    }
 
     Pomodoro.TimerLogic {
         id: globalPomoState

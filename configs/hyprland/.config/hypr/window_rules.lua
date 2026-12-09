@@ -1,4 +1,13 @@
 hl.window_rule({
+    name = "dot-window",
+    match = { class = "^chrome-chatgpt\\.com__dots-Default$" },
+    float = true,
+    center = true,
+    size = { 600, 870 },
+    group = "barred",
+})
+
+hl.window_rule({
     name = "energy-meter-window",
     match = { class = "^org\\.quickshell$", title = "^Energy Meter$" },
     float = true,

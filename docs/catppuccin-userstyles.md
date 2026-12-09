@@ -2,6 +2,20 @@
 
 Catppuccin is a community-driven theme system that supports many applications including userstyles for websites.
 
+## Helium with Home Manager
+
+On Arch and `gklaptop`, Home Manager provides the signed Stylus extension for
+Helium and places the Catppuccin export at `~/.local/share/catppuccin-userstyles/import.json`
+using the default XDG paths. The export includes the local
+[FreeBuff style](../nix/home/gws/catppuccin-userstyles/freebuff.css).
+After applying the configuration, restart Helium. In each browser profile,
+open Stylus, select Manage, then Import and select the JSON file.
+
+The repository includes the upstream export from December 5, 2026 so that
+rebuilding a generation uses the same styles. To refresh the export, download
+the new `import.json` below and compress it with `gzip -n -9` before replacing
+`nix/home/gws/catppuccin-userstyles/import.json.gz`.
+
 ## Installation
 
 ### Prerequisites
