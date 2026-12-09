@@ -6,5 +6,6 @@
     ./herdr.nix
     ./stay.nix
     ./ideavim.nix
+    ./web-apps.nix
   ];
 }

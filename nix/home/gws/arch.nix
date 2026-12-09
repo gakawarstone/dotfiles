@@ -31,6 +31,7 @@
   home.homeDirectory = "/home/gws";
   home.stateVersion = "26.05";
   dotfiles.foot.font-size = "16.1";
+  dotfiles.webApps.heliumCommand = "helium-browser";
   dotfiles.ideaPlugins = {
     ideaVim = true;
     catppuccin = true;
