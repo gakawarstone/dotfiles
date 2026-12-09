@@ -29,8 +29,8 @@
     ];
   };
 
-  # Keep the pinned config in sync with the official server installed above.
-  # Remove this patch once the nvim input includes the Kotlin migration.
+  # Keep the pinned config in sync with the official server and allow ktlint startup.
+  # Remove this patch once the nvim input includes these Kotlin changes.
   xdg.configFile."nvim".source = lib.mkForce (
     pkgs.applyPatches {
       name = "nvim-config";

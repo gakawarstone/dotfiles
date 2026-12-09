@@ -28,6 +28,7 @@ ShellRoot {
     AppLauncher {}
     GameLauncher {}
     EnergyMeter {}
+    ScreenTime {}
     Ps5LaunchWindow {}
 
     Connections {

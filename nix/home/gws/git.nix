@@ -22,6 +22,8 @@ let
   '';
 in
 {
+  home.packages = [ pkgs.glab ];
+
   xdg.configFile."git/config".text = ''
     [credential "https://${host}"]
         helper =

@@ -63,6 +63,7 @@ Scope {
         { id: "kaufland", parent: "root", kind: "action", icon: "", label: "Kaufland Flensburg", description: "Weekly offers", command: 'exec "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/kaufland/launch.sh"' },
         { id: "parcels", parent: "root", kind: "action", icon: "󰏗", label: "Parcel Tracker", description: "DHL, Hermes, DPD, GLS, UPS, FedEx", command: 'exec "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/parcels/launch.sh"' },
         { id: "energy", parent: "root", kind: "action", icon: "", label: "Energy Meter", description: "Power use and electricity cost", command: "qs ipc call energy-meter toggle" },
+        { id: "screen-time", parent: "root", kind: "action", icon: "󰥔", label: "Screen Time", description: "Time spent in apps", command: "qs ipc call screen-time toggle" },
 
         { id: "actions.terminal", parent: "actions", kind: "action", icon: "", label: "Terminal", description: "Open Foot", command: "foot" },
         { id: "actions.files", parent: "actions", kind: "action", icon: "", label: "Files", description: "Open Dolphin", command: "dolphin" },

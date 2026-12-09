@@ -8,6 +8,7 @@
       helium
       telegram-desktop
       zed-editor
+      xh
       yazi
       feh
       gtk3

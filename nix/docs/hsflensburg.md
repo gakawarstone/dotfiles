@@ -45,8 +45,8 @@ redirect to `/users/sign_in`.
 `home/gws/git.nix` configures the credential helper through Home Manager. The
 laptop separately imports `modules/services/eduroam.nix` for Wi-Fi. The identities,
 GitLab token, and eduroam profile
-come from encrypted files in `secrets/` during NixOS activation. No interactive
-GitLab setup step is needed.
+come from encrypted files in `secrets/` during NixOS activation. The Git
+credential helper uses the token automatically for Git over HTTPS.
 
 The encrypted `secrets/git-default-identity.cfg` becomes `~/.gitconfig` and
 includes the encrypted HS Flensburg identity for repositories whose remote
@@ -67,3 +67,14 @@ make -C nix switch CONFIGURATION=gklaptop
 The JSON file contains `username` and `token` fields. For GitLab personal
 access tokens, `username` is `oauth2`. See [eduroam](eduroam.md) for Wi-Fi
 credential updates and connection checks.
+
+## Merge requests in T3 Code
+
+Home Manager installs `glab` for T3 Code. While connected to the HS Flensburg
+VPN, import the existing SOPS token into the desktop keyring once per user
+profile and after rotating the token:
+
+```sh
+nix shell nixpkgs#jq -c jq -er '.token' /run/secrets/hsflensburg-gitlab |
+  glab auth login --hostname gitlab.hs-flensburg.de --git-protocol https --use-keyring --stdin
+```

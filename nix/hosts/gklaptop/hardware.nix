@@ -3,6 +3,8 @@
   imports = [ ./hardware-configuration.nix ];
 
   boot.loader.systemd-boot.enable = true;
+  # bootctl 260 can exit with ESTALE when the installed loader is already current.
+  boot.loader.systemd-boot.graceful = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
   services = {

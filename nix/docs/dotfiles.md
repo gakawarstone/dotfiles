@@ -7,11 +7,12 @@ and apply a new generation to use the changes. Start a fresh graphical session
 so running applications load the new files.
 
 `nix/home/gws/editor.nix` patches the pinned Neovim source to select the official
-JetBrains Kotlin server installed by Nix. Running `make -C nix switch` from the
-repository root includes the Kotlin migration without overriding the input to a
-local checkout.
+JetBrains Kotlin server installed by Nix and give ktlint a 10-second formatting
+timeout for JVM startup. Other filetypes keep the 500 ms save timeout. Running
+`make -C nix switch` from the repository root includes these changes without
+overriding the input to a local checkout.
 Remove `nix/home/gws/nvim-kotlin.patch` and the source override when the `nvim` input
-is updated to a revision that includes the migration. Completion remains manual:
+is updated to a revision that includes these changes. Completion remains manual:
 press `Ctrl-Space` in insert mode to show suggestions.
 
 The Kotlin server runs on Java 25, while its Gradle importer defaults to a

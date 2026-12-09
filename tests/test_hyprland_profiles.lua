@@ -29,6 +29,7 @@ local monitor_count = 0
 local workspace_rules = {}
 local startup
 local started_commands = {}
+local programs = assert(loadfile(root .. "programs.lua"))()
 local env = setmetatable({
     hl = {
         monitor = function() monitor_count = monitor_count + 1 end,
@@ -40,7 +41,10 @@ local env = setmetatable({
         end,
         exec_cmd = function(command) started_commands[#started_commands + 1] = command end,
     },
-    require = function(name) required[name] = true end,
+    require = function(name)
+        required[name] = true
+        if name == "programs" then return programs end
+    end,
 }, { __index = _G })
 assert(loadfile(root .. "hosts/pc.lua", "t", env))()
 assert(required.autostart and required.workspaces and required.ipad and required.iphone)
@@ -49,12 +53,16 @@ required = {}
 monitor_count = 0
 workspace_rules = {}
 assert(loadfile(root .. "hosts/laptop.lua", "t", env))()
+assert(required.programs)
+required.programs = nil
 assert(next(required) == nil, "laptop must not load the PC startup modules")
 assert(#started_commands == 0, "laptop must wait until Hyprland starts")
 assert(startup, "laptop must register startup for the panel and wallpaper")()
-assert(#started_commands == 2)
+assert(#started_commands == 3)
 assert(started_commands[1] == "quickshell --no-duplicate")
 assert(started_commands[2] == "hyprpaper")
+assert(started_commands[3] == programs.start_activity_watcher)
+assert(started_commands[3]:find("systemctl --user restart awatcher.service", 1, true))
 assert(monitor_count == 0, "laptop profile must not configure external monitors")
 assert(#workspace_rules == 2, "laptop profile must define two workspace rules")
 local scrolling_workspaces = {}
