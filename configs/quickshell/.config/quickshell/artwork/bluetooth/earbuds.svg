@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 84">
+  <linearGradient id="metal" x2="80%" y2="100%">
+    <stop stop-color="#f4f6ff"/>
+    <stop offset="1" stop-color="#a7b3d4"/>
+  </linearGradient>
+  <g id="bud" transform="rotate(10 31 39)" fill="url(#metal)">
+    <rect x="17" y="21" width="12" height="51" rx="6"/>
+    <path d="M17 24Q17 11 35 11Q46 11 46 23T35 36Q17 36 17 24"/>
+    <ellipse cx="38" cy="23" rx="4" ry="8" fill="#37394d"/>
+    <circle cx="24" cy="29" r="2" fill="#37394d"/>
+    <path d="M18 65h10" stroke="#777e98" stroke-width="2"/>
+  </g>
+  <use xlink:href="#bud" transform="translate(100 0) scale(-1 1)"/>
+</svg>

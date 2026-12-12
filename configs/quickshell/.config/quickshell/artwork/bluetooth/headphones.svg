@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 92">
+  <defs>
+    <linearGradient id="lilac" x2="80%" y2="100%">
+      <stop stop-color="#f0ddff"/>
+      <stop offset="1" stop-color="#ac88e2"/>
+    </linearGradient>
+    <g id="ear">
+      <path d="M13 44v13q0 12 10 12" fill="none" stroke="#8475aa" stroke-width="5"/>
+      <g transform="rotate(-16 24 65)">
+        <rect x="14" y="49" width="22" height="34" rx="10" fill="#705990"/>
+        <rect x="16" y="50" width="15" height="30" rx="7" fill="url(#lilac)"/>
+        <rect x="27" y="46" width="14" height="39" rx="7" fill="#493966"/>
+        <rect x="29" y="46" width="11" height="38" rx="5.5" fill="#a88ad1"/>
+        <path d="M32 50q4-4 6 1" stroke="#d7bbf8" stroke-width="1.6" fill="none"/>
+        <path d="M19 58v10" stroke="#ebd5ff" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+    </g>
+  </defs>
+  <g fill="none" stroke-width="8">
+    <path d="M13 49v-5a37 37 0 0 1 74 0v5" stroke="#8573ab"/>
+    <path d="M13 44C13-5 87-5 87 44" stroke="url(#lilac)" stroke-linecap="round"/>
+    <path d="M17 25Q29 3 55 6" stroke="#f4e3ff" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <use xlink:href="#ear"/>
+  <use xlink:href="#ear" transform="translate(100 0) scale(-1 1)"/>
+</svg>
