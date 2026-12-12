@@ -2,56 +2,52 @@
 
 Personal Neovim configuration for Neovim 0.11 and newer.
 
-## NixOS
-
-Run the configuration directly without installing it:
+## Nix
 
 ```console
 nix run github:gakawarstone/nvim
 ```
 
-The flake supplies Neovim and the core executables used by the configuration.
-The standalone app uses `NVIM_APPNAME=gakawarstone-nvim`, so it cannot load or
-modify an existing `~/.config/nvim` installation. Plugins remain managed by
-lazy.nvim in the app-specific user data directory. Tree-sitter parsers are
-compiled locally with the Nix-provided toolchain, while Mason is disabled
-because language servers and formatters should come from Nix.
+The app and `nix develop` put `nvim-tools` on `PATH` and set `NVIM_NIX=1`.
+Mason skips automatic installs and keeps `PATH` as supplied. The app uses
+the separate profile `gakawarstone-nvim`.
 
-### Home Manager
+### Tools for system Neovim
 
-Add the flake to your inputs and import its module:
+```bash
+tools="$(nix build --no-link --print-out-paths github:gakawarstone/nvim#nvim-tools)"
+PATH="$tools/bin:$PATH" NVIM_EXTERNAL_TOOLS=1 /usr/bin/nvim
+```
+
+`NVIM_EXTERNAL_TOOLS=1` applies the same Mason settings to a system Neovim
+and keeps Blink's usual matcher. In either mode, Neovim uses JetBrains
+`kotlin-lsp` when it is on `PATH`.
+
+### Select tools in your flake
+
+Set `paths` to the packages you want. Here `nvim` is the flake input.
 
 ```nix
-{
-  inputs.nvim.url = "github:gakawarstone/nvim";
-
-  outputs = { home-manager, nvim, ... }: {
-    # Add nvim.homeManagerModules.default to your Home Manager modules.
+let
+  base = nvim.packages.${system};
+  pkgs = nvim.inputs.nixpkgs.legacyPackages.${system};
+  tools = base.nvim-tools.override {
+    paths = [ pkgs.lua-language-server pkgs.stylua ];
   };
+in {
+  packages.${system} = {
+    nvim-tools = tools;
+    default = base.default.override { inherit tools; };
+  };
+  devShells.${system}.default = nvim.devShells.${system}.default.override { inherit tools; };
 }
 ```
 
-Then enable the configuration and select the language tooling you need:
+To remove packages from the default bundle, filter its `paths`. Tools already
+on your `PATH` remain available to Neovim.
 
 ```nix
-{
-  programs.gakawarstone-nvim = {
-    enable = true;
-    extraPackages = with pkgs; [
-      gopls
-      lua-language-server
-      marksman
-      nil
-      nixfmt-rfc-style
-      pyright
-      ruff
-      rust-analyzer
-      stylua
-      typescript-language-server
-    ];
-  };
-}
+tools = base.nvim-tools.override (old: {
+  paths = builtins.filter (p: p != pkgs.pyright) old.paths;
+});
 ```
-
-The module owns `~/.config/nvim`; remove any existing Home Manager declaration
-for that path before enabling it. Non-Nix installations continue to use Mason.

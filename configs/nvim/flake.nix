@@ -34,6 +34,14 @@
           unzip
           wakatime-cli
         ];
+      withTools =
+        system: make:
+        nixpkgs.lib.makeOverridable (
+          {
+            tools ? self.packages.${system}.nvim-tools,
+          }:
+          make tools
+        ) { };
     in
     {
       packages = forAllSystems (
@@ -42,15 +50,52 @@
           pkgs = nixpkgs.legacyPackages.${system};
         in
         {
-          default = pkgs.writeShellApplication {
-            name = "nvim";
-            runtimeInputs = [ pkgs.neovim ] ++ corePackages pkgs;
-            text = ''
-              export NVIM_APPNAME=gakawarstone-nvim
-              export NVIM_NIX=1
-              exec ${pkgs.neovim}/bin/nvim -u "${configSource}/init.lua" "$@"
-            '';
+          nvim-tools = pkgs.buildEnv {
+            name = "nvim-tools";
+            paths = with pkgs; [
+              clang-tools
+              elmPackages.elm
+              elmPackages.elm-format
+              elmPackages.elm-language-server
+              emmet-language-server
+              go
+              gopls
+              kotlin-language-server
+              ktlint
+              lua-language-server
+              marksman
+              nil
+              nixfmt
+              prettier
+              pyright
+              ruff
+              rust-analyzer
+              rustfmt
+              stylua
+              tailwindcss-language-server
+              typescript-language-server
+              vscode-langservers-extracted
+              yamlfmt
+            ];
+            pathsToLink = [ "/bin" ];
           };
+
+          default = withTools system (
+            tools:
+            pkgs.writeShellApplication {
+              name = "nvim";
+              runtimeInputs = [
+                pkgs.neovim
+                tools
+              ]
+              ++ corePackages pkgs;
+              text = ''
+                export NVIM_APPNAME=gakawarstone-nvim
+                export NVIM_NIX=1
+                exec ${pkgs.neovim}/bin/nvim -u "${configSource}/init.lua" "$@"
+              '';
+            }
+          );
         }
       );
 
@@ -68,13 +113,18 @@
           pkgs = nixpkgs.legacyPackages.${system};
         in
         {
-          default = pkgs.mkShell {
-            packages = [ pkgs.neovim ] ++ corePackages pkgs;
-            NVIM_NIX = "1";
-          };
+          default = withTools system (
+            tools:
+            pkgs.mkShell {
+              packages = [
+                pkgs.neovim
+                tools
+              ]
+              ++ corePackages pkgs;
+              NVIM_NIX = "1";
+            }
+          );
         }
       );
-
-      homeManagerModules.default = import ./nix/home-manager.nix;
     };
 }

@@ -2,7 +2,10 @@ local M = {
 	"williamboman/mason.nvim",
 }
 
+M.use_external_tools = vim.env.NVIM_NIX == "1" or vim.env.NVIM_EXTERNAL_TOOLS == "1"
+
 M.opts = {
+	PATH = M.use_external_tools and "skip" or "prepend",
 	ui = {
 		icons = {
 			package_installed = "✓",
@@ -13,9 +16,7 @@ M.opts = {
 }
 
 M.ensure_installed = function(packages)
-	-- Nix provides language tools through PATH. Mason-downloaded binaries are
-	-- often incompatible with NixOS's dynamic linker and are not reproducible.
-	if vim.env.NVIM_NIX == "1" then
+	if M.use_external_tools then
 		return
 	end
 
@@ -29,7 +30,7 @@ M.ensure_installed = function(packages)
 			vim.notify(string.format("mason: unknown package %q; skipping", name), vim.log.levels.WARN)
 		else
 			local p = mr.get_package(name)
-			if not p:is_installed() then
+			if not p:is_installed() and not p:is_installing() then
 				p:install()
 			end
 		end
