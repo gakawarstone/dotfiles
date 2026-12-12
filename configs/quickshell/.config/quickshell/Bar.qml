@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.UPower
@@ -12,7 +14,8 @@ Rectangle {
     property var notificationController
     property string hostname: ""
     required property BarWidgetSettings widgetSettings
-    readonly property bool isLaptop: hostname === "gklaptop"
+    readonly property bool isLaptop: widgetSettings.isLaptop
+    readonly property var order: widgetSettings.order
     readonly property var widgetOverrides: widgetSettings?.overrides ?? ({})
 
     // Defaults after ?? can depend on the hostname.
@@ -33,106 +36,119 @@ Rectangle {
     readonly property bool showKeyboardLayout: widgetOverrides.showKeyboardLayout ?? true
     readonly property bool showNotificationIndicator: widgetOverrides.showNotificationIndicator ?? (hostname !== "archlinux" && !isLaptop)
 
-    RowLayout {
+    GridLayout {
         anchors.fill: parent
         anchors.leftMargin: 25
         anchors.rightMargin: 25
-        spacing: 15
+        columnSpacing: 15
 
+        // Two flexible columns separate the three groups without recreating widgets.
+        Item {
+            Layout.column: root.order.indexOf("center")
+            Layout.fillWidth: true
+        }
+        Item {
+            Layout.column: root.order.indexOf("right")
+            Layout.fillWidth: true
+        }
         Workspaces {
+            Layout.column: root.order.indexOf("showWorkspaces")
             visible: root.showWorkspaces
-            Layout.alignment: Qt.AlignLeft
             screen: root.screen
         }
-
-        Item {
-            Layout.fillWidth: true
-            Layout.alignment: Qt.AlignCenter
-
-            Media {
-                anchors.centerIn: parent
-                visible: root.showMedia && player !== null
-            }
+        Media {
+            Layout.column: root.order.indexOf("showMedia")
+            visible: root.showMedia && player !== null
         }
+        Loader {
+            Layout.column: root.order.indexOf("showNetworkSpeed")
+            active: root.showNetworkSpeed
+            visible: active
+            sourceComponent: NetworkSpeed {}
+        }
+        CodexUsage {
+            Layout.column: root.order.indexOf("showCodexUsage")
+            visible: root.showCodexUsage
+        }
+        Loader {
+            Layout.column: root.order.indexOf("showWifi")
+            Layout.fillHeight: true
+            active: root.showWifi
+            visible: active
+            sourceComponent: Wifi {}
+        }
+        Loader {
+            Layout.column: root.order.indexOf("showHsflVpn")
+            Layout.fillHeight: true
+            active: root.showHsflVpn
+            visible: active
+            sourceComponent: HsflVpn {}
+        }
+        Loader {
+            Layout.column: root.order.indexOf("showPs5")
+            active: root.showPs5
+            visible: active
+            sourceComponent: Ps5Indicator {}
+        }
+        Loader {
+            Layout.column: root.order.indexOf("showLanMouse")
+            Layout.fillHeight: true
+            active: root.showLanMouse
+            visible: active
+            sourceComponent: LanMouse {}
+        }
+        Loader {
+            Layout.column: root.order.indexOf("showPomodoro")
+            Layout.fillHeight: true
+            active: root.showPomodoro
+            visible: active
+            sourceComponent: Pomodoro { pomoState: root.pomoState }
+        }
+        Loader {
+            Layout.column: root.order.indexOf("showVolume")
+            Layout.fillHeight: true
+            active: root.showVolume
+            visible: active
+            sourceComponent: Volume {}
+        }
+        Loader {
+            Layout.column: root.order.indexOf("showMicrophone")
+            Layout.fillHeight: true
+            active: root.showMicrophone
+            visible: active
+            sourceComponent: Microphone {}
+        }
+        Loader {
+            Layout.column: root.order.indexOf("showCpu")
+            active: root.showCpu
+            visible: active
+            sourceComponent: Cpu {}
+        }
+        Bluetooth {
+            Layout.column: root.order.indexOf("showBluetooth")
+            visible: root.showBluetooth
+        }
+        Battery {
+            Layout.column: root.order.indexOf("showBattery")
+            visible: root.showBattery && UPower.displayDevice && UPower.displayDevice.isLaptopBattery
+        }
+        KeyboardLayout {
+            Layout.column: root.order.indexOf("showKeyboardLayout")
+            visible: root.showKeyboardLayout
+        }
+        Loader {
+            Layout.column: root.order.indexOf("showNotificationIndicator")
+            Layout.fillHeight: true
+            active: root.showNotificationIndicator
+            visible: active
+            sourceComponent: NotificationIndicator {
+                id: indicator
+                notificationCenter: root.notificationController
+                screen: root.screen
 
-        RowLayout {
-            Layout.alignment: Qt.AlignRight
-            spacing: 15
-
-            Loader {
-                active: root.showNetworkSpeed
-                visible: active
-                sourceComponent: NetworkSpeed {}
-            }
-            CodexUsage { visible: root.showCodexUsage }
-            Loader {
-                Layout.fillHeight: true
-                active: root.showWifi && !root.isLaptop
-                visible: active
-                sourceComponent: Wifi {}
-            }
-            Loader {
-                Layout.fillHeight: true
-                active: root.showHsflVpn
-                visible: active
-                sourceComponent: HsflVpn {}
-            }
-            Loader {
-                active: root.showPs5
-                visible: active
-                sourceComponent: Ps5Indicator {}
-            }
-            Loader {
-                Layout.fillHeight: true
-                active: root.showLanMouse
-                visible: active
-                sourceComponent: LanMouse {}
-            }
-            Loader {
-                Layout.fillHeight: true
-                active: root.showPomodoro
-                visible: active
-                sourceComponent: Pomodoro { pomoState: root.pomoState }
-            }
-            Loader {
-                Layout.fillHeight: true
-                active: root.showVolume
-                visible: active
-                sourceComponent: Volume {}
-            }
-            Loader {
-                Layout.fillHeight: true
-                active: root.showMicrophone
-                visible: active
-                sourceComponent: Microphone {}
-            }
-            Loader {
-                Layout.fillHeight: true
-                active: root.showWifi && root.isLaptop
-                visible: active
-                sourceComponent: Wifi {}
-            }
-            Loader {
-                active: root.showCpu
-                visible: active
-                sourceComponent: Cpu {}
-            }
-            Bluetooth { visible: root.showBluetooth }
-            Battery { visible: root.showBattery && UPower.displayDevice && UPower.displayDevice.isLaptopBattery }
-            KeyboardLayout { visible: root.showKeyboardLayout }
-            Loader {
-                Layout.fillHeight: true
-                active: root.showNotificationIndicator
-                visible: active
-                sourceComponent: NotificationIndicator {
-                    id: indicator
-                    notificationCenter: root.notificationController
-                    screen: root.screen
-
-                    Component.onDestruction: {
-                        if (notificationCenter?.activeAnchor === indicator)
-                            notificationCenter.activeAnchor = root
-                    }
+                Component.onDestruction: {
+                    if (notificationCenter?.activeAnchor === indicator)
+                        notificationCenter.activeAnchor = root
                 }
             }
         }

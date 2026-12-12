@@ -23,6 +23,7 @@ ShellRoot {
 
     BarWidgetSettings {
         id: barWidgetSettings
+        isLaptop: hostnameFile.text().trim() === "gklaptop"
     }
 
     AppLauncher {}

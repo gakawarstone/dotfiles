@@ -6,13 +6,17 @@ import QtQuick
 import QtQuick.Controls.Basic as Controls
 import QtQuick.Layouts
 import "."
+import "./components"
 
 PopupWindow {
     id: root
 
+    required property bool isLaptop
     readonly property var labels: ({
         showWorkspaces: "Рабочие столы",
+        center: "По центру",
         showMedia: "Медиа",
+        right: "Справа",
         showNetworkSpeed: "Скорость сети",
         showCodexUsage: "Использование Codex",
         showWifi: "Wi-Fi",
@@ -29,8 +33,17 @@ PopupWindow {
         showNotificationIndicator: "Уведомления"
     })
     property var overrides: ({})
+    readonly property var defaultOrder: {
+        const keys = Object.keys(labels);
+        if (isLaptop) {
+            keys.splice(keys.indexOf("showWifi"), 1);
+            keys.splice(keys.indexOf("showCpu"), 0, "showWifi");
+        }
+        return keys;
+    }
+    property var order: defaultOrder
 
-    implicitWidth: 420
+    implicitWidth: 400
     implicitHeight: layout.implicitHeight + 32
     color: "transparent"
     visible: false
@@ -52,6 +65,20 @@ PopupWindow {
         settings.sync();
     }
 
+    function saveOrder(keys: var): void {
+        root.order = keys;
+        settings.setValue("order", keys.join(" "));
+        settings.sync();
+    }
+
+    function moveWidget(from: int, to: int): void {
+        if (from === to || to < 0 || to >= order.length)
+            return;
+        const keys = order.slice();
+        keys.splice(to, 0, keys.splice(from, 1)[0]);
+        saveOrder(keys);
+    }
+
     Settings {
         id: settings
         location: "file://" + Quickshell.statePath("bar-widgets.ini")
@@ -59,12 +86,19 @@ PopupWindow {
 
     Component.onCompleted: {
         const saved = {};
-        for (const key of Object.keys(root.labels)) {
+        for (const key of root.defaultOrder) {
+            if (key === "center" || key === "right")
+                continue;
             const value = settings.value(key);
             if (value === "on" || value === "off")
                 saved[key] = value === "on";
         }
         root.overrides = saved;
+
+        const keys = String(settings.value("order", "")).split(" ")
+            .filter((key, i, all) => root.defaultOrder.includes(key) && all.indexOf(key) === i);
+        if (keys.includes("center") && keys.indexOf("center") < keys.indexOf("right"))
+            root.order = keys.concat(root.defaultOrder.filter(key => !keys.includes(key)));
     }
 
     Shortcut {
@@ -76,13 +110,13 @@ PopupWindow {
         anchors.fill: parent
         color: Theme.base
         border.color: Theme.surface1
-        radius: 8
+        radius: 12
 
         ColumnLayout {
             id: layout
             anchors.fill: parent
             anchors.margins: 16
-            spacing: 10
+            spacing: 6
 
             RowLayout {
                 Layout.fillWidth: true
@@ -95,43 +129,153 @@ PopupWindow {
                     font.weight: Font.DemiBold
                 }
 
-                Controls.ToolButton {
-                    Layout.preferredWidth: 30
-                    Layout.preferredHeight: 30
+                BarSettingsButton {
+                    implicitWidth: implicitContentWidth + 16
+                    text: "Сбросить порядок"
+                    font.pixelSize: 12
+                    enabled: root.order.join() !== root.defaultOrder.join()
+                    onClicked: root.saveOrder(root.defaultOrder)
+                }
+
+                BarSettingsButton {
                     text: "×"
                     Accessible.name: "Закрыть"
                     font.pixelSize: 20
-                    palette.buttonText: Theme.text
-                    palette.button: Theme.surface0
-                    palette.mid: Theme.surface1
-                    palette.highlight: Theme.blue
                     onClicked: root.visible = false
                 }
             }
 
-            GridLayout {
+            Text {
+                text: "Перетаскивайте за ⠿ или используйте стрелки"
+                font.pixelSize: 13
+                color: Theme.subtext0
+            }
+
+            Flickable {
+                id: list
+                readonly property int rowHeight: 30
+                property var draggedRow: null
+                readonly property int from: draggedRow?.index ?? -1
+                readonly property int to: draggedRow ? Math.round(draggedRow.dragY / rowHeight) : -1
+
                 Layout.fillWidth: true
-                columns: 2
-                columnSpacing: 12
-                rowSpacing: 0
+                Layout.preferredHeight: Math.min(contentHeight, (root.screen?.height ?? 800) - 160)
+                contentHeight: (root.order.length + 1) * rowHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Controls.ScrollBar.vertical: Controls.ScrollBar {}
 
                 Repeater {
-                    model: Object.keys(root.labels)
+                    model: root.order.length + 1
 
-                    delegate: Controls.CheckBox {
-                        required property string modelData
+                    delegate: Rectangle {
+                        id: row
+                        required property int index
+                        readonly property string key: index === 0 ? "left" : root.order[index - 1]
+                        readonly property bool header: key === "left" || key === "center" || key === "right"
+                        readonly property bool dragging: list.draggedRow === row
+                        readonly property real dragY: Math.max(height,
+                            Math.min(index * height + drag.activeTranslation.y, list.contentHeight - height))
 
-                        Layout.fillWidth: true
-                        text: root.labels[modelData]
-                        checked: root.anchor.item !== null && root.anchor.item[modelData]
-                        onToggled: root.setWidgetVisible(modelData, checked)
-                        font.pixelSize: 13
-                        palette.windowText: Theme.text
-                        palette.text: Theme.blue
-                        palette.base: Theme.surface0
-                        palette.light: Theme.surface1
-                        palette.mid: Theme.surface2
-                        palette.highlight: Theme.blue
+                        width: list.width - 6
+                        height: list.rowHeight
+                        z: dragging ? 1 : 0
+                        y: {
+                            if (dragging)
+                                return dragY;
+                            if (index > list.from && index <= list.to)
+                                return (index - 1) * height;
+                            if (index < list.from && index >= list.to)
+                                return (index + 1) * height;
+                            return index * height;
+                        }
+                        color: dragging ? Theme.surface1 : hover.hovered && !header ? Theme.surface0 : "transparent"
+                        radius: 6
+                        HoverHandler { id: hover }
+
+                        Text {
+                            visible: row.header
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: row.index === 0 ? "Слева" : root.labels[row.key]
+                            color: Theme.mauve
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            visible: !row.header
+                            spacing: 2
+
+                            Text {
+                                Layout.preferredWidth: 26
+                                Layout.fillHeight: true
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                text: "⠿"
+                                color: Theme.overlay2
+                                font.pixelSize: 17
+                                HoverHandler { cursorShape: Qt.OpenHandCursor }
+                                DragHandler {
+                                    id: drag
+                                    target: null
+                                    xAxis.enabled: false
+                                    dragThreshold: 4
+                                    cursorShape: Qt.ClosedHandCursor
+                                    onActiveChanged: {
+                                        if (active) {
+                                            list.draggedRow = row;
+                                        } else {
+                                            root.moveWidget(list.from - 1, list.to - 1);
+                                            list.draggedRow = null;
+                                        }
+                                    }
+                                }
+                            }
+
+                            Controls.CheckBox {
+                                id: toggle
+                                Layout.fillWidth: true
+                                padding: 4
+                                spacing: 9
+                                text: root.labels[row.key] ?? ""
+                                checked: !row.header && !!root.anchor.item?.[row.key]
+                                onToggled: root.setWidgetVisible(row.key, checked)
+                                font.pixelSize: 13
+                                palette.windowText: checked ? Theme.text : Theme.subtext0
+                                indicator: Rectangle {
+                                    x: toggle.leftPadding
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    implicitWidth: 17
+                                    implicitHeight: 17
+                                    radius: 4
+                                    color: toggle.checked ? Theme.blue : Theme.surface0
+                                    border.color: toggle.visualFocus ? Theme.text : toggle.checked ? Theme.blue : Theme.surface2
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        visible: toggle.checked
+                                        text: "✓"
+                                        color: Theme.base
+                                        font.bold: true
+                                        font.pixelSize: 13
+                                    }
+                                }
+                            }
+
+                            BarSettingsButton {
+                                text: "↑"
+                                Accessible.name: "Переместить выше"
+                                enabled: row.index > 1
+                                onClicked: root.moveWidget(row.index - 1, row.index - 2)
+                            }
+                            BarSettingsButton {
+                                text: "↓"
+                                Accessible.name: "Переместить ниже"
+                                enabled: row.index < root.order.length
+                                onClicked: root.moveWidget(row.index - 1, row.index)
+                            }
+                        }
                     }
                 }
             }

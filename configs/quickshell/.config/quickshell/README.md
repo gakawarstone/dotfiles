@@ -46,8 +46,12 @@ and [OpenConnect authentication with NetworkManager](https://www.infradead.org/o
 
 # Bar widgets
 
-Right-click the bar and use the checkboxes to show or hide widgets. Changes
-apply to every monitor immediately and are saved in `bar-widgets.ini` in
+Right-click the bar to open the widget settings. Drag a widget by its ⠿ handle
+or use the arrows to reorder it or move it between the left, center and right
+sections. Checkboxes control visibility. **Сбросить порядок** restores the
+default positions and keeps the checkboxes unchanged.
+
+Changes apply to every monitor immediately and are saved in `bar-widgets.ini` in
 Quickshell's state directory. Shift-right-click resets Pomodoro or stops
 LanMouse when used on those widgets.
 
