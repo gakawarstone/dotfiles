@@ -63,8 +63,8 @@ On `archlinux`, the PlayStation logo is green when the console is on, orange in
 Rest Mode and gray when it does not respond. The bar checks the console over
 the local network every 15 seconds using Python 3. Click the logo to refresh
 immediately. Each status change after the first reading sends a desktop
-notification over D-Bus using `gdbus`. The border and status text match the logo's
-color for that state.
+notification over D-Bus using `gdbus`. The notification background uses a lighter
+shade of the logo's color for that state.
 The default console address is `192.168.178.60`. Set `PS5_PRO_HOST` in the desktop
 session to use another address.
 Change the default in the `showPs5` binding in `Bar.qml` to display the

@@ -18,8 +18,9 @@ Scope {
     readonly property bool pomodoroPending: pomodoro ? pomodoro.waitingForStart : false
     readonly property int historyCount: historyModel.count + (pomodoroPending ? 1 : 0)
     readonly property bool pomodoroIsRest: pomodoro ? pomodoro.mode === "rest" : false
-    readonly property string pomodoroBody: pomodoroIsRest ? "Work session finished! Time to rest." : "Rest finished! Back to work."
-    readonly property string pomodoroAccent: pomodoroIsRest ? Theme.green.toString() : ""
+    readonly property string pomodoroBody: pomodoroIsRest ? "Время отдохнуть." : "Перерыв окончен."
+    readonly property string pomodoroIllustration: pomodoroIsRest ? "coffee" : "bell"
+    readonly property string pomodoroAccent: pomodoroIsRest ? "#b4e9c2" : ""
 
     GKNetMonitor {
         id: homeNetwork
@@ -53,7 +54,7 @@ Scope {
     function ps5Accent(notification) {
         const color = notification.hints["x-ps5-pro-accent"]
         return notification.appName === "PS5 Pro" && typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)
-            ? color : ""
+            ? Qt.tint(color, "#80ffffff").toString() : ""
     }
 
     function remember(notification) {
@@ -65,7 +66,7 @@ Scope {
             "summary": notification.summary || "Notification",
             "body": notification.body || "",
             "accentOverride": root.ps5Accent(notification),
-            "iconGlyph": "",
+            "illustration": "",
             "urgency": notification.urgency,
             "timestamp": timestamp()
         }
@@ -96,7 +97,7 @@ Scope {
             "summary": "Pomodoro",
             "body": pomodoroBody,
             "accentOverride": pomodoroAccent,
-            "iconGlyph": pomodoro.modeIcon,
+            "illustration": pomodoroIllustration,
             "urgency": NotificationUrgency.Critical,
             "timestamp": timestamp()
         })
@@ -116,9 +117,9 @@ Scope {
             summary: "Pomodoro"
             body: root.pomodoroBody
             accentOverride: root.pomodoroAccent
-            iconGlyph: root.pomodoro.modeIcon
+            illustration: root.pomodoroIllustration
             urgency: NotificationUrgency.Critical
-            actionLabel: root.pomodoroIsRest ? "Click to start break" : "Click to start work"
+            actionLabel: root.pomodoroIsRest ? "Начать перерыв" : "Начать работу"
             clickAction: function() { root.startPomodoro() }
             closeAction: root.centerOpen ? null : function() { root.pomodoroToastHidden = true }
         }
@@ -188,9 +189,9 @@ Scope {
             NotificationCard {
                 visible: homeNetwork.alertVisible
                 Layout.fillWidth: true
-                appIcon: "network-wireless-offline-symbolic"
+                illustration: "offline"
                 summary: "GKNet без интернета"
-                body: "Нажми, чтобы открыть шпаргалку и сохранить диагностику FRITZ!Box до перезагрузки."
+                body: "Открой инструкцию и сохрани диагностику FRITZ!Box до перезагрузки."
                 urgency: NotificationUrgency.Critical
                 clickAction: function() { homeNetwork.openGuide() }
                 closeAction: function() { homeNetwork.dismissAlert() }
@@ -255,7 +256,7 @@ Scope {
             color: Theme.base
             border.color: Theme.surface0
             border.width: 1
-            radius: 8
+            radius: 18
 
             ColumnLayout {
                 anchors.fill: parent
@@ -266,9 +267,8 @@ Scope {
                     Layout.fillWidth: true
 
                     Text {
-                        text: "Notifications"
+                        text: "Уведомления"
                         color: Theme.text
-                        font.family: "MonaspiceKr Nerd Font"
                         font.pixelSize: 16
                         font.bold: true
                     }
@@ -277,10 +277,9 @@ Scope {
 
                     Text {
                         visible: historyModel.count > 0
-                        text: "Clear history"
+                        text: "Очистить"
                         color: clearMouse.containsMouse ? Theme.red : Theme.overlay1
-                        font.family: "MonaspiceKr Nerd Font"
-                        font.pixelSize: 11
+                        font.pixelSize: 13
 
                         MouseArea {
                             id: clearMouse
@@ -327,7 +326,7 @@ Scope {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     model: historyModel
-                    spacing: 12
+                    spacing: 8
                     clip: true
 
                     delegate: Item {
@@ -340,7 +339,7 @@ Scope {
                         required property string summary
                         required property string body
                         required property string accentOverride
-                        required property string iconGlyph
+                        required property string illustration
                         required property string timestamp
                         required property int urgency
 
@@ -356,10 +355,9 @@ Scope {
                             summary: historyDelegate.summary
                             body: historyDelegate.body
                             accentOverride: historyDelegate.accentOverride
-                            iconGlyph: historyDelegate.iconGlyph
+                            illustration: historyDelegate.illustration
                             timestamp: historyDelegate.timestamp
                             urgency: historyDelegate.urgency
-                            outlined: true
                             interactive: false
                             closeAction: function() { historyModel.remove(historyDelegate.index) }
                         }
@@ -368,7 +366,7 @@ Scope {
                     Text {
                         anchors.centerIn: parent
                         visible: root.historyCount === 0
-                        text: "󰂜\nAll caught up"
+                        text: "󰂜\nНет уведомлений"
                         color: Theme.overlay0
                         horizontalAlignment: Text.AlignHCenter
                         font.family: "MonaspiceKr Nerd Font"

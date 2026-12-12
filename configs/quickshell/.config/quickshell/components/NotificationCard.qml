@@ -1,7 +1,7 @@
+pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
-import ".."
 
 Rectangle {
     id: root
@@ -12,23 +12,22 @@ Rectangle {
     property string summary: ""
     property string body: ""
     property string accentOverride: ""
-    property string iconGlyph: ""
+    property string illustration: ""
     property string actionLabel: ""
     property string timestamp: ""
     property int urgency: 1
     property var closeAction
     property var clickAction: closeAction
-    property bool outlined: true
     property bool interactive: true
 
-    readonly property color accentColor: accentOverride.length > 0 ? accentOverride
-        : urgency === 2 ? Theme.red : (urgency === 0 ? Theme.overlay1 : Theme.mauve)
+    readonly property bool isT3: /^(?:com\.t3tools\.)?t3[ -]?code(?:[ -]\(?nightly\)?)?$/i.test(appName.trim())
+    readonly property color ink: "#1e1e2e"
+    readonly property color fill: accentOverride ? accentOverride
+        : urgency === 2 ? "#f7abc0" : urgency === 0 ? "#d0d5e6" : "#a9caff"
 
-    implicitHeight: content.implicitHeight + 24
-    color: interactive && mouseArea.containsMouse ? Theme.surface0 : (outlined ? Theme.base : "transparent")
-    border.color: outlined ? accentColor : "transparent"
-    border.width: outlined ? 1 : 0
-    radius: outlined ? 8 : 4
+    implicitHeight: isT3 ? t3.implicitHeight : Math.max(72, content.implicitHeight + 28)
+    color: isT3 ? "transparent" : mouseArea.containsMouse ? Qt.lighter(fill, 1.04) : fill
+    radius: 17
 
     Behavior on color {
         ColorAnimation { duration: 120 }
@@ -39,119 +38,157 @@ Rectangle {
         anchors.fill: parent
         enabled: root.interactive
         hoverEnabled: root.interactive
-        cursorShape: root.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: Qt.PointingHandCursor
         onClicked: if (root.clickAction) root.clickAction()
     }
 
-    RowLayout {
-        id: content
-        anchors.fill: parent
-        anchors.margins: 12
-        spacing: 12
+    Loader {
+        id: t3
+        active: root.isT3
+        width: parent.width
+        sourceComponent: T3NotificationContent {
+            summary: root.summary
+            body: root.body
+            timestamp: root.timestamp
+            icon: artwork.icon
+            hovered: mouseArea.containsMouse
+        }
+    }
 
-        Item {
-            Layout.preferredWidth: 38
-            Layout.preferredHeight: 38
-            Layout.alignment: Qt.AlignTop
-            clip: true
+    ColumnLayout {
+        id: content
+        visible: !root.isT3
+        anchors.left: parent.left
+        anchors.leftMargin: 17
+        anchors.right: artwork.left
+        anchors.rightMargin: 8
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 4
+
+        Row {
+            Layout.fillWidth: true
+            spacing: 8
 
             Text {
-                anchors.centerIn: parent
-                visible: iconImage.status !== Image.Ready
-                text: root.iconGlyph || "󰂚"
-                color: root.accentColor
-                font.family: "MonaspiceKr Nerd Font"
-                font.pixelSize: 24
+                width: Math.min(implicitWidth, content.width - (sourceLabel.visible ? sourceLabel.width + 8 : 0))
+                text: root.summary || root.appName || "Notification"
+                textFormat: Text.PlainText
+                color: root.ink
+                elide: Text.ElideRight
+                font.pixelSize: 17
+                font.bold: true
             }
 
-            Image {
-                id: iconImage
-                anchors.fill: parent
-                anchors.margins: root.notificationImage ? 0 : 7
-                source: root.notificationImage || (root.appIcon.startsWith("file://") || root.appIcon.startsWith("/")
-                    ? root.appIcon : (root.appIcon ? Quickshell.iconPath(root.appIcon) : ""))
-                fillMode: root.notificationImage ? Image.PreserveAspectCrop : Image.PreserveAspectFit
-                visible: status === Image.Ready
+            Text {
+                id: sourceLabel
+                visible: root.appName !== "" && root.summary !== "" && root.appName !== root.summary
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, content.width * 0.35)
+                text: root.appName
+                textFormat: Text.PlainText
+                color: Qt.alpha(root.ink, 0.75)
+                elide: Text.ElideRight
+                font.pixelSize: 12
             }
         }
 
-        ColumnLayout {
+        Text {
+            visible: root.body.length > 0
+            text: root.body
+            textFormat: Text.PlainText
+            color: Qt.alpha(root.ink, 0.85)
+            wrapMode: Text.Wrap
+            maximumLineCount: 4
+            elide: Text.ElideRight
             Layout.fillWidth: true
-            spacing: 3
+            font.pixelSize: 15
+        }
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                Text {
-                    Layout.fillWidth: true
-                    text: root.summary || root.appName || "Notification"
-                    color: Theme.text
-                    elide: Text.ElideRight
-                    font.family: "MonaspiceKr Nerd Font"
-                    font.pixelSize: 18
-                    font.bold: true
-                }
-
-                Text {
-                    visible: root.timestamp.length > 0
-                    text: root.timestamp
-                    color: Theme.overlay1
-                    font.family: "MonaspiceKr Nerd Font"
-                    font.pixelSize: 13
-                }
-
-                Text {
-                    text: "󰅖"
-                    visible: !!root.closeAction
-                    color: closeMouse.containsMouse ? Theme.red : Theme.overlay1
-                    font.family: "MonaspiceKr Nerd Font"
-                    font.pixelSize: 18
-
-                    MouseArea {
-                        id: closeMouse
-                        anchors.fill: parent
-                        anchors.margins: -6
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: mouse => {
-                            mouse.accepted = true
-                            if (root.closeAction) root.closeAction()
-                        }
-                    }
-                }
-            }
+        Rectangle {
+            visible: root.actionLabel.length > 0
+            Layout.topMargin: 5
+            implicitWidth: action.implicitWidth + 24
+            implicitHeight: action.implicitHeight + 12
+            color: root.ink
+            radius: 8
 
             Text {
-                visible: root.appName.length > 0 && root.appName !== root.summary
-                text: root.appName
-                color: root.accentColor
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-                font.family: "MonaspiceKr Nerd Font"
-                font.pixelSize: 14
-            }
-
-            Text {
-                visible: root.body.length > 0
-                text: root.body
-                textFormat: Text.PlainText
-                color: root.accentOverride.length > 0 ? root.accentColor : Theme.subtext0
-                wrapMode: Text.Wrap
-                maximumLineCount: 4
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-                font.family: "MonaspiceKr Nerd Font"
-                font.pixelSize: 16
-            }
-
-            Text {
-                visible: root.actionLabel.length > 0
-                text: root.actionLabel
-                color: Theme.text
-                font.family: "MonaspiceKr Nerd Font"
+                id: action
+                anchors.centerIn: parent
+                text: "▶  " + root.actionLabel
+                color: root.fill
                 font.pixelSize: 13
+                font.bold: true
             }
+        }
+
+        Text {
+            visible: root.timestamp.length > 0
+            text: root.timestamp
+            color: Qt.alpha(root.ink, 0.75)
+            font.pixelSize: 12
+        }
+    }
+
+    Item {
+        id: artwork
+        visible: !root.isT3
+        anchors.right: parent.right
+        anchors.rightMargin: 21
+        anchors.verticalCenter: parent.verticalCenter
+        width: 68
+        height: 62
+
+        readonly property string drawing: root.illustration || (root.appName.toLowerCase().startsWith("telegram") ? "plane" : "")
+        readonly property string icon: {
+            if (root.notificationImage) return root.notificationImage
+            if (drawing || !root.appIcon) return ""
+            if (root.appIcon.startsWith("file://") || root.appIcon.startsWith("/")) return root.appIcon
+            return Quickshell.iconPath(root.appIcon, true)
+        }
+
+        Image {
+            id: image
+            anchors.centerIn: parent
+            width: 44
+            height: 44
+            source: root.isT3 ? "" : artwork.icon
+            fillMode: Image.PreserveAspectFit
+        }
+
+        Image {
+            anchors.fill: parent
+            source: root.isT3 || image.status === Image.Ready ? ""
+                : "../artwork/notifications/" + (artwork.drawing || "bell") + ".svg"
+            sourceSize: Qt.size(width, height)
+            fillMode: Image.PreserveAspectFit
+        }
+    }
+
+    Rectangle {
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: 4
+        anchors.topMargin: root.isT3 ? 12 : 4
+        visible: !!root.closeAction
+        width: 26
+        height: 26
+        radius: 13
+        color: closeMouse.containsMouse ? Qt.alpha(root.ink, 0.12) : "transparent"
+
+        Text {
+            anchors.centerIn: parent
+            text: "×"
+            color: Qt.alpha(root.ink, 0.75)
+            font.pixelSize: 17
+        }
+
+        MouseArea {
+            id: closeMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.closeAction()
         }
     }
 }
