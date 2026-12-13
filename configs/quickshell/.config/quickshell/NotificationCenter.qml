@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Services.Notifications
 import Quickshell.Wayland
 import QtQuick
+import QtQuick.Controls.Basic as Controls
 import QtQuick.Layouts
 import "."
 import "./components"
@@ -302,66 +303,95 @@ Scope {
         Rectangle {
             id: content
             implicitWidth: 400
-            implicitHeight: 460
+            implicitHeight: Math.min(460, layout.implicitHeight + layout.anchors.topMargin + layout.anchors.bottomMargin)
             color: Theme.base
             border.color: Theme.surface0
             border.width: 1
             radius: 18
 
+            component HeaderButton: Controls.Button {
+                id: button
+                required property string glyph
+                implicitWidth: 31
+                implicitHeight: 31
+                padding: 0
+
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+
+                contentItem: Text {
+                    text: button.glyph
+                    font.family: "MonaspiceKr Nerd Font"
+                    font.pixelSize: 18
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    color: button.hovered ? Theme.red : Theme.subtext1
+                }
+
+                background: Rectangle {
+                    radius: 8
+                    color: button.hovered ? Qt.alpha(Theme.red, 0.14)
+                            : button.flat ? "transparent" : Qt.alpha(Theme.text, 0.06)
+                }
+            }
+
             ColumnLayout {
+                id: layout
                 anchors.fill: parent
                 anchors.margins: 15
-                spacing: 15
+                anchors.topMargin: 12
+                spacing: 8
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.bottomMargin: 4
+                    spacing: 8
+
+                    Text {
+                        text: "󰂜"
+                        color: Theme.mauve
+                        font.family: "MonaspiceKr Nerd Font"
+                        font.pixelSize: 20
+                    }
 
                     Text {
                         text: "Уведомления"
                         color: Theme.text
-                        font.pixelSize: 16
+                        font.pixelSize: 18
                         font.bold: true
+                    }
+
+                    Rectangle {
+                        visible: root.historyCount > 0
+                        implicitHeight: 23
+                        implicitWidth: Math.max(implicitHeight, countLabel.implicitWidth + 10)
+                        radius: height / 2
+                        color: Qt.alpha(Theme.mauve, 0.14)
+
+                        Text {
+                            id: countLabel
+                            anchors.centerIn: parent
+                            text: root.historyCount
+                            color: Theme.mauve
+                            font.pixelSize: 13
+                            font.bold: true
+                        }
                     }
 
                     Item { Layout.fillWidth: true }
 
-                    Text {
+                    HeaderButton {
                         visible: root.history.length > 0
-                        text: "Очистить"
-                        color: clearMouse.containsMouse ? Theme.red : Theme.overlay1
-                        font.pixelSize: 13
-
-                        MouseArea {
-                            id: clearMouse
-                            anchors.fill: parent
-                            anchors.margins: -6
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.clearHistory()
-                        }
+                        glyph: "󰩺"
+                        text: "Очистить уведомления"
+                        onClicked: root.clearHistory()
                     }
 
-                    Text {
-                        text: "󰅖"
-                        color: centerCloseMouse.containsMouse ? Theme.red : Theme.overlay1
-                        font.family: "MonaspiceKr Nerd Font"
-                        font.pixelSize: 15
-
-                        MouseArea {
-                            id: centerCloseMouse
-                            anchors.fill: parent
-                            anchors.margins: -6
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.closeCenter()
-                        }
+                    HeaderButton {
+                        glyph: "󰅖"
+                        flat: true
+                        text: "Закрыть"
+                        onClicked: root.closeCenter()
                     }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 1
-                    color: Theme.surface0
                 }
 
                 Loader {
@@ -373,6 +403,8 @@ Scope {
 
                 ListView {
                     id: historyList
+                    visible: historyList.count > 0
+                    implicitHeight: contentHeight
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     model: Array.from(Groups.groups(root.history).values()).reverse()
@@ -403,16 +435,20 @@ Scope {
                         }
                         closeAction: function() { root.removeHistory(modelData) }
                     }
+                }
+
+                Rectangle {
+                    visible: root.historyCount === 0
+                    Layout.fillWidth: true
+                    implicitHeight: 84
+                    radius: 13
+                    color: Qt.alpha(Theme.text, 0.04)
 
                     Text {
                         anchors.centerIn: parent
-                        visible: root.historyCount === 0
-                        text: "󰂜\nНет уведомлений"
-                        color: Theme.overlay0
-                        horizontalAlignment: Text.AlignHCenter
-                        font.family: "MonaspiceKr Nerd Font"
-                        font.pixelSize: 14
-                        lineHeight: 1.6
+                        text: "Нет уведомлений"
+                        color: Theme.subtext1
+                        font.pixelSize: 16
                     }
                 }
             }
