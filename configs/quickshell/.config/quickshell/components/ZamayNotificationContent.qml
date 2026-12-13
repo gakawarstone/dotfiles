@@ -89,7 +89,7 @@ Rectangle {
                 readonly property var parts: /^([^:\n]{1,64}):\s+([\s\S]+)$/.exec(modelData)
                 readonly property string body: parts ? parts[2] : modelData
                 readonly property bool voice: /^(voice message|голосовое сообщение)$/i.test(body.trim())
-                readonly property var video: /^(?:video|видео)(?:,\s*([\s\S]*))?$/i.exec(body.trim())
+                readonly property var media: /^(photo|фото|video|видео)(?:,\s*([\s\S]*))?$/i.exec(body.trim())
                 Layout.fillWidth: true
                 spacing: 3
 
@@ -113,29 +113,36 @@ Rectangle {
                 }
 
                 Image {
-                    visible: message.voice || message.video !== null
+                    id: banner
+                    readonly property var design: {
+                        if (message.voice)
+                            return { icon: "voice", label: "ГОЛОСОВОЕ", left: 49, size: 21, spacing: 0.55, color: "#fff4d8" }
+                        if (message.media && /^(photo|фото)$/i.test(message.media[1]))
+                            return { icon: "photo", label: "ФОТО", left: 83, size: 25, spacing: 1.8, color: "#c82f1a" }
+                        return { icon: "video", label: "ВИДЕО", left: 100, size: 19, spacing: 1.6, color: "#fff4d8" }
+                    }
+                    visible: message.voice || message.media !== null
                     Layout.fillWidth: true
                     Layout.topMargin: 2
-                    source: message.voice ? "../artwork/notifications/zamay-voice.svg"
-                        : message.video ? "../artwork/notifications/zamay-video.svg" : ""
+                    source: visible ? "../artwork/notifications/zamay-" + design.icon + ".svg" : ""
 
                     Text {
                         anchors.left: parent.left
-                        anchors.leftMargin: message.voice ? 49 : 100
+                        anchors.leftMargin: banner.design.left
                         anchors.verticalCenter: parent.verticalCenter
-                        text: message.voice ? "ГОЛОСОВОЕ" : "ВИДЕО"
+                        text: banner.design.label
                         font.family: "Impact"
-                        font.pixelSize: message.voice ? 21 : 19
-                        font.letterSpacing: message.voice ? 0.55 : 1.6
+                        font.pixelSize: banner.design.size
+                        font.letterSpacing: banner.design.spacing
                         rotation: -1
-                        color: "#fff4d8"
+                        color: banner.design.color
                     }
                 }
 
                 Text {
                     visible: !message.voice && text.length > 0
                     Layout.fillWidth: true
-                    text: message.video ? (message.video[1] || "") : message.body
+                    text: message.media ? (message.media[2] || "") : message.body
                     textFormat: Text.PlainText
                     font.pixelSize: 15
                     color: "#221c18"
