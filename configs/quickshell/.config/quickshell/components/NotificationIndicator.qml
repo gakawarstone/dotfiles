@@ -24,7 +24,6 @@ Item {
 
     Rectangle {
         id: badge
-        visible: root.notificationCenter.historyCount > 0
         anchors.horizontalCenter: bell.right
         anchors.top: parent.top
         anchors.topMargin: 2
@@ -47,7 +46,7 @@ Item {
     MouseArea {
         anchors.fill: parent
         anchors.leftMargin: -5
-        anchors.rightMargin: badge.visible ? -badge.width / 2 : -5
+        anchors.rightMargin: -badge.width / 2
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.notificationCenter.toggle(root, root.screen)
