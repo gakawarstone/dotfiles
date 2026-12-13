@@ -4,10 +4,9 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-PopupWindow {
+BarPopup {
     id: popup
 
-    property var anchorItem
     property bool wifiEnabled: false
     property bool busy: false
     property var networks: []
@@ -74,13 +73,9 @@ PopupWindow {
             connectNetwork(passwordSsid, true, passwordInput.text);
     }
 
-    color: "transparent"
     grabFocus: true
-    width: content.width
-    height: content.height
-    anchor.item: popup.anchorItem
-    relativeX: -160
-    relativeY: popup.anchorItem ? popup.anchorItem.height + 5 : 0
+    implicitWidth: content.width
+    implicitHeight: content.height
 
     onVisibleChanged: {
         if (visible) refresh();

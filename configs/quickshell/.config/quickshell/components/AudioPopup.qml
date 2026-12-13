@@ -4,10 +4,9 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-PopupWindow {
+BarPopup {
     id: root
 
-    required property var anchorItem
     required property string audioNode
     required property string label
     required property string icon
@@ -19,12 +18,8 @@ PopupWindow {
     signal volumeUpdate(real volume)
     signal muteUpdate(bool muted)
 
-    anchor.item: root.anchorItem
-    relativeX: -100
-    relativeY: root.anchorItem ? root.anchorItem.height + 5 : 0
-    width: content.width
-    height: content.height
-    color: "transparent"
+    implicitWidth: content.width
+    implicitHeight: content.height
 
     Process {
         id: setVolumeProcess

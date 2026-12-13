@@ -4,10 +4,9 @@ import QtQuick.Layouts
 import Quickshell.Wayland
 import ".."
 
-PopupWindow {
+BarPopup {
     id: popup
 
-    property var anchorItem
     property bool available: false
     property string detail: "No Codex usage snapshot"
     property string statusColor: "muted"
@@ -31,16 +30,8 @@ PopupWindow {
         return Theme.red
     }
 
-    color: "transparent"
-    width: content.width
-    height: content.height
-
-    anchor {
-        item: popup.anchorItem
-    }
-
-    relativeX: -120
-    relativeY: popup.anchorItem ? popup.anchorItem.height + 5 : 0
+    implicitWidth: content.width
+    implicitHeight: content.height
 
     Rectangle {
         id: content

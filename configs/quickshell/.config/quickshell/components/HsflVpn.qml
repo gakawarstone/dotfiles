@@ -121,15 +121,12 @@ MouseArea {
         }
     }
 
-    PopupWindow {
+    BarPopup {
         id: popup
         visible: root.menuOpen
-        color: "transparent"
+        anchorItem: root
         implicitWidth: 340
         implicitHeight: content.implicitHeight
-        anchor.item: root
-        anchor.rect.x: root.width - width
-        anchor.rect.y: root.height + 5
 
         Rectangle {
             id: content

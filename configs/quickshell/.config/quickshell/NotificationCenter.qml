@@ -288,19 +288,12 @@ Scope {
         }
     }
 
-    PopupWindow {
+    BarPopup {
         id: centerWindow
         visible: root.centerOpen && root.activeAnchor !== null
-        color: "transparent"
+        anchorItem: root.activeAnchor
         implicitWidth: content.implicitWidth
         implicitHeight: content.implicitHeight
-
-        anchor {
-            item: root.activeAnchor
-        }
-
-        relativeX: root.activeAnchor ? root.activeAnchor.width - implicitWidth : 0
-        relativeY: root.activeAnchor ? root.activeAnchor.height + 5 : 0
 
         onVisibleChanged: {
             if (!visible) root.centerOpen = false

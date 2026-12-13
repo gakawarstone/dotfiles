@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-MouseArea {
+Item {
     id: root
 
     required property var notificationCenter
@@ -11,29 +11,45 @@ MouseArea {
     Component.onCompleted: notificationCenter.registerAnchor(root, screen)
 
     Layout.fillHeight: true
-    implicitWidth: layout.implicitWidth
-    hoverEnabled: true
-    cursorShape: Qt.PointingHandCursor
-    onClicked: notificationCenter.toggle(root, screen)
+    implicitWidth: bell.implicitWidth
 
-    RowLayout {
-        id: layout
-        anchors.fill: parent
-        spacing: 8
+    Text {
+        id: bell
+        anchors.centerIn: parent
+        text: "󰂚"
+        color: Theme.text
+        font.family: "MonaspiceKr Nerd Font"
+        font.pixelSize: 18
+    }
+
+    Rectangle {
+        id: badge
+        visible: root.notificationCenter.historyCount > 0
+        anchors.horizontalCenter: bell.right
+        anchors.top: parent.top
+        anchors.topMargin: 2
+        width: Math.max(height, count.implicitWidth + 6)
+        height: 15
+        radius: height / 2
+        color: Theme.mauve
+        border.color: Theme.base
 
         Text {
-            text: "󰂚"
-            color: Theme.text
-            font.family: "MonaspiceKr Nerd Font"
-            font.pixelSize: 18
-        }
-
-        Text {
-            visible: root.notificationCenter.historyCount > 0
+            id: count
+            anchors.centerIn: parent
             text: root.notificationCenter.historyCount
-            color: Theme.text
-            font.family: "MonaspiceKr Nerd Font"
-            font.pixelSize: 12
+            font.pixelSize: 10
+            font.bold: true
+            color: Theme.base
         }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        anchors.leftMargin: -5
+        anchors.rightMargin: badge.visible ? -badge.width / 2 : -5
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.notificationCenter.toggle(root, root.screen)
     }
 }
