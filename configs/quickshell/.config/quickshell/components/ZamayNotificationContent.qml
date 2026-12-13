@@ -89,6 +89,7 @@ Rectangle {
                 readonly property var parts: /^([^:\n]{1,64}):\s+([\s\S]+)$/.exec(modelData)
                 readonly property string body: parts ? parts[2] : modelData
                 readonly property bool voice: /^(voice message|голосовое сообщение)$/i.test(body.trim())
+                readonly property var video: /^(?:video|видео)(?:,\s*([\s\S]*))?$/i.exec(body.trim())
                 Layout.fillWidth: true
                 spacing: 3
 
@@ -112,28 +113,29 @@ Rectangle {
                 }
 
                 Image {
-                    visible: message.voice
+                    visible: message.voice || message.video !== null
                     Layout.fillWidth: true
                     Layout.topMargin: 2
-                    source: message.voice ? "../artwork/notifications/zamay-voice.svg" : ""
+                    source: message.voice ? "../artwork/notifications/zamay-voice.svg"
+                        : message.video ? "../artwork/notifications/zamay-video.svg" : ""
 
                     Text {
                         anchors.left: parent.left
-                        anchors.leftMargin: 49
+                        anchors.leftMargin: message.voice ? 49 : 100
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "ГОЛОСОВОЕ"
+                        text: message.voice ? "ГОЛОСОВОЕ" : "ВИДЕО"
                         font.family: "Impact"
-                        font.pixelSize: 21
-                        font.letterSpacing: 0.55
+                        font.pixelSize: message.voice ? 21 : 19
+                        font.letterSpacing: message.voice ? 0.55 : 1.6
                         rotation: -1
                         color: "#fff4d8"
                     }
                 }
 
                 Text {
-                    visible: !message.voice
+                    visible: !message.voice && text.length > 0
                     Layout.fillWidth: true
-                    text: message.body
+                    text: message.video ? (message.video[1] || "") : message.body
                     textFormat: Text.PlainText
                     font.pixelSize: 15
                     color: "#221c18"
