@@ -84,7 +84,7 @@ BarPopup {
             id: mainColumn
             anchors.fill: parent
             anchors.margins: 18
-            spacing: 18
+            spacing: 14
 
             RowLayout {
                 Layout.fillWidth: true
@@ -125,14 +125,37 @@ BarPopup {
                     readonly property color accent: popup.barColor(popup.primaryLeft)
                     Layout.fillWidth: true
                     implicitHeight: primaryColumn.implicitHeight + 24
-                    color: Qt.alpha(accent, 0.15)
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: Qt.alpha(primaryCard.accent, 0.15) }
+                        GradientStop { position: 1; color: Qt.alpha(primaryCard.accent, 0.08) }
+                    }
                     radius: 13
 
                     ColumnLayout {
                         id: primaryColumn
                         anchors.fill: parent
                         anchors.margins: 12
-                        spacing: 7
+                        spacing: 3
+
+                        RowLayout {
+                            Layout.fillWidth: true
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "5 hours"
+                                color: Theme.subtext0
+                                font.family: popup.popupFont
+                                font.pixelSize: 11
+                            }
+
+                            Text {
+                                text: "Reset in"
+                                color: Theme.subtext0
+                                font.family: popup.popupFont
+                                font.pixelSize: 11
+                            }
+                        }
 
                         RowLayout {
                             Layout.fillWidth: true
@@ -142,31 +165,22 @@ BarPopup {
                                 text: popup.primaryLeft + "%"
                                 color: primaryCard.accent
                                 font.family: popup.popupFont
-                                font.pixelSize: 34
+                                font.pixelSize: 32
                                 font.bold: true
                             }
 
-                            ColumnLayout {
-                                spacing: 2
-
-                                Text {
-                                    text: "5 hours"
-                                    color: Theme.text
-                                    font.family: popup.popupFont
-                                    font.pixelSize: 13
-                                }
-
-                                Text {
-                                    text: "Reset in " + popup.primaryReset
-                                    color: Theme.subtext0
-                                    font.family: popup.popupFont
-                                    font.pixelSize: 11
-                                }
+                            Text {
+                                text: popup.primaryReset
+                                color: Theme.rosewater
+                                font.family: popup.popupFont
+                                font.pixelSize: 32
+                                font.bold: true
                             }
                         }
 
                         UsageBar {
                             Layout.fillWidth: true
+                            Layout.topMargin: 4
                             value: popup.primaryLeft
                             fillColor: primaryCard.accent
                         }
