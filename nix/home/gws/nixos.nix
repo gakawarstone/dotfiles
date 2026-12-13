@@ -32,7 +32,6 @@
     sharedModules = [ inputs.nvim.homeManagerModules.default ];
     users.gws.imports = [
       ./.
-      ./gkstack.nix
       inputs.gkstack.homeManagerModules.default
     ];
   };

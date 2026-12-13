@@ -16,8 +16,13 @@ Home Manager on the chosen machine. To disable it again, move it back and apply
 the new generation. Home Manager removes its own old link on activation; it does
 not remove an independently installed copy.
 
-The [gkstack module](gkstack.md) manages `unslop`; the existing
-`~/.codex/skills` link remains outside this configuration. `wizard` is
+The public `gkstack` flake installs `unslop` on both hosts, with automatic
+invocation enabled. Its other skills are not installed by this configuration.
+Before switching, inspect and preserve any existing `~/.agents/skills/unslop`
+link or directory outside that path. The current PC link points to a local
+gkstack checkout; move it to a safe backup first. The existing
+`~/.codex/skills/unslop` link can remain. Update the source from dotfiles with
+`nix flake update gkstack`. `wizard` is
 now shared on both hosts. It has been activated on the PC; on the laptop, inspect
 the existing target for conflicts before applying the configuration. Other local
 skills are outside this configuration. A copy already

@@ -87,7 +87,6 @@
         inherit pkgs;
         modules = [
           inputs.gkstack.homeManagerModules.default
-          ./nix/home/gws/gkstack.nix
           ./nix/home/gws/arch.nix
         ];
       };
