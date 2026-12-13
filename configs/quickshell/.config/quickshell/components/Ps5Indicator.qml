@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import "."
 
 MouseArea {
-    implicitWidth: 26
+    implicitWidth: logo.width
     implicitHeight: logo.height
     Layout.fillHeight: true
     cursorShape: Qt.PointingHandCursor

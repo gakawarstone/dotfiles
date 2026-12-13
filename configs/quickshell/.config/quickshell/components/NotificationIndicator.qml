@@ -11,11 +11,12 @@ Item {
     Component.onCompleted: notificationCenter.registerAnchor(root, screen)
 
     Layout.fillHeight: true
-    implicitWidth: bell.implicitWidth
+    implicitWidth: bell.implicitWidth + Math.ceil(badge.width / 2)
 
     Text {
         id: bell
-        anchors.centerIn: parent
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
         text: "󰂚"
         color: Theme.text
         font.family: "MonaspiceKr Nerd Font"
@@ -46,7 +47,6 @@ Item {
     MouseArea {
         anchors.fill: parent
         anchors.leftMargin: -5
-        anchors.rightMargin: -badge.width / 2
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.notificationCenter.toggle(root, root.screen)
