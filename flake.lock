@@ -1,5 +1,20 @@
 {
   "nodes": {
+    "gkstack": {
+      "locked": {
+        "lastModified": 1796025789,
+        "narHash": "sha256-YbpA+ACMItHc4WhipsJf+iJjql6CMiDFbLGctC7i/KA=",
+        "owner": "gakawarstone",
+        "repo": "gkstack",
+        "rev": "df48c842a988050d0a52b9249629050f799f82d4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "gakawarstone",
+        "repo": "gkstack",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -105,25 +120,14 @@
         "type": "github"
       }
     },
-    "private-home": {
-      "locked": {
-        "path": "./nix/home/private",
-        "type": "path"
-      },
-      "original": {
-        "path": "./nix/home/private",
-        "type": "path"
-      },
-      "parent": []
-    },
     "root": {
       "inputs": {
+        "gkstack": "gkstack",
         "home-manager": "home-manager",
         "nixpkgs": "nixpkgs",
         "nixpkgs-java24": "nixpkgs-java24",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "nvim": "nvim",
-        "private-home": "private-home",
         "sops-nix": "sops-nix"
       }
     },

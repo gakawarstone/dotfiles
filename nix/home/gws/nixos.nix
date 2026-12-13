@@ -33,7 +33,7 @@
     users.gws.imports = [
       ./.
       ./gkstack.nix
-      inputs.private-home.homeManagerModules.default
+      inputs.gkstack.homeManagerModules.default
     ];
   };
 

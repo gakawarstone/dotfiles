@@ -11,7 +11,7 @@
       url = "github:gakawarstone/nvim";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    private-home.url = "path:./nix/home/private";
+    gkstack.url = "github:gakawarstone/gkstack";
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -86,7 +86,7 @@
       homeConfigurations."gws@arch" = inputs.home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
         modules = [
-          inputs.private-home.homeManagerModules.default
+          inputs.gkstack.homeManagerModules.default
           ./nix/home/gws/gkstack.nix
           ./nix/home/gws/arch.nix
         ];
