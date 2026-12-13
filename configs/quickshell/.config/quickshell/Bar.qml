@@ -139,7 +139,7 @@ Rectangle {
         Loader {
             Layout.column: root.order.indexOf("showNotificationIndicator")
             Layout.fillHeight: true
-            active: root.showNotificationIndicator
+            active: root.showNotificationIndicator && root.notificationController?.historyCount > 0
             visible: active
             sourceComponent: NotificationIndicator {
                 id: indicator
