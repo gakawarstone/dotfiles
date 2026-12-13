@@ -1,3 +1,12 @@
 .secrets/
 fonts/
 .idea/
+/.tasks/bluetooth-designs/
+/.tasks/discord-notifications/
+/.tasks/dualsense-designs/
+/.tasks/gkbot-notifications/
+/.tasks/launcher-concepts/
+/.tasks/notification-designs/
+/.tasks/ps5-notifications/
+/.tasks/t3-notifications/
+/.tasks/zamay-notifications/
