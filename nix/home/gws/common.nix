@@ -9,4 +9,7 @@
     ./ideavim.nix
     ./web-apps.nix
   ];
+
+  xdg.dataFile."applications/telegram-catppuccin.desktop".source =
+    ../../../configs/xdg/.local/share/applications/telegram-catppuccin.desktop;
 }
