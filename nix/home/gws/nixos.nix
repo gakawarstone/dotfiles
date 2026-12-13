@@ -30,7 +30,11 @@
     };
     backupFileExtension = "hm-bak";
     sharedModules = [ inputs.nvim.homeManagerModules.default ];
-    users.gws = import ./.;
+    users.gws.imports = [
+      ./.
+      ./gkstack.nix
+      inputs.private-home.homeManagerModules.default
+    ];
   };
 
   # The laptop has Neovim through Home Manager; other hosts keep the Vim default.

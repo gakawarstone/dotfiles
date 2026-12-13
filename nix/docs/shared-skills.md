@@ -16,8 +16,9 @@ Home Manager on the chosen machine. To disable it again, move it back and apply
 the new generation. Home Manager removes its own old link on activation; it does
 not remove an independently installed copy.
 
-`unslop` remains a locally installed skill, outside this configuration. Neither
-its existing files nor its `~/.codex/skills` link are managed here. `wizard` is
+With the public default, `unslop` remains locally installed. The optional
+[gkstack provider](private-home-manager.md) can take over its Home Manager path;
+the existing `~/.codex/skills` link remains outside this configuration. `wizard` is
 now shared on both hosts. It has been activated on the PC; on the laptop, inspect
 the existing target for conflicts before applying the configuration. Other local
 skills are outside this configuration. A copy already

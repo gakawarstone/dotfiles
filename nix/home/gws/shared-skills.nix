@@ -1,8 +1,15 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   # Only directories in skills/ are active; skills-disabled/ is never scanned.
   names = builtins.attrNames (
-    lib.filterAttrs (_: type: type == "directory") (builtins.readDir skills)
+    lib.filterAttrs (
+      name: type: type == "directory" && !(builtins.elem name config.programs.gkstack.skills)
+    ) (builtins.readDir skills)
   );
   skills = ../../../configs/agents/.agents/skills;
 in

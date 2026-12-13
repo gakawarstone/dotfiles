@@ -105,6 +105,17 @@
         "type": "github"
       }
     },
+    "private-home": {
+      "locked": {
+        "path": "./nix/home/private",
+        "type": "path"
+      },
+      "original": {
+        "path": "./nix/home/private",
+        "type": "path"
+      },
+      "parent": []
+    },
     "root": {
       "inputs": {
         "home-manager": "home-manager",
@@ -112,6 +123,7 @@
         "nixpkgs-java24": "nixpkgs-java24",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "nvim": "nvim",
+        "private-home": "private-home",
         "sops-nix": "sops-nix"
       }
     },
