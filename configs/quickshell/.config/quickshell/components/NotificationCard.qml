@@ -16,6 +16,7 @@ Rectangle {
     property bool expanded: false
     readonly property var messages: chat.length ? (expanded ? chat : chat.slice(-3)).map(n => n.body) : [body]
     readonly property bool isZamay: chat.length > 0 && Telegram.isZamay(summary)
+    readonly property bool isGkbot: chat.length > 0 && /^gkbot$/i.test(summary.trim())
     property string accentOverride: ""
     property string illustration: ""
     property string actionLabel: ""
@@ -49,9 +50,20 @@ Rectangle {
 
     Loader {
         id: custom
-        active: root.isT3 || root.isZamay
+        active: root.isT3 || root.isZamay || root.isGkbot
         width: parent.width
-        sourceComponent: root.isZamay ? poster : t3
+        sourceComponent: root.isZamay ? poster : root.isGkbot ? gkbot : t3
+    }
+
+    Component {
+        id: gkbot
+        GkbotNotificationContent {
+            messages: root.messages
+            count: root.chat.length
+            expanded: root.expanded
+            timestamp: root.timestamp || Qt.formatTime(new Date(), "HH:mm")
+            hovered: mouseArea.containsMouse
+        }
     }
 
     Component {
