@@ -2,11 +2,12 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
-import "Telegram.js" as Telegram
+import "NotificationGroups.js" as Groups
 
 Rectangle {
     id: root
 
+    property string desktopEntry: ""
     property string appName: ""
     property string appIcon: ""
     property string notificationImage: ""
@@ -15,8 +16,9 @@ Rectangle {
     property var chat: []
     property bool expanded: false
     readonly property var messages: chat.length ? (expanded ? chat : chat.slice(-3)).map(n => n.body) : [body]
-    readonly property bool isZamay: chat.length > 0 && Telegram.isZamay(summary)
-    readonly property bool isGkbot: chat.length > 0 && /^gkbot$/i.test(summary.trim())
+    readonly property bool isDiscord: Groups.isDiscord(root)
+    readonly property bool isZamay: !isDiscord && chat.length > 0 && Groups.isZamay(summary)
+    readonly property bool isGkbot: !isDiscord && chat.length > 0 && /^gkbot$/i.test(summary.trim())
     property string accentOverride: ""
     property string illustration: ""
     property string actionLabel: ""
@@ -50,9 +52,22 @@ Rectangle {
 
     Loader {
         id: custom
-        active: root.isT3 || root.isZamay || root.isGkbot
+        active: root.isDiscord || root.isT3 || root.isZamay || root.isGkbot
         width: parent.width
-        sourceComponent: root.isZamay ? poster : root.isGkbot ? gkbot : t3
+        sourceComponent: root.isDiscord ? discord : root.isZamay ? poster : root.isGkbot ? gkbot : t3
+    }
+
+    Component {
+        id: discord
+        DiscordNotificationContent {
+            summary: root.summary
+            avatar: artwork.icon
+            messages: root.messages
+            count: root.chat.length
+            expanded: root.expanded
+            timestamp: root.timestamp || Qt.formatTime(new Date(), "HH:mm")
+            hovered: mouseArea.containsMouse
+        }
     }
 
     Component {
@@ -205,8 +220,8 @@ Rectangle {
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.margins: 4
-        anchors.topMargin: root.isT3 ? 10 : 4
-        readonly property color closeColor: root.isT3 ? "#e8ddff" : root.ink
+        anchors.topMargin: root.isDiscord ? 12 : root.isT3 ? 10 : 4
+        readonly property color closeColor: root.isDiscord ? "#b8bacc" : root.isT3 ? "#e8ddff" : root.ink
         visible: !!root.closeAction
         width: 26
         height: 26

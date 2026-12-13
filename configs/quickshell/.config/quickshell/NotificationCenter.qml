@@ -7,7 +7,7 @@ import QtQuick
 import QtQuick.Layouts
 import "."
 import "./components"
-import "components/Telegram.js" as Telegram
+import "components/NotificationGroups.js" as Groups
 
 Scope {
     id: root
@@ -20,7 +20,7 @@ Scope {
     readonly property bool pomodoroPending: pomodoro ? pomodoro.waitingForStart : false
     property var history: []
     property int localId: 0
-    readonly property var liveGroups: Telegram.groups(notificationServer.trackedNotifications.values)
+    readonly property var liveGroups: Groups.groups(notificationServer.trackedNotifications.values)
     readonly property int historyCount: history.length + (pomodoroPending ? 1 : 0)
     readonly property bool pomodoroIsRest: pomodoro ? pomodoro.mode === "rest" : false
     readonly property string pomodoroBody: pomodoroIsRest ? "Время отдохнуть." : "Перерыв окончен."
@@ -205,7 +205,7 @@ Scope {
                 delegate: NotificationCard {
                     id: toast
                     required property var modelData
-                    readonly property string chatKey: Telegram.chatKey(modelData)
+                    readonly property string chatKey: Groups.chatKey(modelData)
                     readonly property var group: chatKey ? root.liveGroups.get(chatKey) || [] : [modelData]
                     readonly property bool latest: group[group.length - 1] === modelData
 
@@ -213,6 +213,7 @@ Scope {
                     chat: latest && chatKey ? group : []
 
                     Layout.fillWidth: true
+                    desktopEntry: modelData.desktopEntry
                     appName: modelData.appName
                     appIcon: modelData.appIcon
                     notificationImage: modelData.image
@@ -335,7 +336,7 @@ Scope {
                     id: historyList
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    model: Array.from(Telegram.groups(root.history).values()).reverse()
+                    model: Array.from(Groups.groups(root.history).values()).reverse()
                     spacing: 8
                     clip: true
 
@@ -344,12 +345,13 @@ Scope {
                         readonly property var latest: modelData[modelData.length - 1]
 
                         width: historyList.width
+                        desktopEntry: latest.desktopEntry || ""
                         appName: latest.appName
                         appIcon: latest.appIcon
                         notificationImage: latest.image
                         summary: latest.summary
                         body: latest.body
-                        chat: Telegram.chatKey(latest) ? modelData : []
+                        chat: Groups.chatKey(latest) ? modelData : []
                         accentOverride: latest.accentOverride
                         illustration: latest.illustration
                         timestamp: latest.timestamp

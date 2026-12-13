@@ -1,8 +1,18 @@
 .pragma library
 
-// Telegram Desktop puts the chat title in the summary and the sender in the body.
+function isDiscord(notification) {
+    const client = /^(discord|legcord|com\.discordapp\.Discord|app\.legcord\.Legcord)$/i
+    return client.test(notification.appName.trim()) || client.test(notification.desktopEntry)
+}
+
 function chatKey(notification) {
     const title = notification.summary.trim()
+    // Keep the full summary in the key so matching channel names on different servers stay separate.
+    if (isDiscord(notification))
+        return !title || /^(discord|legcord|notification)$/i.test(title) ? ""
+            : (notification.desktopEntry || notification.appName) + "\n" + title
+
+    // Telegram Desktop puts the chat title in the summary and the sender in the body.
     if (!title || /^(telegram( desktop)?|notification)$/i.test(title)) return ""
     if (!/^telegram( desktop)?$/i.test(notification.appName.trim())
             && !/^org\.telegram\.desktop$/i.test(notification.desktopEntry)) return ""
