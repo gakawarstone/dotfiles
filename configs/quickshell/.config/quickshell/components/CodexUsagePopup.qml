@@ -33,165 +33,160 @@ BarPopup {
     implicitWidth: content.width
     implicitHeight: content.height
 
+    component LimitRow: RowLayout {
+        required property string label
+        required property int remaining
+        required property string resetTime
+        required property color accent
+        property bool enabledLimit: true
+
+        Layout.fillWidth: true
+        spacing: 9
+
+        Text {
+            text: parent.label
+            color: parent.enabledLimit ? Theme.text : Theme.overlay2
+            font.family: popup.popupFont
+            font.pixelSize: 13
+        }
+
+        UsageBar {
+            Layout.fillWidth: true
+            value: parent.remaining
+            fillColor: parent.accent
+        }
+
+        Text {
+            text: parent.remaining + "%"
+            color: parent.accent
+            font.family: popup.popupFont
+            font.pixelSize: 13
+            font.bold: true
+        }
+
+        Text {
+            text: parent.resetTime
+            color: Theme.subtext0
+            font.family: popup.popupFont
+            font.pixelSize: 11
+        }
+    }
+
     Rectangle {
         id: content
-        implicitWidth: 300
-        implicitHeight: mainColumn.implicitHeight + 30
+        implicitWidth: 350
+        implicitHeight: mainColumn.implicitHeight + 36
         color: Theme.base
-        border.color: Theme.surface0
-        border.width: 1
-        radius: 8
+        border.color: Theme.surface1
+        radius: 17
 
         ColumnLayout {
             id: mainColumn
             anchors.fill: parent
-            anchors.margins: 15
-            spacing: 15
+            anchors.margins: 18
+            spacing: 18
 
-            Text {
-                text: "Codex"
-                color: Theme.text
-                font.pixelSize: 16
-                font.bold: true
-                font.family: popup.popupFont
-            }
-
-            Rectangle {
+            RowLayout {
                 Layout.fillWidth: true
-                height: 1
-                color: Theme.surface0
+                spacing: 8
+
+                Text {
+                    text: "󰚩"
+                    color: Theme.red
+                    font.family: popup.popupFont
+                    font.pixelSize: 21
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "Codex"
+                    color: Theme.text
+                    font.family: popup.popupFont
+                    font.pixelSize: 16
+                    font.bold: true
+                }
+
+                Text {
+                    visible: popup.available
+                    text: "Remaining"
+                    color: Theme.subtext0
+                    font.family: popup.popupFont
+                    font.pixelSize: 12
+                }
             }
 
             ColumnLayout {
                 visible: popup.available
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: 12
 
-                RowLayout {
+                Rectangle {
+                    id: primaryCard
+                    readonly property color accent: popup.barColor(popup.primaryLeft)
                     Layout.fillWidth: true
-                    spacing: 8
+                    implicitHeight: primaryColumn.implicitHeight + 24
+                    color: Qt.alpha(accent, 0.15)
+                    radius: 13
 
-                    Text {
-                        Layout.preferredWidth: 58
-                        text: "5 hour"
-                        color: Theme.text
-                        font.pixelSize: 14
-                        font.family: popup.popupFont
-                    }
+                    ColumnLayout {
+                        id: primaryColumn
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 7
 
-                    UsageBar {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 6
-                        Layout.alignment: Qt.AlignVCenter
-                        value: popup.primaryLeft
-                        fillColor: popup.barColor(popup.primaryLeft)
-                    }
+                        RowLayout {
+                            Layout.fillWidth: true
 
-                    Text {
-                        Layout.preferredWidth: 36
-                        text: popup.primaryLeft + "%"
-                        color: Theme.text
-                        horizontalAlignment: Text.AlignRight
-                        font.pixelSize: 14
-                        font.family: popup.popupFont
-                    }
+                            Text {
+                                Layout.fillWidth: true
+                                text: popup.primaryLeft + "%"
+                                color: primaryCard.accent
+                                font.family: popup.popupFont
+                                font.pixelSize: 34
+                                font.bold: true
+                            }
 
-                }
+                            ColumnLayout {
+                                spacing: 2
 
-                Text {
-                    Layout.fillWidth: true
-                    text: "reset in " + popup.primaryReset
-                    color: Theme.text
-                    horizontalAlignment: Text.AlignRight
-                    font.pixelSize: 14
-                    font.family: popup.popupFont
-                }
+                                Text {
+                                    text: "5 hours"
+                                    color: Theme.text
+                                    font.family: popup.popupFont
+                                    font.pixelSize: 13
+                                }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Text {
-                        Layout.preferredWidth: 58
-                        text: "Week"
-                        color: Theme.text
-                        font.pixelSize: 14
-                        font.family: popup.popupFont
-                    }
-
-                    UsageBar {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 6
-                        Layout.alignment: Qt.AlignVCenter
-                        value: popup.secondaryLeft
-                        fillColor: popup.barColor(popup.secondaryLeft)
-                    }
-
-                    Text {
-                        Layout.preferredWidth: 36
-                        text: popup.secondaryLeft + "%"
-                        color: Theme.text
-                        horizontalAlignment: Text.AlignRight
-                        font.pixelSize: 14
-                        font.family: popup.popupFont
-                    }
-
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: "reset " + popup.secondaryReset
-                    color: Theme.text
-                    horizontalAlignment: Text.AlignRight
-                    font.pixelSize: 14
-                    font.family: popup.popupFont
-                }
-
-                ColumnLayout {
-                    visible: popup.reserveAvailable
-                    Layout.fillWidth: true
-                    spacing: 6
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        Text {
-                            Layout.preferredWidth: 58
-                            text: "Luna 🌙"
-                            color: popup.reserveAllowed && !popup.reserveLimitReached
-                                ? Theme.text
-                                : Theme.overlay2
-                            font.pixelSize: 14
-                            font.family: popup.popupFont
+                                Text {
+                                    text: "Reset in " + popup.primaryReset
+                                    color: Theme.subtext0
+                                    font.family: popup.popupFont
+                                    font.pixelSize: 11
+                                }
+                            }
                         }
 
                         UsageBar {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 6
-                            Layout.alignment: Qt.AlignVCenter
-                            value: popup.reserveLeft
-                            fillColor: Theme.yellow
-                        }
-
-                        Text {
-                            Layout.preferredWidth: 36
-                            text: popup.reserveLeft + "%"
-                            color: Theme.text
-                            horizontalAlignment: Text.AlignRight
-                            font.pixelSize: 14
-                            font.family: popup.popupFont
+                            value: popup.primaryLeft
+                            fillColor: primaryCard.accent
                         }
                     }
+                }
 
-                    Text {
-                        Layout.fillWidth: true
-                        text: "reset " + popup.reserveReset
-                        color: Theme.text
-                        horizontalAlignment: Text.AlignRight
-                        font.pixelSize: 14
-                        font.family: popup.popupFont
-                    }
+                LimitRow {
+                    label: "Week"
+                    remaining: popup.secondaryLeft
+                    resetTime: popup.secondaryReset
+                    accent: popup.barColor(popup.secondaryLeft)
+                }
+
+                LimitRow {
+                    visible: popup.reserveAvailable
+                    label: "☾ Luna"
+                    enabledLimit: popup.reserveAllowed && !popup.reserveLimitReached
+                    remaining: popup.reserveLeft
+                    resetTime: popup.reserveReset
+                    accent: Theme.yellow
                 }
             }
 

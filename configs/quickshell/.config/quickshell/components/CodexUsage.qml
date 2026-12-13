@@ -7,7 +7,7 @@ import ".."
 MouseArea {
     id: root
     Layout.fillHeight: true
-    implicitWidth: layout.implicitWidth
+    implicitWidth: layout.implicitWidth + 18
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
 
@@ -112,10 +112,18 @@ MouseArea {
 
     onClicked: menuOpen = !menuOpen
 
+    Rectangle {
+        anchors.centerIn: parent
+        width: root.implicitWidth
+        height: 28
+        radius: height / 2
+        color: Qt.alpha(Theme.red, root.containsMouse || root.menuOpen ? 0.23 : 0.15)
+    }
+
     RowLayout {
         id: layout
-        anchors.fill: parent
-        spacing: 8
+        anchors.centerIn: parent
+        spacing: 5
 
         Text {
             text: root.burnTime ? "󰈸" : "󰚩"
@@ -126,7 +134,8 @@ MouseArea {
 
         Text {
             text: root.usage
-            color: Theme.text
+            color: Qt.lighter(Theme.red, 1.15)
+            font.bold: true
             font.pixelSize: 14
             font.family: "MonaspiceKr Nerd Font"
         }
