@@ -1,43 +1,139 @@
 import QtQuick
 import QtQuick.Layouts
 
-Rectangle {
+Item {
     id: root
 
     required property string summary
     required property string body
     required property string timestamp
-    required property string icon
     required property bool hovered
 
     // T3 puts the event in the summary and the thread title in the body.
     readonly property var status: {
         switch (summary.trim()) {
-        case "Thread completed": case "Тред завершён": return { label: "✓  Готово", color: "#a6f1cf" }
-        case "Thread failed": case "Ошибка в треде": return { label: "Ошибка", color: "#ffafc0" }
-        case "Approval needed": case "Нужно подтверждение": return { label: "Нужно одобрение" }
-        case "Input needed": case "Нужен ввод": return { label: "Нужен ответ" }
-        case "Usage limit reached": case "Достигнут лимит использования": return { label: "Лимит исчерпан" }
-        case "Guest request": case "Запрос гостя": return { label: "Запрос гостя" }
+        case "Thread completed": case "Тред завершён": return { label: "Готово", symbol: "✓", color: "#d3baff" }
+        case "Thread failed": case "Ошибка в треде": return { label: "Ошибка", symbol: "!", color: "#ffacc4" }
+        case "Approval needed": case "Нужно подтверждение": return { label: "Одобрение", symbol: "!", color: "#ffdaaa" }
+        case "Input needed": case "Нужен ввод": return { label: "Вопрос", symbol: "?", color: "#b6d6ff" }
+        case "Usage limit reached": case "Достигнут лимит использования": return { label: "Лимит исчерпан", symbol: "!", color: "#ffdaaa" }
+        case "Guest request": case "Запрос гостя": return { label: "Запрос гостя", symbol: "?", color: "#b6d6ff" }
         default: return null
         }
     }
-    readonly property color ink: "#221e40"
+    readonly property int stubWidth: status ? 86 : 0
 
-    implicitHeight: content.implicitHeight + 26
-    radius: 17
-    gradient: Gradient {
-        orientation: Gradient.Horizontal
-        GradientStop { position: 0; color: root.hovered ? "#d0dbff" : "#c0ceff" }
-        GradientStop { position: 1; color: root.hovered ? "#e9d8ff" : "#dcc4ff" }
+    implicitHeight: Math.max(80, content.implicitHeight + 34, stub.implicitHeight + 12)
+    onStubWidthChanged: ticket.requestPaint()
+    onHoveredChanged: ticket.requestPaint()
+
+    Canvas {
+        id: ticket
+        anchors.fill: parent
+        antialiasing: true
+
+        onPaint: {
+            const ctx = getContext("2d")
+            const w = width, h = height, x = root.stubWidth
+            ctx.reset()
+            ctx.roundedRect(0, 0, w, h, 16, 16)
+            ctx.clip()
+            const fill = ctx.createLinearGradient(0, 0, w, h)
+            fill.addColorStop(0, "#352b58")
+            fill.addColorStop(0.32, "#31274f")
+            fill.addColorStop(1, "#473475")
+            ctx.fillStyle = fill
+            ctx.fillRect(0, 0, w, h)
+            ctx.strokeStyle = "#36dccaff"
+            ctx.lineWidth = 2
+            ctx.stroke()
+
+            if (x) {
+                ctx.fillStyle = "#15c9b0ff"
+                ctx.fillRect(0, 0, x, h)
+                ctx.fillStyle = "#55e2d4ff"
+                for (let y = 9; y < h - 7; y += 6)
+                    ctx.fillRect(x - 1, y, 1, 3)
+
+                // Cut through to the desktop on both ends of the perforation.
+                ctx.globalCompositeOperation = "destination-out"
+                ctx.fillStyle = "black"
+                for (const y of [0, h]) {
+                    ctx.beginPath()
+                    ctx.arc(x, y, 5, 0, 2 * Math.PI)
+                    ctx.fill()
+                }
+                ctx.globalCompositeOperation = "source-over"
+            }
+            if (root.hovered) {
+                ctx.fillStyle = "#12ffffff"
+                ctx.fillRect(0, 0, w, h)
+            }
+
+            // Keep the waves in the bottom margin even for multi-line titles.
+            ctx.translate(w - 260, h - 50)
+            ctx.scale(260 / 360, 0.5)
+            const glow = ctx.createRadialGradient(350, 125, 0, 350, 125, 200)
+            glow.addColorStop(0, "#8363cf")
+            glow.addColorStop(1, "#008363cf")
+            ctx.fillStyle = glow
+            ctx.fillRect(140, -80, 220, 180)
+            ctx.lineWidth = 1
+            ctx.strokeStyle = "#e7d4ff"
+            for (let i = 0; i < 26; i++) {
+                ctx.globalAlpha = 0.5 - i * 0.014
+                ctx.beginPath()
+                ctx.moveTo(85, 115 + i * 1.1)
+                ctx.bezierCurveTo(195, 117 - i * 3.1, 237, 23 + i * 4.6, 292, 69 + i * 1.8)
+                ctx.bezierCurveTo(347, 115 - i, 357, 10 + i * 4.6, 399, 4 + i * 2.7)
+                ctx.stroke()
+            }
+        }
+    }
+
+    Column {
+        id: stub
+        visible: !!root.status
+        width: root.stubWidth
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 6
+
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 26
+            height: 26
+            radius: 13
+            color: root.status?.color ?? "transparent"
+
+            Text {
+                anchors.centerIn: parent
+                text: root.status?.symbol ?? ""
+                color: "#32284e"
+                font.pixelSize: 17
+                font.bold: true
+            }
+        }
+
+        Text {
+            width: Math.max(0, parent.width - 8)
+            anchors.horizontalCenter: parent.horizontalCenter
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            text: root.status?.label ?? ""
+            color: "#eee6ff"
+            font.pixelSize: 12
+            font.bold: true
+        }
     }
 
     ColumnLayout {
         id: content
         anchors.left: parent.left
+        anchors.leftMargin: root.stubWidth + 15
         anchors.right: parent.right
-        anchors.margins: 16
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.rightMargin: 15
+        anchors.top: parent.top
+        anchors.topMargin: 15
         spacing: 8
 
         RowLayout {
@@ -45,61 +141,20 @@ Rectangle {
             Layout.rightMargin: 19
             spacing: 8
 
-            Rectangle {
-                Layout.preferredWidth: 24
-                Layout.preferredHeight: 24
-                radius: 6
-                color: logo.status === Image.Ready ? "transparent" : root.ink
-
-                Image {
-                    id: logo
-                    anchors.fill: parent
-                    source: root.icon
-                    fillMode: Image.PreserveAspectFit
-                }
-
-                Text {
-                    anchors.centerIn: parent
-                    visible: logo.status !== Image.Ready
-                    text: "T3"
-                    color: "#e5dcff"
-                    font.pixelSize: 13
-                    font.bold: true
-                }
-            }
-
             Text {
                 text: "T3 Code"
-                font.pixelSize: 14
+                font.pixelSize: 13
                 font.bold: true
-                color: root.ink
+                color: "#e8ddff"
             }
 
             Text {
-                text: root.timestamp
-                visible: text.length > 0
+                text: root.timestamp || Qt.formatTime(new Date(), "HH:mm")
                 font.pixelSize: 12
-                color: Qt.alpha(root.ink, 0.72)
+                color: "#ccc3e6"
             }
 
             Item { Layout.fillWidth: true }
-
-            Rectangle {
-                visible: !!root.status
-                color: root.ink
-                radius: 12
-                implicitHeight: 24
-                implicitWidth: badge.implicitWidth + 20
-
-                Text {
-                    id: badge
-                    anchors.centerIn: parent
-                    text: root.status?.label ?? ""
-                    color: root.status?.color ?? "#ffe1aa"
-                    font.pixelSize: 12
-                    font.bold: true
-                }
-            }
         }
 
         Text {
@@ -107,11 +162,12 @@ Rectangle {
             visible: text.length > 0
             text: root.status ? root.body : root.summary || root.body
             textFormat: Text.PlainText
-            color: root.ink
+            color: "#fcfaff"
             wrapMode: Text.Wrap
             maximumLineCount: 4
             elide: Text.ElideRight
-            font.pixelSize: 17
+            font.pixelSize: 15
+            font.letterSpacing: -0.35
             font.bold: true
         }
 
@@ -120,7 +176,7 @@ Rectangle {
             visible: !root.status && !!root.summary && !!root.body
             text: root.body
             textFormat: Text.PlainText
-            color: Qt.alpha(root.ink, 0.85)
+            color: "#e8ddff"
             wrapMode: Text.Wrap
             maximumLineCount: 4
             elide: Text.ElideRight

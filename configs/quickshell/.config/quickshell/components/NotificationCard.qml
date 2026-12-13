@@ -71,7 +71,6 @@ Rectangle {
             summary: root.summary
             body: root.body
             timestamp: root.timestamp
-            icon: artwork.icon
             hovered: mouseArea.containsMouse
         }
     }
@@ -194,17 +193,18 @@ Rectangle {
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.margins: 4
-        anchors.topMargin: root.isT3 ? 12 : 4
+        anchors.topMargin: root.isT3 ? 10 : 4
+        readonly property color closeColor: root.isT3 ? "#e8ddff" : root.ink
         visible: !!root.closeAction
         width: 26
         height: 26
         radius: 13
-        color: closeMouse.containsMouse ? Qt.alpha(root.ink, 0.12) : "transparent"
+        color: closeMouse.containsMouse ? Qt.alpha(closeColor, 0.12) : "transparent"
 
         Text {
             anchors.centerIn: parent
             text: "×"
-            color: Qt.alpha(root.ink, 0.75)
+            color: Qt.alpha(parent.closeColor, 0.75)
             font.pixelSize: 17
         }
 
