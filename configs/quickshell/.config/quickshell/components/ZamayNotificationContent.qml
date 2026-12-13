@@ -87,6 +87,8 @@ Rectangle {
                 required property int index
                 required property string modelData
                 readonly property var parts: /^([^:\n]{1,64}):\s+([\s\S]+)$/.exec(modelData)
+                readonly property string body: parts ? parts[2] : modelData
+                readonly property bool voice: /^(voice message|голосовое сообщение)$/i.test(body.trim())
                 Layout.fillWidth: true
                 spacing: 3
 
@@ -109,9 +111,29 @@ Rectangle {
                     elide: Text.ElideRight
                 }
 
-                Text {
+                Image {
+                    visible: message.voice
                     Layout.fillWidth: true
-                    text: message.parts ? message.parts[2] : message.modelData
+                    Layout.topMargin: 2
+                    source: message.voice ? "../artwork/notifications/zamay-voice.svg" : ""
+
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 49
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "ГОЛОСОВОЕ"
+                        font.family: "Impact"
+                        font.pixelSize: 21
+                        font.letterSpacing: 0.55
+                        rotation: -1
+                        color: "#fff4d8"
+                    }
+                }
+
+                Text {
+                    visible: !message.voice
+                    Layout.fillWidth: true
+                    text: message.body
                     textFormat: Text.PlainText
                     font.pixelSize: 15
                     color: "#221c18"
