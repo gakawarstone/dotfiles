@@ -4,7 +4,6 @@ import Quickshell.Io
 import Quickshell.Services.Notifications
 import Quickshell.Wayland
 import QtQuick
-import QtQuick.Controls.Basic as Controls
 import QtQuick.Layouts
 import "."
 import "./components"
@@ -309,31 +308,6 @@ Scope {
             border.width: 1
             radius: 18
 
-            component HeaderButton: Controls.Button {
-                id: button
-                required property string glyph
-                implicitWidth: 31
-                implicitHeight: 31
-                padding: 0
-
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-
-                contentItem: Text {
-                    text: button.glyph
-                    font.family: "MonaspiceKr Nerd Font"
-                    font.pixelSize: 18
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    color: button.hovered ? Theme.red : Theme.subtext1
-                }
-
-                background: Rectangle {
-                    radius: 8
-                    color: button.hovered ? Qt.alpha(Theme.red, 0.14)
-                            : button.flat ? "transparent" : Qt.alpha(Theme.text, 0.06)
-                }
-            }
-
             ColumnLayout {
                 id: layout
                 anchors.fill: parent
@@ -379,14 +353,14 @@ Scope {
 
                     Item { Layout.fillWidth: true }
 
-                    HeaderButton {
+                    NotificationHeaderButton {
                         visible: root.history.length > 0
                         glyph: "󰩺"
                         text: "Очистить уведомления"
                         onClicked: root.clearHistory()
                     }
 
-                    HeaderButton {
+                    NotificationHeaderButton {
                         glyph: "󰅖"
                         flat: true
                         text: "Закрыть"
