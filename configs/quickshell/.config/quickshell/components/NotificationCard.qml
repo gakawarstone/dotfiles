@@ -28,7 +28,7 @@ Rectangle {
     property var clickAction: closeAction
     property bool interactive: true
 
-    readonly property bool isT3: /^(?:com\.t3tools\.)?t3[ -]?code(?:[ -]\(?nightly\)?)?$/i.test(appName.trim())
+    readonly property bool isT3: Groups.isT3(root)
     readonly property color ink: "#1e1e2e"
     readonly property color fill: accentOverride ? accentOverride
         : urgency === 2 ? "#f7abc0" : urgency === 0 ? "#d0d5e6" : "#a9caff"
@@ -47,7 +47,11 @@ Rectangle {
         enabled: root.interactive
         hoverEnabled: root.interactive
         cursorShape: Qt.PointingHandCursor
-        onClicked: if (root.clickAction) root.clickAction()
+        acceptedButtons: root.chat.length > 3 ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton) root.expanded = !root.expanded
+            else if (root.clickAction) root.clickAction()
+        }
     }
 
     Loader {

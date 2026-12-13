@@ -20,7 +20,11 @@ Scope {
     readonly property bool pomodoroPending: pomodoro ? pomodoro.waitingForStart : false
     property var history: []
     property int localId: 0
-    readonly property var liveGroups: Groups.groups(notificationServer.trackedNotifications.values)
+    // Start Wayland window discovery before the first notification click.
+    readonly property var toplevels: ToplevelManager.toplevels.values
+    readonly property var tracked: notificationServer.trackedNotifications.values
+    property var popupIds: []
+    readonly property var liveGroups: Groups.groups(tracked.filter(n => popupIds.includes(n.id)))
     readonly property int historyCount: history.length + (pomodoroPending ? 1 : 0)
     readonly property bool pomodoroIsRest: pomodoro ? pomodoro.mode === "rest" : false
     readonly property string pomodoroBody: pomodoroIsRest ? "Время отдохнуть." : "Перерыв окончен."
@@ -49,7 +53,43 @@ Scope {
     }
 
     function clearHistory() {
-        history = []
+        removeHistory(history)
+    }
+
+    function removeHistory(entries) {
+        const ids = new Set(entries.map(n => n.id))
+        history = history.filter(n => !ids.has(n.id))
+        for (const n of tracked.filter(n => ids.has(n.id))) n.dismiss()
+    }
+
+    function defaultAction(notification) {
+        return notification?.actions.find(action => action.identifier === "default")
+    }
+
+    function activate(notification, entries) {
+        const action = defaultAction(notification)
+        const latest = entries[entries.length - 1]
+        if (!action && !Groups.isT3(latest)) return
+
+        // Hyprland can ignore focus requests from background applications.
+        const appId = Groups.isTelegram(latest) ? /^(org\.telegram\.desktop(\..*)?|telegramdesktop)$/i
+            : Groups.isT3(latest) ? /^(com\.t3tools\.)?t3code(\.nightly)?$/i : null
+        const windows = appId ? toplevels.filter(w => appId.test(w.appId)) : []
+        const resident = notification?.resident
+        closeCenter()
+        if (action) action.invoke()
+        else Quickshell.execDetached(["python3", Quickshell.shellPath("scripts/open-t3-thread.py"), latest.body])
+        if (windows.length === 1) windows[0].activate()
+        if (!resident) removeHistory(entries)
+    }
+
+    function hidePopups(group) {
+        const ids = new Set(group.map(n => n.id))
+        popupIds = popupIds.filter(id => !ids.has(id))
+        // Expiring a notification also invalidates its action in the history.
+        for (const n of group) {
+            if (n.transient || !defaultAction(n)) n.expire()
+        }
     }
 
     function timestamp() {
@@ -63,6 +103,7 @@ Scope {
     }
 
     function remember(notification) {
+        if (!popupIds.includes(notification.id)) popupIds = popupIds.concat([notification.id])
         insertHistory({
             "id": notification.id,
             "desktopEntry": notification.desktopEntry,
@@ -81,8 +122,10 @@ Scope {
     function insertHistory(entry) {
         if (history.some(n => n.id === entry.id))
             history = history.map(n => n.id === entry.id ? entry : n)
-        else
-            history = history.slice(-49).concat([entry])
+        else {
+            if (history.length >= 50) removeHistory([history[0]])
+            history = history.concat([entry])
+        }
     }
 
     function startPomodoro() {
@@ -130,11 +173,13 @@ Scope {
         persistenceSupported: true
         bodySupported: true
         bodyMarkupSupported: false
-        actionsSupported: false
+        actionsSupported: true
         imageSupported: true
 
         onNotification: notification => {
             notification.tracked = true
+            const id = notification.id
+            notification.closed.connect(() => root.popupIds = root.popupIds.filter(value => value !== id))
             root.remember(notification)
         }
     }
@@ -206,7 +251,7 @@ Scope {
                     id: toast
                     required property var modelData
                     readonly property string chatKey: Groups.chatKey(modelData)
-                    readonly property var group: chatKey ? root.liveGroups.get(chatKey) || [] : [modelData]
+                    readonly property var group: root.liveGroups.get(chatKey || modelData.id) || []
                     readonly property bool latest: group[group.length - 1] === modelData
 
                     visible: latest
@@ -221,11 +266,12 @@ Scope {
                     body: modelData.body
                     accentOverride: root.ps5Accent(modelData)
                     urgency: modelData.urgency
+                    clickAction: isT3 || root.defaultAction(modelData) ? function() { root.activate(modelData, group) } : closeAction
                     closeAction: function() { for (const n of group) n.dismiss() }
 
                     // Replacements update the tracked object without another onNotification.
                     Connections {
-                        target: toast.chatKey ? toast.modelData : null
+                        target: toast.modelData
                         function onBodyChanged() { root.remember(toast.modelData) }
                         function onSummaryChanged() { root.remember(toast.modelData) }
                     }
@@ -235,7 +281,7 @@ Scope {
                             ? Math.max(2000, Math.min(toast.modelData.expireTimeout, 10000))
                             : (toast.urgency === NotificationUrgency.Critical ? 10000 : 6000)
                         running: toast.latest
-                        onTriggered: { for (const n of toast.group) n.expire() }
+                        onTriggered: root.hidePopups(toast.group)
                     }
                 }
             }
@@ -343,6 +389,7 @@ Scope {
                     delegate: NotificationCard {
                         required property var modelData
                         readonly property var latest: modelData[modelData.length - 1]
+                        readonly property var source: root.tracked.find(n => n.id === latest.id)
 
                         width: historyList.width
                         desktopEntry: latest.desktopEntry || ""
@@ -356,12 +403,12 @@ Scope {
                         illustration: latest.illustration
                         timestamp: latest.timestamp
                         urgency: latest.urgency
-                        interactive: chat.length > 3
-                        clickAction: function() { expanded = !expanded }
-                        closeAction: function() {
-                            const ids = new Set(modelData.map(n => n.id))
-                            root.history = root.history.filter(n => !ids.has(n.id))
+                        interactive: isT3 || !!root.defaultAction(source) || chat.length > 3
+                        clickAction: function() {
+                            if (isT3 || root.defaultAction(source)) root.activate(source, modelData)
+                            else expanded = !expanded
                         }
+                        closeAction: function() { root.removeHistory(modelData) }
                     }
 
                     Text {

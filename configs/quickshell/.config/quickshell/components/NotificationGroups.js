@@ -1,5 +1,14 @@
 .pragma library
 
+function isT3(notification) {
+    return /^(?:com\.t3tools\.)?t3[ -]?code(?:[ -]\(?nightly\)?)?$/i.test(notification.appName.trim())
+}
+
+function isTelegram(notification) {
+    return /^telegram( desktop)?$/i.test(notification.appName.trim())
+        || /^org\.telegram\.desktop$/i.test(notification.desktopEntry)
+}
+
 function isDiscord(notification) {
     const client = /^(discord|legcord|com\.discordapp\.Discord|app\.legcord\.Legcord)$/i
     return client.test(notification.appName.trim()) || client.test(notification.desktopEntry)
@@ -14,8 +23,7 @@ function chatKey(notification) {
 
     // Telegram Desktop puts the chat title in the summary and the sender in the body.
     if (!title || /^(telegram( desktop)?|notification)$/i.test(title)) return ""
-    if (!/^telegram( desktop)?$/i.test(notification.appName.trim())
-            && !/^org\.telegram\.desktop$/i.test(notification.desktopEntry)) return ""
+    if (!isTelegram(notification)) return ""
     return (notification.desktopEntry || notification.appName) + "\n" + title
 }
 
