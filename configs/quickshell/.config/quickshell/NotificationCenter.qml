@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
@@ -6,6 +7,7 @@ import QtQuick
 import QtQuick.Layouts
 import "."
 import "./components"
+import "components/Telegram.js" as Telegram
 
 Scope {
     id: root
@@ -16,7 +18,10 @@ Scope {
     property var activeAnchor: null
     property bool pomodoroToastHidden: false
     readonly property bool pomodoroPending: pomodoro ? pomodoro.waitingForStart : false
-    readonly property int historyCount: historyModel.count + (pomodoroPending ? 1 : 0)
+    property var history: []
+    property int localId: 0
+    readonly property var liveGroups: Telegram.groups(notificationServer.trackedNotifications.values)
+    readonly property int historyCount: history.length + (pomodoroPending ? 1 : 0)
     readonly property bool pomodoroIsRest: pomodoro ? pomodoro.mode === "rest" : false
     readonly property string pomodoroBody: pomodoroIsRest ? "Время отдохнуть." : "Перерыв окончен."
     readonly property string pomodoroIllustration: pomodoroIsRest ? "coffee" : "bell"
@@ -44,7 +49,7 @@ Scope {
     }
 
     function clearHistory() {
-        historyModel.clear()
+        history = []
     }
 
     function timestamp() {
@@ -58,8 +63,9 @@ Scope {
     }
 
     function remember(notification) {
-        const entry = {
-            "notificationId": notification.id,
+        insertHistory({
+            "id": notification.id,
+            "desktopEntry": notification.desktopEntry,
             "appName": notification.appName || "",
             "appIcon": notification.appIcon || "",
             "image": notification.image || "",
@@ -69,28 +75,21 @@ Scope {
             "illustration": "",
             "urgency": notification.urgency,
             "timestamp": timestamp()
-        }
-
-        for (let i = 0; i < historyModel.count; i++) {
-            if (historyModel.get(i).notificationId === notification.id) {
-                historyModel.set(i, entry)
-                return
-            }
-        }
-
-        insertHistory(entry)
+        })
     }
 
     function insertHistory(entry) {
-        historyModel.insert(0, entry)
-        if (historyModel.count > 50) historyModel.remove(50, historyModel.count - 50)
+        if (history.some(n => n.id === entry.id))
+            history = history.map(n => n.id === entry.id ? entry : n)
+        else
+            history = history.slice(-49).concat([entry])
     }
 
     function startPomodoro() {
         if (!pomodoroPending) return
 
         insertHistory({
-            "notificationId": -1,
+            "id": --localId,
             "appName": "Pomodoro",
             "appIcon": "",
             "image": "",
@@ -125,11 +124,6 @@ Scope {
         }
     }
 
-    ListModel {
-        id: historyModel
-        dynamicRoles: true
-    }
-
     NotificationServer {
         id: notificationServer
         keepOnReload: true
@@ -161,7 +155,7 @@ Scope {
         id: toastWindow
         screen: root.activeScreen
         visible: !root.centerOpen && (homeNetwork.alertVisible || pomodoroToast.active
-            || notificationServer.trackedNotifications.values.length > 0)
+            || root.liveGroups.size > 0)
         color: "transparent"
         implicitWidth: 380
         implicitHeight: toastColumn.implicitHeight
@@ -209,7 +203,14 @@ Scope {
                 model: notificationServer.trackedNotifications
 
                 delegate: NotificationCard {
+                    id: toast
                     required property var modelData
+                    readonly property string chatKey: Telegram.chatKey(modelData)
+                    readonly property var group: chatKey ? root.liveGroups.get(chatKey) || [] : [modelData]
+                    readonly property bool latest: group[group.length - 1] === modelData
+
+                    visible: latest
+                    chat: latest && chatKey ? group : []
 
                     Layout.fillWidth: true
                     appName: modelData.appName
@@ -219,12 +220,21 @@ Scope {
                     body: modelData.body
                     accentOverride: root.ps5Accent(modelData)
                     urgency: modelData.urgency
-                    closeAction: function() { modelData.dismiss() }
+                    closeAction: function() { for (const n of group) n.dismiss() }
+
+                    // Replacements update the tracked object without another onNotification.
+                    Connections {
+                        target: toast.chatKey ? toast.modelData : null
+                        function onBodyChanged() { root.remember(toast.modelData) }
+                        function onSummaryChanged() { root.remember(toast.modelData) }
+                    }
 
                     Timer {
-                        interval: modelData.expireTimeout > 0 ? Math.max(2000, Math.min(modelData.expireTimeout, 10000)) : (modelData.urgency === NotificationUrgency.Critical ? 10000 : 6000)
-                        running: true
-                        onTriggered: modelData.expire()
+                        interval: toast.modelData.expireTimeout > 0
+                            ? Math.max(2000, Math.min(toast.modelData.expireTimeout, 10000))
+                            : (toast.urgency === NotificationUrgency.Critical ? 10000 : 6000)
+                        running: toast.latest
+                        onTriggered: { for (const n of toast.group) n.expire() }
                     }
                 }
             }
@@ -276,7 +286,7 @@ Scope {
                     Item { Layout.fillWidth: true }
 
                     Text {
-                        visible: historyModel.count > 0
+                        visible: root.history.length > 0
                         text: "Очистить"
                         color: clearMouse.containsMouse ? Theme.red : Theme.overlay1
                         font.pixelSize: 13
@@ -325,41 +335,30 @@ Scope {
                     id: historyList
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    model: historyModel
+                    model: Array.from(Telegram.groups(root.history).values()).reverse()
                     spacing: 8
                     clip: true
 
-                    delegate: Item {
-                        id: historyDelegate
-
-                        required property int index
-                        required property string appName
-                        required property string appIcon
-                        required property string image
-                        required property string summary
-                        required property string body
-                        required property string accentOverride
-                        required property string illustration
-                        required property string timestamp
-                        required property int urgency
+                    delegate: NotificationCard {
+                        required property var modelData
+                        readonly property var latest: modelData[modelData.length - 1]
 
                         width: historyList.width
-                        height: card.implicitHeight
-
-                        NotificationCard {
-                            id: card
-                            anchors.fill: parent
-                            appName: historyDelegate.appName
-                            appIcon: historyDelegate.appIcon
-                            notificationImage: historyDelegate.image
-                            summary: historyDelegate.summary
-                            body: historyDelegate.body
-                            accentOverride: historyDelegate.accentOverride
-                            illustration: historyDelegate.illustration
-                            timestamp: historyDelegate.timestamp
-                            urgency: historyDelegate.urgency
-                            interactive: false
-                            closeAction: function() { historyModel.remove(historyDelegate.index) }
+                        appName: latest.appName
+                        appIcon: latest.appIcon
+                        notificationImage: latest.image
+                        summary: latest.summary
+                        body: latest.body
+                        chat: Telegram.chatKey(latest) ? modelData : []
+                        accentOverride: latest.accentOverride
+                        illustration: latest.illustration
+                        timestamp: latest.timestamp
+                        urgency: latest.urgency
+                        interactive: chat.length > 3
+                        clickAction: function() { expanded = !expanded }
+                        closeAction: function() {
+                            const ids = new Set(modelData.map(n => n.id))
+                            root.history = root.history.filter(n => !ids.has(n.id))
                         }
                     }
 

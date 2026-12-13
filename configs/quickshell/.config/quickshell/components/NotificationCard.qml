@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
+import "Telegram.js" as Telegram
 
 Rectangle {
     id: root
@@ -11,6 +12,10 @@ Rectangle {
     property string notificationImage: ""
     property string summary: ""
     property string body: ""
+    property var chat: []
+    property bool expanded: false
+    readonly property var messages: chat.length ? (expanded ? chat : chat.slice(-3)).map(n => n.body) : [body]
+    readonly property bool isZamay: chat.length > 0 && Telegram.isZamay(summary)
     property string accentOverride: ""
     property string illustration: ""
     property string actionLabel: ""
@@ -25,8 +30,8 @@ Rectangle {
     readonly property color fill: accentOverride ? accentOverride
         : urgency === 2 ? "#f7abc0" : urgency === 0 ? "#d0d5e6" : "#a9caff"
 
-    implicitHeight: isT3 ? t3.implicitHeight : Math.max(72, content.implicitHeight + 28)
-    color: isT3 ? "transparent" : mouseArea.containsMouse ? Qt.lighter(fill, 1.04) : fill
+    implicitHeight: custom.active ? custom.implicitHeight : Math.max(72, content.implicitHeight + 28)
+    color: custom.active ? "transparent" : mouseArea.containsMouse ? Qt.lighter(fill, 1.04) : fill
     radius: 17
 
     Behavior on color {
@@ -43,10 +48,26 @@ Rectangle {
     }
 
     Loader {
-        id: t3
-        active: root.isT3
+        id: custom
+        active: root.isT3 || root.isZamay
         width: parent.width
-        sourceComponent: T3NotificationContent {
+        sourceComponent: root.isZamay ? poster : t3
+    }
+
+    Component {
+        id: poster
+        ZamayNotificationContent {
+            messages: root.messages
+            count: root.chat.length
+            expanded: root.expanded
+            timestamp: root.timestamp || Qt.formatTime(new Date(), "HH:mm")
+            hovered: mouseArea.containsMouse
+        }
+    }
+
+    Component {
+        id: t3
+        T3NotificationContent {
             summary: root.summary
             body: root.body
             timestamp: root.timestamp
@@ -57,7 +78,7 @@ Rectangle {
 
     ColumnLayout {
         id: content
-        visible: !root.isT3
+        visible: !custom.active
         anchors.left: parent.left
         anchors.leftMargin: 17
         anchors.right: artwork.left
@@ -84,7 +105,7 @@ Rectangle {
                 visible: root.appName !== "" && root.summary !== "" && root.appName !== root.summary
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, content.width * 0.35)
-                text: root.appName
+                text: root.chat.length > 1 ? "× " + root.chat.length : root.appName
                 textFormat: Text.PlainText
                 color: Qt.alpha(root.ink, 0.75)
                 elide: Text.ElideRight
@@ -92,16 +113,20 @@ Rectangle {
             }
         }
 
-        Text {
-            visible: root.body.length > 0
-            text: root.body
-            textFormat: Text.PlainText
-            color: Qt.alpha(root.ink, 0.85)
-            wrapMode: Text.Wrap
-            maximumLineCount: 4
-            elide: Text.ElideRight
-            Layout.fillWidth: true
-            font.pixelSize: 15
+        Repeater {
+            model: custom.active ? [] : root.messages
+            delegate: Text {
+                required property string modelData
+                visible: text.length > 0
+                text: modelData
+                textFormat: Text.PlainText
+                color: Qt.alpha(root.ink, 0.85)
+                wrapMode: Text.Wrap
+                maximumLineCount: root.chat.length > 1 && !root.expanded ? 2 : 4
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+                font.pixelSize: 15
+            }
         }
 
         Rectangle {
@@ -132,7 +157,7 @@ Rectangle {
 
     Item {
         id: artwork
-        visible: !root.isT3
+        visible: !custom.active
         anchors.right: parent.right
         anchors.rightMargin: 21
         anchors.verticalCenter: parent.verticalCenter
@@ -152,13 +177,13 @@ Rectangle {
             anchors.centerIn: parent
             width: 44
             height: 44
-            source: root.isT3 ? "" : artwork.icon
+            source: custom.active ? "" : artwork.icon
             fillMode: Image.PreserveAspectFit
         }
 
         Image {
             anchors.fill: parent
-            source: root.isT3 || image.status === Image.Ready ? ""
+            source: custom.active || image.status === Image.Ready ? ""
                 : "../artwork/notifications/" + (artwork.drawing || "bell") + ".svg"
             sourceSize: Qt.size(width, height)
             fillMode: Image.PreserveAspectFit
