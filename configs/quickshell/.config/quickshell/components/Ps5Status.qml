@@ -8,6 +8,8 @@ Singleton {
     id: root
 
     property string state: "checking"
+    property int missedPolls: 0
+    readonly property int missLimit: 4
     readonly property string statusText: state === "ready" ? "On"
         : state === "standby" ? "Rest Mode"
         : state === "unreachable" ? "No reply" : "Checking"
@@ -20,6 +22,15 @@ Singleton {
     }
 
     function updateState(nextState) {
+        // A missed discovery packet is not a power-state change.
+        if (nextState === "unreachable") {
+            missedPolls = Math.min(missedPolls + 1, missLimit);
+            if (missedPolls < missLimit)
+                return;
+        } else {
+            missedPolls = 0;
+        }
+
         if (state === nextState)
             return;
 

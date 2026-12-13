@@ -99,7 +99,7 @@ Scope {
     function ps5Accent(notification) {
         const color = notification.hints["x-ps5-pro-accent"]
         return notification.appName === "PS5 Pro" && typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)
-            ? Qt.tint(color, "#80ffffff").toString() : ""
+            ? color : ""
     }
 
     function remember(notification) {

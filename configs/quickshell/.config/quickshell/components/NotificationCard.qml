@@ -19,6 +19,7 @@ Rectangle {
     readonly property bool isDiscord: Groups.isDiscord(root)
     readonly property bool isZamay: !isDiscord && chat.length > 0 && Groups.isZamay(summary)
     readonly property bool isGkbot: !isDiscord && chat.length > 0 && /^gkbot$/i.test(summary.trim())
+    readonly property bool isPs5: appName === "PS5 Pro" && accentOverride !== ""
     property string accentOverride: ""
     property string illustration: ""
     property string actionLabel: ""
@@ -56,9 +57,9 @@ Rectangle {
 
     Loader {
         id: custom
-        active: root.isDiscord || root.isT3 || root.isZamay || root.isGkbot
+        active: root.isDiscord || root.isT3 || root.isZamay || root.isGkbot || root.isPs5
         width: parent.width
-        sourceComponent: root.isDiscord ? discord : root.isZamay ? poster : root.isGkbot ? gkbot : t3
+        sourceComponent: root.isDiscord ? discord : root.isPs5 ? ps5 : root.isZamay ? poster : root.isGkbot ? gkbot : t3
     }
 
     Component {
@@ -80,6 +81,16 @@ Rectangle {
             messages: root.messages
             count: root.chat.length
             expanded: root.expanded
+            timestamp: root.timestamp || Qt.formatTime(new Date(), "HH:mm")
+            hovered: mouseArea.containsMouse
+        }
+    }
+
+    Component {
+        id: ps5
+        Ps5NotificationContent {
+            accent: root.fill
+            status: root.body
             timestamp: root.timestamp || Qt.formatTime(new Date(), "HH:mm")
             hovered: mouseArea.containsMouse
         }
@@ -224,8 +235,8 @@ Rectangle {
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.margins: 4
-        anchors.topMargin: root.isDiscord ? 12 : root.isT3 ? 10 : 4
-        readonly property color closeColor: root.isDiscord ? "#b8bacc" : root.isT3 ? "#e8ddff" : root.ink
+        anchors.topMargin: root.isDiscord ? 12 : root.isT3 ? 10 : root.isPs5 ? 7 : 4
+        readonly property color closeColor: root.isDiscord ? "#b8bacc" : root.isT3 ? "#e8ddff" : root.isPs5 ? "#a2a9c5" : root.ink
         visible: !!root.closeAction
         width: 26
         height: 26
