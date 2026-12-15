@@ -11,6 +11,7 @@
       url = "github:gakawarstone/nvim";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    gkstack.url = "github:gakawarstone/gkstack";
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -84,7 +85,10 @@
       };
       homeConfigurations."gws@arch" = inputs.home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
-        modules = [ ./nix/home/gws/arch.nix ];
+        modules = [
+          inputs.gkstack.homeManagerModules.default
+          ./nix/home/gws/arch.nix
+        ];
       };
       nixosConfigurations = {
         gklaptop = mkHost "gklaptop";
