@@ -8,6 +8,8 @@
 let
   quickshell = import ../modules/desktop/quickshell.nix { inherit pkgs; };
   tests = {
+    desktop-config = import ./desktop-config.nix { inherit pkgs hosts homes; };
+
     shared-skill-targets = pkgs.runCommand "shared-skill-targets" { } ''
       bash ${source}/tests/shared-skill-targets.sh
       touch "$out"
