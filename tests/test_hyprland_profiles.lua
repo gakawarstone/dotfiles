@@ -95,22 +95,34 @@ end
 
 local rules = {}
 local window_events = {}
+local function emit(event, window)
+    for _, callback in ipairs(window_events[event]) do callback(window) end
+end
 local dispatched
 local rules_env = setmetatable({
     hl = {
         window_rule = function(rule) rules[rule.name] = rule end,
-        on = function(event, callback) window_events[event] = callback end,
+        on = function(event, callback)
+            window_events[event] = window_events[event] or {}
+            table.insert(window_events[event], callback)
+        end,
         dispatch = function(action) dispatched = action end,
-        dsp = { window = { move = function(action) return action end } },
+        dsp = { window = {
+            move = function(action) return action end,
+            fullscreen = function(action) return action end,
+        } },
     },
 }, { __index = _G })
 assert(loadfile(root .. "hosts/pc-window-rules.lua", "t", rules_env))()
 assert(rules["rdr2-fullscreen"].fullscreen)
 assert(rules["ps5-launch-window"].float)
 local trainer = { mapped = true, xwayland = true, title = "FLiNG Trainer", workspace = { name = "1" } }
-window_events["window.open"](trainer)
+emit("window.open", trainer)
 assert(dispatched == nil)
 trainer.title = "Grand Theft Auto III: The Definitive Edition v1.0 Trainer"
-window_events["window.title"](trainer)
+emit("window.title", trainer)
 assert(dispatched.window == trainer and dispatched.workspace == "special:magic" and dispatched.follow == false)
+local game = { mapped = true, class = "steam_proton", title = "GTA Vice City Stories v1" }
+emit("window.title", game)
+assert(dispatched.window == game and dispatched.mode == "fullscreen" and dispatched.action == "set")
 print("Hyprland profile tests passed")

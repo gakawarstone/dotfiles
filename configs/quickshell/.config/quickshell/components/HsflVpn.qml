@@ -188,7 +188,7 @@ MouseArea {
                     text: root.ready
                         ? "Enter your university username and password in the terminal. Passwords are not saved."
                         : root.setup === "nixos"
-                            ? "VPN support is managed by ~/nix. Run sudo nixos-rebuild switch --flake .#gklaptop there, then recheck."
+                            ? "VPN support is managed by ~/dotfiles. Run sudo nixos-rebuild switch --flake .#gklaptop there, then recheck."
                         : root.setup === "arch"
                             ? "Install OpenConnect and its NetworkManager plugin first. The terminal will ask for your sudo password."
                             : "Install OpenConnect and its NetworkManager plugin using your system configuration, then recheck."

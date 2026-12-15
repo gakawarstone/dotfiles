@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -28,13 +29,17 @@ class ToggleThemeTests(unittest.TestCase):
             self.command(home / "bin" / name, "exit 1")
         self.command(home / "bin/hyprctl", "exit 0")
         self.command(repo / "scripts/sync_okular_theme.sh", "exit 0")
-        self.env = dict(os.environ, HOME=str(home), PATH=f"{home}/bin:{os.environ['PATH']}",
+        # Do not let real desktop helpers from the user's PATH enter the test.
+        for tool in ("bash", "cat", "jq", "ln", "mkdir", "readlink"):
+            (home / "bin" / tool).symlink_to(shutil.which(tool))
+        self.env = dict(os.environ, HOME=str(home), PATH=str(home / "bin"),
                         XDG_CONFIG_HOME=str(home / ".config"), XDG_STATE_HOME=str(home / ".local/state"),
                         XDG_DATA_HOME=str(home / ".local/share"), DOTFILES_THEME_STATE="")
         self.bin = home / "bin"
 
     @staticmethod
     def command(path, content):
+        path.unlink(missing_ok=True)
         path.write_text("#!/bin/sh\n" + content + "\n")
         path.chmod(0o755)
 

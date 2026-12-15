@@ -131,7 +131,7 @@ checks below. `make check` checks formatting and evaluates the flake.
 | `shared-skill-targets` | `tests/shared-skill-targets.sh` |
 | `mutable-config-targets` | All `tests/test_*_ownership.py` |
 | `thunderbird-policy` | `tests/test_thunderbird_policy.py` |
-| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_hyprland_autostart.py`, `tests/test_screen.py`, `tests/test_toggle_theme.py` |
+| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_hyprland_autostart.py`, `tests/test_screen.py`, `tests/test_toggle_theme.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py` |
 | `sunshine-config-sync` | `tests/test_sunshine_config_sync.py` |
 
 Build an individual check by name for a focused run.

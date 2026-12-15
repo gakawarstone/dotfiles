@@ -56,6 +56,7 @@ let
         ''
           cd ${source}
           lua tests/test_hyprland_profiles.lua
+          python3 -B configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py
           python3 -B tests/test_hyprland_autostart.py
           python3 -B tests/test_screen.py
           python3 -B tests/test_toggle_theme.py
