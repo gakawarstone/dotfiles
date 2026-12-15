@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec swaylock --daemonize --color 1e1e2e

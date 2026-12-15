@@ -4,6 +4,13 @@ local source = file:read("*a")
 file:close()
 local selection = assert(source:match('^(.-)hl.env%("XCURSOR_SIZE"'))
 
+local function host(name)
+    local env = { io = { open = function()
+        return { read = function() return name end, close = function() end }
+    end } }
+    return assert(loadfile(root .. "host.lua", "t", env))()
+end
+
 for _, case in ipairs({
     { "archlinux", "hosts.pc" },
     { "gklaptop", "hosts.laptop" },
@@ -11,10 +18,8 @@ for _, case in ipairs({
 }) do
     local required = {}
     local env = setmetatable({
-        io = { open = function()
-            return { read = function() return case[1] end, close = function() end }
-        end },
         require = function(name)
+            if name == "host" then return host(case[1]) end
             required[#required + 1] = name
             return {}
         end,
@@ -76,10 +81,7 @@ assert(scrolling_workspaces["3"] and scrolling_workspaces["4"], "laptop workspac
 for _, case in ipairs({ { "archlinux", 6 }, { "gklaptop", 100 } }) do
     local groupbar
     local group_env = setmetatable({
-        io = { open = function()
-            return { read = function() return case[1] end, close = function() end }
-        end },
-        require = function() return {} end,
+        require = function(name) return name == "host" and host(case[1]) or {} end,
         hl = {
             config = function(config) groupbar = config.group.groupbar end,
             bind = function() end,
@@ -95,22 +97,34 @@ end
 
 local rules = {}
 local window_events = {}
+local function emit(event, window)
+    for _, callback in ipairs(window_events[event]) do callback(window) end
+end
 local dispatched
 local rules_env = setmetatable({
     hl = {
         window_rule = function(rule) rules[rule.name] = rule end,
-        on = function(event, callback) window_events[event] = callback end,
+        on = function(event, callback)
+            window_events[event] = window_events[event] or {}
+            table.insert(window_events[event], callback)
+        end,
         dispatch = function(action) dispatched = action end,
-        dsp = { window = { move = function(action) return action end } },
+        dsp = { window = {
+            move = function(action) return action end,
+            fullscreen = function(action) return action end,
+        } },
     },
 }, { __index = _G })
 assert(loadfile(root .. "hosts/pc-window-rules.lua", "t", rules_env))()
 assert(rules["rdr2-fullscreen"].fullscreen)
 assert(rules["ps5-launch-window"].float)
 local trainer = { mapped = true, xwayland = true, title = "FLiNG Trainer", workspace = { name = "1" } }
-window_events["window.open"](trainer)
+emit("window.open", trainer)
 assert(dispatched == nil)
 trainer.title = "Grand Theft Auto III: The Definitive Edition v1.0 Trainer"
-window_events["window.title"](trainer)
+emit("window.title", trainer)
 assert(dispatched.window == trainer and dispatched.workspace == "special:magic" and dispatched.follow == false)
+local game = { mapped = true, class = "steam_proton", title = "GTA Vice City Stories v1" }
+emit("window.title", game)
+assert(dispatched.window == game and dispatched.mode == "fullscreen" and dispatched.action == "set")
 print("Hyprland profile tests passed")

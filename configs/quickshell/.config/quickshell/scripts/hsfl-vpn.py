@@ -43,7 +43,7 @@ def install_support():
     method = setup_method()
     if method == "nixos":
         raise RuntimeError(
-            "VPN support is managed by NixOS. Run in ~/nix: "
+            "VPN support is managed by NixOS. Run in ~/dotfiles: "
             "sudo nixos-rebuild switch --flake .#gklaptop"
         )
     if method != "arch":

@@ -1,0 +1,20 @@
+{
+  imports = [
+    ../lib/protected-files.nix
+    ../apps/configs.nix
+    ../apps/opencode.nix
+    ../apps/yazi.nix
+    ../shared-skills.nix
+    ../apps/codex.nix
+    ../desktop
+    ../desktop/gtk.nix
+    ../helium-userstyles.nix
+    ../herdr.nix
+    ../stay.nix
+    ../apps/ideavim.nix
+    ../desktop/web-apps.nix
+  ];
+
+  xdg.dataFile."applications/telegram-catppuccin.desktop".source =
+    ../../../../configs/xdg/.local/share/applications/telegram-catppuccin.desktop;
+}

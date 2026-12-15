@@ -44,13 +44,15 @@ Before the first activation, preserve any existing local configurations or Stow
 links at `~/.config/hypr` and `~/.config/quickshell` so Home Manager can manage
 those paths. Build the intended laptop configuration before activating.
 Hyprland starts Quickshell and Hyprpaper when the laptop session opens. Launch
-the browser and other apps manually. `nix/home/gws/desktop.nix` installs the
+the browser and other apps manually. `nix/home/gws/desktop/laptop-commands.nix` installs the
 shell wrappers with their runtime dependencies. `screen`, `toggle_theme` and its
 Okular helper use repository snapshots, so changes require a rebuild. The
 Mocha/Latte selection lives in `$XDG_STATE_HOME/dotfiles-theme/current`
 (`~/.local/state/dotfiles-theme/current` by default). `toggle_theme` changes the
-selection immediately. Each generation provides its own palettes and wallpapers
-for that selection. First activation takes the selection from the old Hyprland
+selection immediately. Hyprland, Hyprpaper, Quickshell, GTK and Foot share that selector.
+Each laptop generation provides its own palettes and wallpapers. Arch links
+those files to the editable checkout. The old GTK state is left untouched for
+rollback. First activation takes the selection from the old Hyprland
 theme link in `~/dotfiles`, with Mocha as the default.
 
 Other desktop configuration in this repository must be installed using the

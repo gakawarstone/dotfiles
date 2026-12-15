@@ -55,8 +55,8 @@ Changes apply to every monitor immediately and are saved in `bar-widgets.ini` in
 Quickshell's state directory. Shift-right-click resets Pomodoro or stops
 LanMouse when used on those widgets.
 
-The `show` bindings in `Bar.qml` use the value after `??` when a widget has no
-saved setting. On `archlinux`, Wi-Fi, PS5 status and Pomodoro are enabled and
+The `widgets` table in `BarWidgetSettings.qml` defines labels, default order and
+visibility. User settings take precedence. On `archlinux`, Wi-Fi, PS5 status and Pomodoro are enabled and
 HSFL VPN is hidden. On `gklaptop`, HSFL VPN, Wi-Fi and CPU appear before
 Bluetooth. Media and battery appear only when a player or laptop battery is
 available.
@@ -74,7 +74,7 @@ notification over D-Bus using `gdbus`. The dark notification card uses the
 indicator's color for the PlayStation logo, status dot and text.
 The default console address is `192.168.178.60`. Set `PS5_PRO_HOST` in the desktop
 session to use another address.
-Change the default in the `showPs5` binding in `Bar.qml` to display the
+Change the default in the `showPs5` entry in `BarWidgetSettings.qml` to display the
 indicator on another host.
 
 # Parcel Tracker

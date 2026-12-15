@@ -8,11 +8,24 @@ let
   java24Packages = import inputs.nixpkgs-java24 {
     system = final.stdenv.hostPlatform.system;
   };
+  localPackages = {
+    chatgpt-linux = final.callPackage ../packages/chatgpt-linux.nix { };
+    codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
+    gkpager = final.callPackage ../packages/gkpager { };
+    helium = final.callPackage ../packages/helium.nix { };
+    helvetica-255 = final.callPackage ../packages/helvetica-255.nix { };
+    herdr = final.callPackage ../packages/herdr.nix { };
+    klartext = final.callPackage ../packages/klartext.nix { };
+    kotlin-lsp = final.callPackage ../packages/kotlin-lsp.nix { };
+    omaenergy = final.callPackage ../packages/omaenergy.nix { };
+    stud-gk = final.callPackage ../packages/stud-gk.nix { };
+    t3code = final.callPackage ../packages/t3code.nix { };
+    tgsend = final.callPackage ../packages/tgsend.nix { };
+  };
 in
-{
-  stud-gk = final.callPackage ../packages/stud-gk.nix { };
-  chatgpt-linux = final.callPackage ../packages/chatgpt-linux.nix { };
-  codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
+localPackages
+// {
+  dotfilesPackages = localPackages;
   elmPackages = prev.elmPackages.overrideScope (
     _: _: {
       elm = unstable.elmPackages.elm;
@@ -41,13 +54,4 @@ in
           old.installPhase;
     });
   };
-  omaenergy = final.callPackage ../packages/omaenergy.nix { };
-  gkpager = final.callPackage ../packages/gkpager { };
-  helium = final.callPackage ../packages/helium.nix { };
-  helvetica-255 = final.callPackage ../packages/helvetica-255.nix { };
-  herdr = final.callPackage ../packages/herdr.nix { };
-  klartext = final.callPackage ../packages/klartext.nix { };
-  kotlin-lsp = final.callPackage ../packages/kotlin-lsp.nix { };
-  t3code = final.callPackage ../packages/t3code.nix { };
-  tgsend = final.callPackage ../packages/tgsend.nix { };
 }

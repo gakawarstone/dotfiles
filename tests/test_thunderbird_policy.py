@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 INSTALLER = ROOT / "scripts/install_thunderbird_policy.sh"
-GUARD = ROOT / "nix/home/gws/check-thunderbird-policy-target.sh"
+GUARD = ROOT / "nix/home/gws/lib/check-files.sh"
 
 
 class PolicyInstallerTests(unittest.TestCase):
@@ -63,12 +63,13 @@ class PolicyInstallerTests(unittest.TestCase):
 class PolicyOwnershipTests(unittest.TestCase):
     def test_preserves_local_policy_and_allows_managed_target(self):
         with tempfile.TemporaryDirectory() as tmp:
-            directory = Path(tmp) / "thunderbird-dotfiles"
-            directory.mkdir()
+            relative = ".local/share/thunderbird-dotfiles/policies.json"
+            directory = (Path(tmp) / relative).parent
+            directory.mkdir(parents=True)
             target = directory / "policies.json"
 
             def check():
-                return subprocess.run(["bash", str(GUARD), str(directory)], capture_output=True).returncode
+                return subprocess.run(["bash", str(GUARD), tmp, relative], capture_output=True).returncode
 
             self.assertEqual(check(), 0)
             target.write_text("local policy\n")

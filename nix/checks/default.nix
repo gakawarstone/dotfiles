@@ -6,7 +6,10 @@
   homes,
 }:
 let
+  quickshell = import ../modules/desktop/quickshell.nix { inherit pkgs; };
   tests = {
+    desktop-config = import ./desktop-config.nix { inherit pkgs hosts homes; };
+
     shared-skill-targets = pkgs.runCommand "shared-skill-targets" { } ''
       bash ${source}/tests/shared-skill-targets.sh
       touch "$out"
@@ -50,12 +53,14 @@ let
             pkgs.gawk
             pkgs.jq
             pkgs.lua
-            pkgs.python3
+            quickshell.python
           ];
         }
         ''
           cd ${source}
+          python3 -B -c 'from PIL import Image, ImageChops, ImageOps'
           lua tests/test_hyprland_profiles.lua
+          python3 -B configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py
           python3 -B tests/test_hyprland_autostart.py
           python3 -B tests/test_screen.py
           python3 -B tests/test_toggle_theme.py

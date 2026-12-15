@@ -27,22 +27,7 @@
         config.allowUnfree = true;
         overlays = [ self.overlays.default ];
       };
-      localPackages = {
-        inherit (pkgs)
-          chatgpt-linux
-          codex-bin
-          gkpager
-          helium
-          helvetica-255
-          herdr
-          klartext
-          kotlin-lsp
-          omaenergy
-          stud-gk
-          t3code
-          tgsend
-          ;
-      };
+      localPackages = pkgs.dotfilesPackages;
       mkHost =
         host:
         nixpkgs.lib.nixosSystem {
@@ -87,7 +72,7 @@
         inherit pkgs;
         modules = [
           inputs.gkstack.homeManagerModules.default
-          ./nix/home/gws/arch.nix
+          ./nix/home/gws/profiles/arch.nix
         ];
       };
       nixosConfigurations = {

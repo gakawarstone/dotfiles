@@ -23,7 +23,7 @@ pkgs.testers.runNixOSTest {
     specialisation.older.configuration = {
       environment.etc."rollback-generation".text = "older\n";
       home-manager.users.gws = {
-        imports = [ ../nix/home/gws/laptop-desktop-config.nix ];
+        imports = [ ../nix/home/gws/desktop ];
         xdg.configFile.hypr.source = lib.mkForce (pkgs.writeTextDir "hyprland.lua" "older config\n");
         xdg.configFile.quickshell.source = lib.mkForce (pkgs.writeTextDir "shell.qml" "older panel\n");
       };
@@ -32,7 +32,7 @@ pkgs.testers.runNixOSTest {
     specialisation.trial.configuration = {
       environment.etc."rollback-generation".text = "trial\n";
       home-manager.users.gws = {
-        imports = [ ../nix/home/gws/laptop-desktop-config.nix ];
+        imports = [ ../nix/home/gws/desktop ];
         xdg.configFile."fish/config.fish".text = "trial fish\n";
       };
     };
@@ -82,6 +82,7 @@ pkgs.testers.runNixOSTest {
         activate_trial(".pre-default")
         machine.succeed(
             f"test \"$(readlink {theme_state}/current)\" = latte",
+            f"test -f {theme_state}/current/gtk.css",
             f"readlink -f {home}/.config/hypr/theme.conf | grep -q '/latte.conf$'",
             f"readlink -f {home}/.config/quickshell/Theme.qml | grep -q '/Latte.qml$'",
             f"readlink -f {home}/.config/foot/theme.ini | grep -q '/latte.ini$'",

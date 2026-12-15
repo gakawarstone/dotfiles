@@ -19,12 +19,9 @@ Scope {
     readonly property int rowHeight: 68
     readonly property string query: searchField.text.trim()
     readonly property var searchVariants: queryVariants(query)
-    readonly property string editableConfigRoot: ""
-    readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
-    readonly property string hyprlandConfig: editableConfigRoot
-        ? editableConfigRoot + "/hyprland/.config/hypr/hyprland.lua" : configHome + "/hypr/hyprland.lua"
-    readonly property string quickshellConfig: editableConfigRoot
-        ? editableConfigRoot + "/quickshell/.config/quickshell/shell.qml" : configHome + "/quickshell/shell.qml"
+    readonly property string editableConfigRoot: Quickshell.env("HOME") + "/dotfiles/configs"
+    readonly property string hyprlandConfig: editableConfigRoot + "/hyprland/.config/hypr/hyprland.lua"
+    readonly property string quickshellConfig: editableConfigRoot + "/quickshell/.config/quickshell/shell.qml"
 
     // Mapping from the Russian keyboard layout to the US layout, so that
     // typing "кув" (what "red" produces on a Russian keyboard) also matches "red".
@@ -81,7 +78,7 @@ Scope {
         { id: "setup.hyprland", parent: "setup", kind: "action", icon: "", label: "Hyprland", description: "Edit hyprland.lua", command: ["foot", "-e", "nvim", hyprlandConfig] },
         { id: "setup.quickshell", parent: "setup", kind: "action", icon: "󰖯", label: "Quickshell", description: "Edit the shell configuration", command: ["foot", "-e", "nvim", quickshellConfig] },
 
-        { id: "system.lock", parent: "system", kind: "action", icon: "", label: "Lock", description: "Lock the session", command: "swaylock --daemonize --color 1e1e2e" },
+        { id: "system.lock", parent: "system", kind: "action", icon: "", label: "Lock", description: "Lock the session", command: "lock" },
         { id: "system.suspend", parent: "system", kind: "action", icon: "󰒲", label: "Suspend", description: "Suspend the computer", command: "systemctl suspend" },
         { id: "system.logout", parent: "system", kind: "action", icon: "󰍃", label: "Log out", description: "Exit Hyprland", command: "hyprctl dispatch exit" }
     ]
