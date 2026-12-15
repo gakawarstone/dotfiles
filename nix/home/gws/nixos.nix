@@ -33,7 +33,7 @@
       inputs.nvim.homeManagerModules.default
       inputs.gkstack.homeManagerModules.default
     ];
-    users.gws = import ./.;
+    users.gws = import ./profiles/laptop.nix;
   };
 
   # The laptop has Neovim through Home Manager; other hosts keep the Vim default.

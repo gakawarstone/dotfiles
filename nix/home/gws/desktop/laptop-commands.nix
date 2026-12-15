@@ -9,7 +9,7 @@ let
     name = "lock";
     runtimeInputs = [ pkgs.swaylock ];
     text = ''
-      exec ${pkgs.bash}/bin/bash ${../../../bins/lock}
+      exec ${pkgs.bash}/bin/bash ${../../../../bins/lock}
     '';
   };
   screen = pkgs.writeShellApplication {
@@ -22,14 +22,14 @@ let
       wl-clipboard
     ];
     text = ''
-      exec ${pkgs.bash}/bin/bash ${../../../bins/screen} "$@"
+      exec ${pkgs.bash}/bin/bash ${../../../../bins/screen} "$@"
     '';
   };
   syncOkularTheme = pkgs.writeShellApplication {
     name = "sync_okular_theme";
     runtimeInputs = [ pkgs.kdePackages.kconfig ];
     text = ''
-      exec ${pkgs.bash}/bin/bash ${../../../scripts/sync_okular_theme.sh} "$@"
+      exec ${pkgs.bash}/bin/bash ${../../../../scripts/sync_okular_theme.sh} "$@"
     '';
   };
   toggleTheme = pkgs.writeShellApplication {
@@ -44,7 +44,7 @@ let
     ];
     text = ''
       export DOTFILES_THEME_STATE=${lib.escapeShellArg "${config.xdg.stateHome}/dotfiles-theme"}
-      exec ${pkgs.bash}/bin/bash ${../../../bins/toggle_theme} "$@"
+      exec ${pkgs.bash}/bin/bash ${../../../../bins/toggle_theme} "$@"
     '';
   };
 in

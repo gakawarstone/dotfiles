@@ -37,6 +37,6 @@ in
     ]
     // {
       "icons/hicolor/180x180/apps/chatgpt-web.png".source =
-        ../../../configs/xdg/.local/share/icons/hicolor/180x180/apps/chatgpt.png;
+        ../../../../configs/xdg/.local/share/icons/hicolor/180x180/apps/chatgpt.png;
     };
 }

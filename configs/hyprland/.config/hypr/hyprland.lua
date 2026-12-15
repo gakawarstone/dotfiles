@@ -4,12 +4,10 @@ local programs = require("programs")
 local mainMod = "SUPER"
 
 -- Unknown hosts use the shared settings without desktop-specific startup.
-local hostname_file = io.open("/proc/sys/kernel/hostname", "r")
-local hostname = hostname_file and hostname_file:read("*l")
-if hostname_file then hostname_file:close() end
-if hostname == "archlinux" then
+local host = require("host")
+if host.pc then
     require("hosts.pc")
-elseif hostname == "gklaptop" then
+elseif host.laptop then
     require("hosts.laptop")
 end
 
@@ -165,6 +163,6 @@ hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd(programs.lockscreen), { locked 
 require("scrolling")
 require("groups")
 
-if hostname == "archlinux" then
+if host.pc then
     hl.bind("CTRL + SHIFT + 2", hl.dsp.global("com.t3tools.T3Code:capture-window"))
 end

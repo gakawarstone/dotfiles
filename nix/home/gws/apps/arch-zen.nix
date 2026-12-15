@@ -14,7 +14,7 @@
         pkgs.gawk
       ]
     } \
-      ${pkgs.bash}/bin/bash ${../../../configs/zen/install.sh} \
+      ${pkgs.bash}/bin/bash ${../../../../configs/zen/install.sh} \
       --home-manager ${lib.escapeShellArg config.home.homeDirectory}; then
       warnEcho "Skipping Zen setup. Home Manager will continue with the other settings."
     fi

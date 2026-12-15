@@ -1,0 +1,37 @@
+# Dotfiles guides
+
+Start with the [installation instructions](../readme.md), the [NixOS command reference](../nix/README.md)
+and the [tests](../nix/README.md#tests).
+
+## Making changes
+
+- Add shared settings to [common.nix](../nix/home/gws/profiles/common.nix).
+  [Arch](../nix/home/gws/profiles/arch.nix) and [the laptop](../nix/home/gws/profiles/laptop.nix)
+  select machine-specific features. Arch keeps its system applications in pacman.
+- Use [configs.nix](../nix/home/gws/apps/configs.nix) for simple application files,
+  [web-apps.nix](../nix/home/gws/desktop/web-apps.nix) for browser launchers and
+  [services](../nix/home/gws/services/) for background processes.
+  For paths that may still belong to Stow, declare home-relative
+  `dotfiles.protectedFiles` alongside the file definitions. Preserve custom
+  migration checks for applications with writable state.
+- The [desktop module](../nix/home/gws/desktop/) selects editable links on Arch
+  and generation snapshots on the laptop. Both use [one theme selector](../nix/home/gws/desktop/theme.nix).
+  See [laptop setup and rollback](../nix/docs/dotfiles.md).
+- [Quickshell](../configs/quickshell/.config/quickshell/README.md) creates a bar for
+  each screen. Start shared processes once in `shell.qml`, outside the screen loop.
+  List runtime dependencies in [the Nix wrapper](../nix/modules/desktop/quickshell.nix)
+  and the [Arch bootstrap](../Makefile) when required.
+- Add local packages to `localPackages` in [the overlay](../nix/overlays/default.nix).
+  The flake exports and checks that set automatically.
+- The `nvim` flake input pins the editor configuration. The laptop applies
+  [its Kotlin patch](../nix/home/gws/editor.nix). The Arch profile leaves an
+  existing editable Neovim checkout and its plugin lockfile under local control.
+
+## Setup and maintenance
+
+- [SOPS](../nix/docs/sops.md), [SSH](../nix/docs/ssh.md), [password store](../nix/docs/pass.md)
+- [eduroam](../nix/docs/eduroam.md), [HS Flensburg](../nix/docs/hsflensburg.md)
+- [Shared skills](../nix/docs/shared-skills.md), [IDEA plugins](../nix/docs/idea-plugins.md), [Zen](../configs/zen/readme.md), [Catppuccin userstyles](catppuccin-userstyles.md)
+- [Energy Meter](../nix/docs/energy-meter.md), [Screen Time](../packages/screen-time/README.md)
+- [PS5 Pro](../configs/ps5-pro/README.md), [frame generation](../configs/ps5-pro-framegen/README.md), [iPad](../configs/sunshine-ipad/README.md), [iPhone](../configs/sunshine-iphone/README.md)
+- [Arch audit notes](arch-host-config-audit.md), [audio report](audio_fix_report.md), [VA-API notes](readme-vaapi.md)

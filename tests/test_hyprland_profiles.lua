@@ -4,6 +4,13 @@ local source = file:read("*a")
 file:close()
 local selection = assert(source:match('^(.-)hl.env%("XCURSOR_SIZE"'))
 
+local function host(name)
+    local env = { io = { open = function()
+        return { read = function() return name end, close = function() end }
+    end } }
+    return assert(loadfile(root .. "host.lua", "t", env))()
+end
+
 for _, case in ipairs({
     { "archlinux", "hosts.pc" },
     { "gklaptop", "hosts.laptop" },
@@ -11,10 +18,8 @@ for _, case in ipairs({
 }) do
     local required = {}
     local env = setmetatable({
-        io = { open = function()
-            return { read = function() return case[1] end, close = function() end }
-        end },
         require = function(name)
+            if name == "host" then return host(case[1]) end
             required[#required + 1] = name
             return {}
         end,
@@ -76,10 +81,7 @@ assert(scrolling_workspaces["3"] and scrolling_workspaces["4"], "laptop workspac
 for _, case in ipairs({ { "archlinux", 6 }, { "gklaptop", 100 } }) do
     local groupbar
     local group_env = setmetatable({
-        io = { open = function()
-            return { read = function() return case[1] end, close = function() end }
-        end },
-        require = function() return {} end,
+        require = function(name) return name == "host" and host(case[1]) or {} end,
         hl = {
             config = function(config) groupbar = config.group.groupbar end,
             bind = function() end,

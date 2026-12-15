@@ -1,5 +1,5 @@
 let
-  theme = ../../../configs/thunderbird/.config/thunderbird/mocha-mauve.xpi;
+  theme = ../../../../configs/thunderbird/.config/thunderbird/mocha-mauve.xpi;
 in
 {
   # This manages the policy data, not the Arch Thunderbird package or profiles.

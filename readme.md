@@ -21,7 +21,7 @@ another host from [`nix/hosts/`](nix/hosts/). More targets are listed in the
 
 ### Arch Linux
 
-The [Arch Home Manager profile](nix/home/gws/arch.nix) is exposed as
+The [Arch Home Manager profile](nix/home/gws/profiles/arch.nix) is exposed as
 `homeConfigurations."gws@arch"`. Enable `nix-command` and `flakes` in your existing
 Nix installation before starting.
 
@@ -64,9 +64,9 @@ Nix installation before starting.
 - [`nix/hosts/`](nix/hosts/) contains host configurations.
   [`nix/profiles/`](nix/profiles/) contains shared NixOS profiles.
 - [`nix/home/gws/`](nix/home/gws/) contains Home Manager modules.
-  [`arch.nix`](nix/home/gws/arch.nix) selects them for Arch, and
-  [`default.nix`](nix/home/gws/default.nix) selects them for the NixOS laptop.
-  Both import [`common.nix`](nix/home/gws/common.nix) for shared settings.
+  [`arch.nix`](nix/home/gws/profiles/arch.nix) selects them for Arch, and
+  [`laptop.nix`](nix/home/gws/profiles/laptop.nix) selects them for the NixOS laptop.
+  Both import [`common.nix`](nix/home/gws/profiles/common.nix) for shared settings.
 - [`configs/`](configs/) contains application configs. [`bins/`](bins/) contains
   personal commands and launchers that Home Manager can install.
 - [`packages/`](packages/) contains local sources, including Quickshell widgets
@@ -74,7 +74,7 @@ Nix installation before starting.
 - [`scripts/`](scripts/) contains maintenance scripts and standalone installers.
   [`wallpapers/`](wallpapers/) contains desktop backgrounds.
 - [`legacy/`](legacy/) holds archived configs and scripts.
-  [`docs/`](docs/) contains maintenance notes and reports.
+  The [documentation index](docs/README.md) links to setup guides and maintenance notes.
 
 ## 📝 Maintenance
 

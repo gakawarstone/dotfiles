@@ -9,7 +9,7 @@ let
     device:
     let
       label = if device == "iphone" then "Iphone" else "Ipad";
-      source = ../../../configs + "/sunshine-${device}";
+      source = ../../../../configs + "/sunshine-${device}";
       configDir = "${config.xdg.configHome}/sunshine-${device}";
       conf = pkgs.writeText "sunshine-${device}.conf" ''
         ${builtins.readFile (source + /sunshine.conf)}
@@ -31,7 +31,7 @@ let
             pkgs.util-linux
           ]
         }:$PATH \
-          ${pkgs.bash}/bin/bash ${./sync-sunshine-config.sh} ${mode} ${device} \
+          ${pkgs.bash}/bin/bash ${../sync-sunshine-config.sh} ${mode} ${device} \
           ${lib.escapeShellArg configDir} ${lib.escapeShellArg (toString conf)} \
           ${lib.escapeShellArg (toString apps)} "''${oldGenPath:+$oldGenPath/home-files/$sunshineTemplate}" /usr/bin/systemctl
       '';
@@ -45,7 +45,7 @@ let
         command "check"
       );
       home.activation."checkSunshine${label}Templates" = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
-        ${pkgs.bash}/bin/bash ${./check-sunshine-templates.sh} ${lib.escapeShellArg "${config.xdg.dataHome}/sunshine-managed/${device}"} ${device}
+        ${pkgs.bash}/bin/bash ${../check-sunshine-templates.sh} ${lib.escapeShellArg "${config.xdg.dataHome}/sunshine-managed/${device}"} ${device}
       '';
       home.activation."syncSunshine${label}" = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         if [ -z "''${DRY_RUN:-}" ]; then
