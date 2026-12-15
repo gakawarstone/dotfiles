@@ -1,34 +1,22 @@
 # Shared agent skills
 
-Tracked skills have two source directories:
+Home Manager installs the same skills on `gws@arch` and `gklaptop`. Edit
+`programs.gkstack.skills` in [shared-skills.nix](../home/gws/shared-skills.nix)
+to select skills from [gkstack](https://github.com/gakawarstone/gkstack).
+Codex can select `unslop` automatically. Invoke `grilling`, `to-tasks`, `typst`
+and `wizard` by name. Run `nix flake update gkstack` from the dotfiles root
+to update the pinned source.
 
-- `configs/agents/.agents/skills/` contains active skills. Home Manager links
-  each directory here individually into `~/.agents/skills` on the laptop and
-  in the standalone `gws@arch` configuration.
-- `configs/agents/.agents/skills-disabled/` contains inactive skills. Home
-  Manager does not install them. `grilling`, `improve-codebase-architecture`,
-  `report-relay`, `to-tasks`, and `typst` are currently here.
+Home Manager also installs local directories under
+`configs/agents/.agents/skills/`. It ignores `skills-disabled/`, including
+the old local copy of `wizard`. Use only one source per skill. To enable a
+local copy, remove its name from the gkstack list and stage the move into
+`skills/` before rebuilding.
 
-The active source directory currently contains `wizard`. To enable another, move
-its directory from `skills-disabled/` to `skills/`, stage the move for the
-Git-backed flake, inspect the target as described below, then rebuild and activate
-Home Manager on the chosen machine. To disable it again, move it back and apply
-the new generation. Home Manager removes its own old link on activation; it does
-not remove an independently installed copy.
-
-The public `gkstack` flake installs `unslop` on both hosts, with automatic
-invocation enabled. Its other skills are not installed by this configuration.
-Before switching, inspect and preserve any existing `~/.agents/skills/unslop`
-link or directory outside that path. The current PC link points to a local
-gkstack checkout; move it to a safe backup first. The existing
-`~/.codex/skills/unslop` link can remain. Update the source from dotfiles with
-`nix flake update gkstack`. `wizard` is
-now shared on both hosts. It has been activated on the PC; on the laptop, inspect
-the existing target for conflicts before applying the configuration. Other local
-skills are outside this configuration. A copy already
-installed by another mechanism can remain discoverable even when its repository
-version is disabled. Inspect each machine separately and preserve local content
-before changing those copies. This change does not disable them on a running system.
+If `~/.agents/skills/unslop` still points to a local checkout, move that link
+to a backup outside the skills directory before the first switch. A
+`~/.codex/skills/unslop` link pointing to `~/.agents/skills/unslop` can stay.
+Home Manager updates its own existing `wizard` link on activation.
 
 Active skills use Nix store snapshots. Checkout edits require a rebuild and
 activation before agents see them; generations retain their own snapshots.
