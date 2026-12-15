@@ -1,9 +1,7 @@
-{ ... }:
+{ config, lib, ... }:
 let
-  sourceDir = ../../../configs/opencode/.config/opencode;
-in
-{
-  xdg.configFile = {
+  sourceDir = ../../../../configs/opencode/.config/opencode;
+  files = {
     "opencode/opencode.json".source = sourceDir + /opencode.json;
     "opencode/strict-shell.md".text = ''
       In OpenCode's `strict` agent, prefer the built-in read, glob, and grep tools for inspecting files.
@@ -20,4 +18,10 @@ in
     "opencode/plugins/herdr-pane-title.js".source = sourceDir + /plugins/herdr-pane-title.js;
     "opencode/plugins/wakatime.js".source = sourceDir + /plugins/wakatime.js;
   };
+in
+{
+  xdg.configFile = files;
+  dotfiles.protectedFiles = lib.optionals config.dotfiles.protectStowFiles (
+    map (name: ".config/${name}") (builtins.attrNames files)
+  );
 }

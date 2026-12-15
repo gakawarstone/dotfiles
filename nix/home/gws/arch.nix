@@ -1,23 +1,12 @@
 {
   imports = [
     ./common.nix
-    ./arch-bat.nix
-    ./arch-lazygit.nix
-    ./arch-zathura.nix
+    ./desktop/arch-commands.nix
     ./arch-opencode.nix
-    ./arch-starship.nix
-    ./arch-yazi.nix
-    ./arch-okular.nix
-    ./arch-fish.nix
     ./arch-fonts.nix
-    ./arch-screen.nix
-    ./arch-toggle-theme.nix
-    ./arch-tgsend.nix
     ./arch-mobile-screen.nix
-    ./arch-webcam.nix
     ./arch-ps5.nix
     ./arch-xdg-links.nix
-    ./arch-lock.nix
     ./arch-hyprland.nix
     ./foot.nix
     ./quickshell.nix
@@ -27,6 +16,8 @@
     ./idea-plugins.nix
   ];
 
+  dotfiles.protectStowFiles = true;
+  dotfiles.yazi.portproton = true;
   home.username = "gws";
   home.homeDirectory = "/home/gws";
   home.stateVersion = "26.05";

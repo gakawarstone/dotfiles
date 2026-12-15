@@ -1,5 +1,9 @@
 {
   imports = [
+    ./lib/protected-files.nix
+    ./apps/configs.nix
+    ./apps/opencode.nix
+    ./apps/yazi.nix
     ./shared-skills.nix
     ./codex.nix
     ./gtk.nix

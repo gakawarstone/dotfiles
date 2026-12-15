@@ -2,7 +2,7 @@ return {
     terminal = "foot",
     file_manager = "dolphin",
     menu = "wofi --show run",
-    lockscreen = "swaylock --daemonize --color 1e1e2e",
+    lockscreen = "lock",
     screen = "screen area",
     -- Plain Hyprland does not start graphical-session.target.
     start_activity_watcher = [[

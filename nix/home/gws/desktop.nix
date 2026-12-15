@@ -9,7 +9,7 @@ let
     name = "lock";
     runtimeInputs = [ pkgs.swaylock ];
     text = ''
-      swaylock --daemonize --color 1e1e2e
+      exec ${pkgs.bash}/bin/bash ${../../../bins/lock}
     '';
   };
   screen = pkgs.writeShellApplication {

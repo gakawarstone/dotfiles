@@ -1,9 +1,3 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
 let
   theme = ../../../configs/thunderbird/.config/thunderbird/mocha-mauve.xpi;
 in
@@ -15,7 +9,5 @@ in
       install_url = "file://${theme}";
     };
   };
-  home.activation.checkThunderbirdPolicyOwnership = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
-    ${pkgs.bash}/bin/bash ${./check-thunderbird-policy-target.sh} ${lib.escapeShellArg "${config.xdg.dataHome}/thunderbird-dotfiles"}
-  '';
+  dotfiles.protectedFiles = [ ".local/share/thunderbird-dotfiles/policies.json" ];
 }

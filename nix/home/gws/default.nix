@@ -2,19 +2,12 @@
 {
   imports = [
     ./common.nix
-    ./bat.nix
-    ./lazygit.nix
-    ./yazi.nix
-    ./zathura.nix
-    ./okular.nix
     ./thunderbird.nix
-    ./opencode.nix
     ./packages.nix
     ./development.nix
     ./editor.nix
     ./fish.nix
     ./laptop-desktop-config.nix
-    ./starship.nix
     ./energy-meter.nix
     ./git.nix
     ./ssh.nix
