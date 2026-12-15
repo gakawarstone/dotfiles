@@ -7,7 +7,6 @@
     ./development.nix
     ./editor.nix
     ./fish.nix
-    ./laptop-desktop-config.nix
     ./energy-meter.nix
     ./git.nix
     ./ssh.nix

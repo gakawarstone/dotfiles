@@ -6,6 +6,7 @@
     ./apps/yazi.nix
     ./shared-skills.nix
     ./codex.nix
+    ./desktop
     ./gtk.nix
     ./helium-userstyles.nix
     ./herdr.nix

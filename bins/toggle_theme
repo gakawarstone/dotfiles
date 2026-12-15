@@ -1,44 +1,8 @@
 #!/bin/bash
 
-# Define paths
 DOTFILES="$HOME/dotfiles"
-HYPR_DIR="$DOTFILES/configs/hyprland/.config/hypr"
-FOOT_DIR="$DOTFILES/configs/foot/.config/foot"
-QUICKSHELL_DIR="$DOTFILES/configs/quickshell/.config/quickshell"
-THEME_STATE=${DOTFILES_THEME_STATE:-}
-
-detect_target_from_symlink() {
-    # Detect current theme by checking where theme.conf points to
-    if [ -L "$HYPR_DIR/theme.conf" ]; then
-        CURRENT=$(readlink "$HYPR_DIR/theme.conf")
-        if [[ "$CURRENT" == *"mocha.conf"* ]]; then
-            echo "latte"
-        else
-            echo "mocha"
-        fi
-    else
-        # Default to mocha if symlink doesn't exist
-        echo "mocha"
-    fi
-}
-
-detect_target_from_portal() {
-    local COLOR_SCHEME
-
-    COLOR_SCHEME=$(gdbus call \
-        --session \
-        --dest org.freedesktop.portal.Desktop \
-        --object-path /org/freedesktop/portal/desktop \
-        --method org.freedesktop.portal.Settings.Read \
-        org.freedesktop.appearance \
-        color-scheme 2>/dev/null) || return 1
-
-    case "$COLOR_SCHEME" in
-        *"uint32 1"*) echo "latte" ;; # Portal currently prefers dark
-        *"uint32 2"*) echo "mocha" ;; # Portal currently prefers light
-        *) return 1 ;; # No preference or unsupported response
-    esac
-}
+THEME_STATE=${DOTFILES_THEME_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-theme}
+QUICKSHELL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
 
 sync_portal_preference() {
     if ! command -v gsettings >/dev/null 2>&1; then
@@ -86,53 +50,20 @@ restart_quickshell() {
     return 1
 }
 
-if [[ -n $THEME_STATE ]]; then
-    QUICKSHELL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
-    case "$(readlink -- "$THEME_STATE/current")" in
-        mocha) TARGET=latte ;;
-        latte) TARGET=mocha ;;
-        *) echo "Invalid desktop theme selection: $THEME_STATE/current" >&2; exit 1 ;;
-    esac
-    if [[ ! -d $THEME_STATE/$TARGET ]]; then
-        echo "Desktop theme files are missing: $THEME_STATE/$TARGET" >&2
+case "$(readlink -- "$THEME_STATE/current")" in
+    mocha) TARGET=latte ;;
+    latte) TARGET=mocha ;;
+    *) echo "Invalid desktop theme selection: $THEME_STATE/current" >&2; exit 1 ;;
+esac
+for file in theme.conf hyprpaper.conf Theme.qml foot.ini gtk.css; do
+    if [[ ! -f $THEME_STATE/$TARGET/$file ]]; then
+        echo "Desktop theme file is missing: $THEME_STATE/$TARGET/$file" >&2
         exit 1
     fi
-else
-    TARGET=$(detect_target_from_portal || detect_target_from_symlink)
-    # Only replace theme links. A regular file may contain local settings.
-    for path in "$HYPR_DIR/theme.conf" "$HYPR_DIR/hyprpaper.conf" \
-                "$FOOT_DIR/theme.ini" "$QUICKSHELL_DIR/Theme.qml"; do
-        if [ -d "$path" ] || { [ -e "$path" ] && [ ! -L "$path" ]; }; then
-            echo "Cannot replace non-symlink: $path" >&2
-            exit 1
-        fi
-    done
-fi
-
-# The helper validates its own state before changing the GTK palette.
-if [ -e "$HOME/.local/bin/sync_gtk_theme" ] || [ -L "$HOME/.local/bin/sync_gtk_theme" ]; then
-    "$HOME/.local/bin/sync_gtk_theme" "$TARGET" || exit 1
-elif command -v sync_gtk_theme >/dev/null 2>&1; then
-    sync_gtk_theme "$TARGET" || exit 1
-fi
+done
 
 echo "Switching theme to: $TARGET"
-
-if [[ -n $THEME_STATE ]]; then
-    ln -sfnT -- "$TARGET" "$THEME_STATE/current" || exit 1
-elif [[ "$TARGET" == "mocha" ]]; then
-    # Swap symlinks in dotfiles repo
-    ln -sf mocha.conf "$HYPR_DIR/theme.conf" || exit 1
-    ln -sf mocha_hyprpaper.conf "$HYPR_DIR/hyprpaper.conf" || exit 1
-    ln -sf mocha.ini "$FOOT_DIR/theme.ini" || exit 1
-    ln -sf Mocha.qml "$QUICKSHELL_DIR/Theme.qml" || exit 1
-else
-    # Swap symlinks in dotfiles repo
-    ln -sf latte.conf "$HYPR_DIR/theme.conf" || exit 1
-    ln -sf latte_hyprpaper.conf "$HYPR_DIR/hyprpaper.conf" || exit 1
-    ln -sf latte.ini "$FOOT_DIR/theme.ini" || exit 1
-    ln -sf Latte.qml "$QUICKSHELL_DIR/Theme.qml" || exit 1
-fi
+ln -sfnT -- "$TARGET" "$THEME_STATE/current" || exit 1
 
 sync_portal_preference
 

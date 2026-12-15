@@ -39,15 +39,7 @@ Nix installation before starting.
    make init
    ```
 
-3. **Set the default Foot theme on a fresh checkout.** Home Manager renders
-   `foot.ini` with the font size for this profile. Use `toggle_theme` to change the
-   selected theme after setup.
-
-   ```bash
-   ln -sfn mocha.ini configs/foot/.config/foot/theme.ini
-   ```
-
-4. **Build and activate the Home Manager generation.** Preserve any existing
+3. **Build and activate the Home Manager generation.** Preserve any existing
    files that Home Manager reports as conflicts before retrying activation.
 
    ```bash
@@ -55,6 +47,12 @@ Nix installation before starting.
      '.#homeConfigurations."gws@arch".activationPackage') &&
      "$activation_package/activate"
    ```
+
+   Both machines use the same theme selector. The first activation reads the
+   old Hyprland theme link and defaults to Mocha. Use `toggle_theme` after
+   activation. On Arch, edits to existing desktop files in `~/dotfiles` are live.
+   Reapply Home Manager after adding, removing or renaming top-level files in
+   Hyprland, Quickshell, Kaufland or Parcel Tracker.
 
    For Zen, apply Home Manager again after the browser creates its default
    profile on first launch. See the [Zen setup](configs/zen/readme.md).

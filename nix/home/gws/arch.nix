@@ -7,9 +7,6 @@
     ./arch-mobile-screen.nix
     ./arch-ps5.nix
     ./arch-xdg-links.nix
-    ./arch-hyprland.nix
-    ./foot.nix
-    ./quickshell.nix
     ./arch-thunderbird-theme.nix
     ./arch-sunshine.nix
     ./arch-zen.nix
@@ -17,6 +14,7 @@
   ];
 
   dotfiles.protectStowFiles = true;
+  dotfiles.editableDesktop = true;
   dotfiles.yazi.portproton = true;
   home.username = "gws";
   home.homeDirectory = "/home/gws";

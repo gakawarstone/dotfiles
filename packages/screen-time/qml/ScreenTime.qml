@@ -13,7 +13,7 @@ Scope {
     property var report: ({ status: "no_data", apps: [], buckets: [] })
     property var selectedScreen: null
     property bool refreshPending: false
-    readonly property string script: (Quickshell.env("HOME") || "") + "/dotfiles/packages/screen-time/screen-time.py"
+    readonly property string script: Quickshell.shellPath("scripts/screen-time.py")
     readonly property string fontName: "MonaspiceKr Nerd Font"
     readonly property var apps: report.apps || []
     readonly property var buckets: report.buckets || []

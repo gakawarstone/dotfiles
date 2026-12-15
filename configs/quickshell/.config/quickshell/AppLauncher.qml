@@ -19,12 +19,9 @@ Scope {
     readonly property int rowHeight: 68
     readonly property string query: searchField.text.trim()
     readonly property var searchVariants: queryVariants(query)
-    readonly property string editableConfigRoot: ""
-    readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
-    readonly property string hyprlandConfig: editableConfigRoot
-        ? editableConfigRoot + "/hyprland/.config/hypr/hyprland.lua" : configHome + "/hypr/hyprland.lua"
-    readonly property string quickshellConfig: editableConfigRoot
-        ? editableConfigRoot + "/quickshell/.config/quickshell/shell.qml" : configHome + "/quickshell/shell.qml"
+    readonly property string editableConfigRoot: Quickshell.env("HOME") + "/dotfiles/configs"
+    readonly property string hyprlandConfig: editableConfigRoot + "/hyprland/.config/hypr/hyprland.lua"
+    readonly property string quickshellConfig: editableConfigRoot + "/quickshell/.config/quickshell/shell.qml"
 
     // Mapping from the Russian keyboard layout to the US layout, so that
     // typing "кув" (what "red" produces on a Russian keyboard) also matches "red".
