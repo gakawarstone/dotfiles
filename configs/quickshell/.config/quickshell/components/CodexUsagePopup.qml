@@ -9,10 +9,10 @@ BarPopup {
 
     property bool available: false
     property string detail: "No Codex usage snapshot"
-    property string statusColor: "muted"
-    property int primaryUsed: 0
+    required property color primaryAccent
+    property int primaryTarget: -1
     property int primaryLeft: 0
-    property int secondaryUsed: 0
+    property int secondaryTarget: -1
     property int secondaryLeft: 0
     property string primaryReset: "?"
     property string secondaryReset: "?"
@@ -24,14 +24,118 @@ BarPopup {
     property bool reserveLimitReached: false
     readonly property string popupFont: "MonaspiceKr Nerd Font"
 
-    function barColor(value) {
-        if (value > 50) return Theme.green
-        if (value > 25) return Theme.yellow
-        return Theme.red
-    }
-
     implicitWidth: content.width
     implicitHeight: content.height
+
+    component PaceCard: Rectangle {
+        id: card
+        required property string label
+        required property int remaining
+        required property int target
+        required property string resetTime
+        required property color accent
+        readonly property int delta: target - remaining
+
+        Layout.fillWidth: true
+        implicitHeight: rows.implicitHeight + 20
+        color: "#29283e"
+        radius: 11
+
+        ColumnLayout {
+            id: rows
+            anchors.fill: parent
+            anchors.margins: 10
+            spacing: 8
+
+            RowLayout {
+                spacing: 8
+                Text {
+                    text: card.remaining + "%"
+                    color: card.accent
+                    font.family: popup.popupFont
+                    font.pixelSize: 22
+                    font.bold: true
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: card.label
+                    color: Theme.text
+                    font.family: popup.popupFont
+                    font.pixelSize: 12
+                }
+                Text {
+                    text: card.resetTime
+                    color: Theme.subtext1
+                    font.family: popup.popupFont
+                    font.pixelSize: 11
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 13
+                radius: 4
+                color: "#39374e"
+
+                Item {
+                    anchors.fill: parent
+                    clip: true
+                    Repeater {
+                        model: Math.ceil(parent.width / 7) + 2
+                        Rectangle {
+                            required property int index
+                            x: index * 7 - 5
+                            y: -4
+                            width: 1
+                            height: 21
+                            rotation: 40
+                            color: "#49465d"
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: parent.width * card.remaining / 100
+                    height: parent.height
+                    radius: 4
+                    color: card.accent
+                }
+
+                Rectangle {
+                    visible: card.target >= 0
+                    x: Math.round((parent.width - width) * card.target / 100)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 6
+                    height: parent.height + 8
+                    color: Theme.base
+                    radius: 3
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 2
+                        color: "#eeeaff"
+                        radius: 1
+                    }
+                }
+            }
+
+            RowLayout {
+                visible: card.target >= 0
+                Text {
+                    Layout.fillWidth: true
+                    text: "Target " + card.target + "%"
+                    color: Theme.subtext1
+                    font.family: popup.popupFont
+                    font.pixelSize: 11
+                }
+                Text {
+                    text: card.delta > 3 ? "↗ Ahead of pace" : card.delta < -3 ? "↘ Under pace" : "→ On pace"
+                    color: card.delta > 3 ? "#ffbb96" : card.delta < -3 ? "#92dfcc" : "#d5c6ff"
+                    font.family: popup.popupFont
+                    font.pixelSize: 12
+                }
+            }
+        }
+    }
 
     component LimitRow: RowLayout {
         required property string label
@@ -92,7 +196,7 @@ BarPopup {
 
                 Text {
                     text: "󰚩"
-                    color: Theme.red
+                    color: popup.primaryAccent
                     font.family: popup.popupFont
                     font.pixelSize: 21
                 }
@@ -120,78 +224,20 @@ BarPopup {
                 Layout.fillWidth: true
                 spacing: 12
 
-                Rectangle {
-                    id: primaryCard
-                    readonly property color accent: popup.barColor(popup.primaryLeft)
-                    Layout.fillWidth: true
-                    implicitHeight: primaryColumn.implicitHeight + 24
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: Qt.alpha(primaryCard.accent, 0.15) }
-                        GradientStop { position: 1; color: Qt.alpha(primaryCard.accent, 0.08) }
-                    }
-                    radius: 13
-
-                    ColumnLayout {
-                        id: primaryColumn
-                        anchors.fill: parent
-                        anchors.margins: 12
-                        spacing: 3
-
-                        RowLayout {
-                            Layout.fillWidth: true
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: "5 hours"
-                                color: Theme.subtext0
-                                font.family: popup.popupFont
-                                font.pixelSize: 11
-                            }
-
-                            Text {
-                                text: "Reset in"
-                                color: Theme.subtext0
-                                font.family: popup.popupFont
-                                font.pixelSize: 11
-                            }
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: popup.primaryLeft + "%"
-                                color: primaryCard.accent
-                                font.family: popup.popupFont
-                                font.pixelSize: 32
-                                font.bold: true
-                            }
-
-                            Text {
-                                text: popup.primaryReset
-                                color: Theme.rosewater
-                                font.family: popup.popupFont
-                                font.pixelSize: 32
-                                font.bold: true
-                            }
-                        }
-
-                        UsageBar {
-                            Layout.fillWidth: true
-                            Layout.topMargin: 4
-                            value: popup.primaryLeft
-                            fillColor: primaryCard.accent
-                        }
-                    }
+                PaceCard {
+                    label: "Session"
+                    remaining: popup.primaryLeft
+                    target: popup.primaryTarget
+                    resetTime: popup.primaryReset
+                    accent: popup.primaryAccent
                 }
 
-                LimitRow {
-                    label: "Week"
+                PaceCard {
+                    label: "Weekly"
                     remaining: popup.secondaryLeft
+                    target: popup.secondaryTarget
                     resetTime: popup.secondaryReset
-                    accent: popup.barColor(popup.secondaryLeft)
+                    accent: "#a6c8ff"
                 }
 
                 LimitRow {

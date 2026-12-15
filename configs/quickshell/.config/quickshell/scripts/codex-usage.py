@@ -20,7 +20,7 @@ def format_reset(seconds):
     if seconds <= 0:
         return "now"
 
-    minutes = seconds // 60
+    minutes = (seconds + 59) // 60
     if minutes < 60:
         return f"{minutes}m"
 
@@ -31,17 +31,29 @@ def format_reset(seconds):
             return f"{hours}h {remaining_minutes}m"
         return f"{hours}h"
 
-    return f"{hours // 24}d"
+    days, hours = divmod(hours, 24)
+    return f"{days}d {hours}h" if hours else f"{days}d"
 
 
-def format_duration_clock(seconds):
-    if seconds is None:
-        return "?"
-    if seconds <= 0:
-        return "0:00"
+def format_countdown(seconds):
+    if seconds < 60:
+        return "<1м"
+    minutes = (seconds + 59) // 60
+    if minutes < 60:
+        return f"{minutes}м"
+    hours, minutes = divmod(minutes, 60)
+    if hours < 24:
+        return f"{hours}ч" + (f"{minutes}м" if minutes else "")
+    days, hours = divmod(hours, 24)
+    return f"{days}д" + (f"{hours}ч" if hours else "")
 
-    minutes = seconds // 60
-    return f"{minutes // 60}:{minutes % 60:02d}"
+
+def pace_target(window, default_seconds):
+    remaining = window.get("reset_after_seconds")
+    duration = window.get("limit_window_seconds") or default_seconds
+    if remaining is None or window.get("used_percent") is None or duration <= 0:
+        return None
+    return max(0, min(100, round(100 * remaining / duration)))
 
 
 def format_reset_at(seconds):
@@ -185,8 +197,18 @@ lowest = min(primary_remaining, secondary_remaining)
 standard_exhausted = bool(limits.get("limit_reached")) or lowest == 0
 using_reserve = standard_exhausted and reserve_allowed and reserve_remaining > 0
 
+text = str(primary_remaining)
 if using_reserve:
+    text = f"L{reserve_remaining}"
     color = "luna"
+elif standard_exhausted:
+    resets = [
+        window.get("reset_after_seconds")
+        for window, left in ((primary, primary_remaining), (secondary, secondary_remaining))
+        if left == 0
+    ]
+    text = format_countdown(max(resets)) if resets and None not in resets else "0"
+    color = "peach"
 elif lowest <= 30:
     color = "red"
 elif lowest <= 50:
@@ -194,19 +216,21 @@ elif lowest <= 50:
 else:
     color = "green"
 
-burn_time = primary_reset_seconds is not None and 0 <= primary_reset_seconds <= 60 * 60
+burn_time = not standard_exhausted and primary_reset_seconds is not None and 0 <= primary_reset_seconds <= 60 * 60
 
 print(json.dumps({
     "ok": True,
-    "text": f"L{reserve_remaining}" if using_reserve else str(primary_remaining),
+    "text": text,
     "burn_time": burn_time,
     "color": color,
     "primary": primary_remaining,
     "secondary": secondary_remaining,
     "primary_used": primary_used,
     "secondary_used": secondary_used,
-    "primary_reset": format_duration_clock(primary_reset_seconds),
-    "secondary_reset": format_reset_at(secondary.get('reset_after_seconds')),
+    "primary_target": pace_target(primary, 5 * 3600),
+    "secondary_target": pace_target(secondary, 7 * 86400),
+    "primary_reset": format_reset(primary_reset_seconds),
+    "secondary_reset": format_reset(secondary.get('reset_after_seconds')),
     "reserve_available": reserve_available,
     "reserve_allowed": reserve_allowed,
     "reserve_used": reserve_used,
