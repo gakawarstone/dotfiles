@@ -5,9 +5,14 @@ import Quickshell.Io
 import QtQuick
 import "."
 import "./components"
+import "./services"
 
 ShellRoot {
     id: shellRoot
+
+    readonly property string hostname: hostnameFile.text().trim()
+    readonly property bool isPc: hostname === "archlinux"
+    readonly property bool isLaptop: hostname === "gklaptop"
 
     FileView {
         id: hostnameFile
@@ -23,7 +28,18 @@ ShellRoot {
 
     BarWidgetSettings {
         id: barWidgetSettings
-        isLaptop: hostnameFile.text().trim() === "gklaptop"
+        isPc: shellRoot.isPc
+        isLaptop: shellRoot.isLaptop
+    }
+
+    CodexStatus {
+        id: codexStatus
+        active: barWidgetSettings.ready && barWidgetSettings.isShown("showCodexUsage")
+    }
+
+    MediaSpectrum {
+        id: mediaSpectrum
+        active: barWidgetSettings.ready && barWidgetSettings.isShown("showMedia")
     }
 
     AppLauncher {}
@@ -33,7 +49,7 @@ ShellRoot {
     Ps5LaunchWindow {}
 
     Connections {
-        target: hostnameFile.text().trim() === "archlinux"
+        target: shellRoot.isPc
             ? Bluetooth.devices.values.find(device => device.address === "34:6F:3F:F3:28:99") ?? null
             : null
 
@@ -70,7 +86,8 @@ ShellRoot {
                 id: bar
                 anchors.fill: parent
                 screen: modelData
-                hostname: hostnameFile.text().trim()
+                codexSnapshot: codexStatus.snapshot
+                spectrum: mediaSpectrum.levels
                 widgetSettings: barWidgetSettings
                 pomoState: globalPomoState
                 notificationController: notificationCenter

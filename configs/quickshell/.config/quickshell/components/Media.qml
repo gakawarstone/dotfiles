@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Services.Mpris
-import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
@@ -16,7 +15,7 @@ MouseArea {
         return selected || players.find(p => p.isPlaying) || players[0] || null;
     }
     property bool menuOpen: false
-    property var levels: [0, 0, 0, 0, 0]
+    required property var levels
 
     Layout.fillHeight: true
     implicitWidth: island.implicitWidth
@@ -30,20 +29,6 @@ MouseArea {
     }
     onPlayersChanged: {
         if (!players.some(p => p.dbusName === selectedPlayer)) selectedPlayer = "";
-    }
-
-    Process {
-        command: ["python3", Quickshell.shellPath("scripts/media-spectrum.py")]
-        running: root.player !== null && root.player.isPlaying && root.visible
-        stdout: SplitParser {
-            onRead: data => {
-                const values = data.split(",").map(Number);
-                if (values.length === 5 && values.every(Number.isFinite)) root.levels = values;
-            }
-        }
-        onRunningChanged: {
-            if (!running) root.levels = [0, 0, 0, 0, 0];
-        }
     }
 
     Rectangle {

@@ -3,7 +3,7 @@
 The VPN setup is maintained in this repository. Nix paths below are relative
 to `~/dotfiles/nix`.
 `modules/system/base.nix` installs OpenConnect, its NetworkManager plugin,
-and the MTU hook. `modules/desktop/hyprland.nix` provides the panel's runtime
+and the MTU hook. `modules/desktop/quickshell.nix` provides the panel's runtime
 commands. The same `~/dotfiles` checkout contains the Quickshell panel,
 VPN helper, and its regression tests.
 
@@ -21,7 +21,7 @@ profile; credentials are entered interactively on each login.
 
 Home Manager provides the Quickshell VPN panel. Its helper must recognize the NixOS plugin path,
 `/run/current-system/sw/lib/NetworkManager/VPN/nm-openconnect-service.name`.
-`modules/desktop/hyprland.nix` puts Nix-provided `nmcli`, OpenConnect, Python,
+`modules/desktop/quickshell.nix` puts Nix-provided `nmcli`, OpenConnect, Python,
 and Foot on Quickshell's command path. NixOS dependencies are installed by
 rebuilding this configuration; the panel's pacman installer is only for Arch.
 If the panel reports **VPN unavailable**, check `systemctl is-active

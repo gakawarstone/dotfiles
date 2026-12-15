@@ -11,30 +11,32 @@ import "./components"
 PopupWindow {
     id: root
 
+    required property bool isPc
     required property bool isLaptop
-    readonly property var labels: ({
-        showWorkspaces: "Рабочие столы",
-        center: "По центру",
-        showMedia: "Медиа",
-        right: "Справа",
-        showNetworkSpeed: "Скорость сети",
-        showCodexUsage: "Использование Codex",
-        showWifi: "Wi-Fi",
-        showHsflVpn: "HSFL VPN",
-        showPs5: "PS5 Pro",
-        showLanMouse: "LanMouse",
-        showPomodoro: "Pomodoro",
-        showVolume: "Громкость",
-        showMicrophone: "Микрофон",
-        showCpu: "Процессор",
-        showBluetooth: "Bluetooth",
-        showBattery: "Батарея",
-        showKeyboardLayout: "Раскладка клавиатуры",
-        showNotificationIndicator: "Уведомления"
+    property bool ready: false
+    readonly property var widgets: ({
+        showWorkspaces: { label: "Рабочие столы", shown: true },
+        center: { label: "По центру" },
+        showMedia: { label: "Медиа", shown: true },
+        right: { label: "Справа" },
+        showNetworkSpeed: { label: "Скорость сети", shown: !isPc && !isLaptop },
+        showCodexUsage: { label: "Использование Codex", shown: true },
+        showWifi: { label: "Wi-Fi", shown: isPc || isLaptop },
+        showHsflVpn: { label: "HSFL VPN", shown: !isPc },
+        showPs5: { label: "PS5 Pro", shown: isPc },
+        showLanMouse: { label: "LanMouse", shown: !isPc && !isLaptop },
+        showPomodoro: { label: "Pomodoro", shown: !isLaptop },
+        showVolume: { label: "Громкость", shown: !isLaptop },
+        showMicrophone: { label: "Микрофон", shown: !isLaptop },
+        showCpu: { label: "Процессор", shown: isLaptop },
+        showBluetooth: { label: "Bluetooth", shown: true },
+        showBattery: { label: "Батарея", shown: true },
+        showKeyboardLayout: { label: "Раскладка клавиатуры", shown: true },
+        showNotificationIndicator: { label: "Уведомления", shown: !isPc && !isLaptop }
     })
     property var overrides: ({})
     readonly property var defaultOrder: {
-        const keys = Object.keys(labels);
+        const keys = Object.keys(widgets);
         if (isLaptop) {
             keys.splice(keys.indexOf("showWifi"), 1);
             keys.splice(keys.indexOf("showCpu"), 0, "showWifi");
@@ -55,6 +57,10 @@ PopupWindow {
         root.anchor.rect.x = Math.round(Math.max(0, Math.min(x, bar.width - root.implicitWidth)));
         root.anchor.rect.y = bar.height + 4;
         root.visible = true;
+    }
+
+    function isShown(key: string): bool {
+        return overrides[key] ?? widgets[key]?.shown ?? false
     }
 
     function setWidgetVisible(key: string, visible: bool): void {
@@ -99,6 +105,7 @@ PopupWindow {
             .filter((key, i, all) => root.defaultOrder.includes(key) && all.indexOf(key) === i);
         if (keys.includes("center") && keys.indexOf("center") < keys.indexOf("right"))
             root.order = keys.concat(root.defaultOrder.filter(key => !keys.includes(key)));
+        root.ready = true;
     }
 
     Shortcut {
@@ -196,7 +203,7 @@ PopupWindow {
                         Text {
                             visible: row.header
                             anchors.verticalCenter: parent.verticalCenter
-                            text: row.index === 0 ? "Слева" : root.labels[row.key]
+                            text: row.index === 0 ? "Слева" : root.widgets[row.key].label
                             color: Theme.mauve
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
@@ -238,8 +245,8 @@ PopupWindow {
                                 Layout.fillWidth: true
                                 padding: 4
                                 spacing: 9
-                                text: root.labels[row.key] ?? ""
-                                checked: !row.header && !!root.anchor.item?.[row.key]
+                                text: root.widgets[row.key]?.label ?? ""
+                                checked: !row.header && root.isShown(row.key)
                                 onToggled: root.setWidgetVisible(row.key, checked)
                                 font.pixelSize: 13
                                 palette.windowText: checked ? Theme.text : Theme.subtext0

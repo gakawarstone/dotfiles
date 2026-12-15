@@ -2,7 +2,7 @@
 
 .PHONY: init check check-tests build switch
 init:
-	sudo pacman -S --noconfirm curl flatpak jq python uv swaylock
+	sudo pacman -S --needed --noconfirm curl flatpak jq python python-pillow libpulse fd uv swaylock
 
 check check-tests build switch:
 	$(MAKE) -C nix $@
