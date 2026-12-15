@@ -6,11 +6,10 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-PopupWindow {
+BarPopup {
     id: popup
 
     readonly property string popupFont: "MonaspiceKr Nerd Font"
-    property var anchorItem
     property var adapter: Bluetooth.defaultAdapter
     readonly property bool powered: adapter?.enabled ?? false
     readonly property var devices: powered ? Bluetooth.devices.values : []
@@ -18,12 +17,8 @@ PopupWindow {
     readonly property var primaryDevice: devices.find(device => device.connected && device.address === preferredAddress)
         ?? devices.find(device => device.connected) ?? null
 
-    color: "transparent"
     implicitWidth: 346
     implicitHeight: column.implicitHeight + 10
-    anchor.item: anchorItem
-    anchor.rect.x: (anchorItem?.width ?? 0) - width
-    anchor.rect.y: (anchorItem?.height ?? 0) + 5
 
     Rectangle {
         anchors.fill: parent

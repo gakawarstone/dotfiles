@@ -36,6 +36,12 @@ Rectangle {
     readonly property bool showKeyboardLayout: widgetOverrides.showKeyboardLayout ?? true
     readonly property bool showNotificationIndicator: widgetOverrides.showNotificationIndicator ?? (hostname !== "archlinux" && !isLaptop)
 
+    AudioPopup {
+        id: audioPopup
+        anchorItem: root
+        visible: false
+    }
+
     GridLayout {
         anchors.fill: parent
         anchors.leftMargin: 25
@@ -109,14 +115,14 @@ Rectangle {
             Layout.fillHeight: true
             active: root.showVolume
             visible: active
-            sourceComponent: Volume {}
+            sourceComponent: Volume { popup: audioPopup }
         }
         Loader {
             Layout.column: root.order.indexOf("showMicrophone")
             Layout.fillHeight: true
             active: root.showMicrophone
             visible: active
-            sourceComponent: Microphone {}
+            sourceComponent: Microphone { popup: audioPopup }
         }
         Loader {
             Layout.column: root.order.indexOf("showCpu")

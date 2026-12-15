@@ -1,7 +1,8 @@
+import Quickshell.Services.Pipewire
 import ".."
 
 AudioControl {
-    audioNode: "@DEFAULT_AUDIO_SINK@"
+    node: Pipewire.defaultAudioSink
     label: "Volume"
     icon: {
         if (muted || volume === 0) return "󰝟";
@@ -10,5 +11,4 @@ AudioControl {
         return "󰕾";
     }
     accentColor: Theme.blue
-    popupMutedIconColor: Theme.overlay0
 }

@@ -4,10 +4,9 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-PopupWindow {
+BarPopup {
     id: popup
 
-    required property var anchorItem
     property string connectionName: "Ethernet"
     property string interfaceName: ""
     property string ipAddress: "--"
@@ -40,12 +39,8 @@ PopupWindow {
         if (popup.gateway !== "--" && !pingInfo.running) pingInfo.running = true;
     }
 
-    color: "transparent"
-    width: content.width
-    height: content.height
-    anchor.item: popup.anchorItem
-    relativeX: popup.anchorItem ? popup.anchorItem.width - width : 0
-    relativeY: popup.anchorItem ? popup.anchorItem.height + 5 : 0
+    implicitWidth: content.width
+    implicitHeight: content.height
 
     onVisibleChanged: {
         if (visible) refresh();

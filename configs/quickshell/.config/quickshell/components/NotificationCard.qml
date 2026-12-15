@@ -2,11 +2,12 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
-import "Telegram.js" as Telegram
+import "NotificationGroups.js" as Groups
 
 Rectangle {
     id: root
 
+    property string desktopEntry: ""
     property string appName: ""
     property string appIcon: ""
     property string notificationImage: ""
@@ -15,7 +16,10 @@ Rectangle {
     property var chat: []
     property bool expanded: false
     readonly property var messages: chat.length ? (expanded ? chat : chat.slice(-3)).map(n => n.body) : [body]
-    readonly property bool isZamay: chat.length > 0 && Telegram.isZamay(summary)
+    readonly property bool isDiscord: Groups.isDiscord(root)
+    readonly property bool isZamay: !isDiscord && chat.length > 0 && Groups.isZamay(summary)
+    readonly property bool isGkbot: !isDiscord && chat.length > 0 && /^gkbot$/i.test(summary.trim())
+    readonly property bool isPs5: appName === "PS5 Pro" && accentOverride !== ""
     property string accentOverride: ""
     property string illustration: ""
     property string actionLabel: ""
@@ -25,7 +29,7 @@ Rectangle {
     property var clickAction: closeAction
     property bool interactive: true
 
-    readonly property bool isT3: /^(?:com\.t3tools\.)?t3[ -]?code(?:[ -]\(?nightly\)?)?$/i.test(appName.trim())
+    readonly property bool isT3: Groups.isT3(root)
     readonly property color ink: "#1e1e2e"
     readonly property color fill: accentOverride ? accentOverride
         : urgency === 2 ? "#f7abc0" : urgency === 0 ? "#d0d5e6" : "#a9caff"
@@ -44,14 +48,52 @@ Rectangle {
         enabled: root.interactive
         hoverEnabled: root.interactive
         cursorShape: Qt.PointingHandCursor
-        onClicked: if (root.clickAction) root.clickAction()
+        acceptedButtons: root.chat.length > 3 ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton) root.expanded = !root.expanded
+            else if (root.clickAction) root.clickAction()
+        }
     }
 
     Loader {
         id: custom
-        active: root.isT3 || root.isZamay
+        active: root.isDiscord || root.isT3 || root.isZamay || root.isGkbot || root.isPs5
         width: parent.width
-        sourceComponent: root.isZamay ? poster : t3
+        sourceComponent: root.isDiscord ? discord : root.isPs5 ? ps5 : root.isZamay ? poster : root.isGkbot ? gkbot : t3
+    }
+
+    Component {
+        id: discord
+        DiscordNotificationContent {
+            summary: root.summary
+            avatar: artwork.icon
+            messages: root.messages
+            count: root.chat.length
+            expanded: root.expanded
+            timestamp: root.timestamp || Qt.formatTime(new Date(), "HH:mm")
+            hovered: mouseArea.containsMouse
+        }
+    }
+
+    Component {
+        id: gkbot
+        GkbotNotificationContent {
+            messages: root.messages
+            count: root.chat.length
+            expanded: root.expanded
+            timestamp: root.timestamp || Qt.formatTime(new Date(), "HH:mm")
+            hovered: mouseArea.containsMouse
+        }
+    }
+
+    Component {
+        id: ps5
+        Ps5NotificationContent {
+            accent: root.fill
+            status: root.body
+            timestamp: root.timestamp || Qt.formatTime(new Date(), "HH:mm")
+            hovered: mouseArea.containsMouse
+        }
     }
 
     Component {
@@ -193,8 +235,8 @@ Rectangle {
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.margins: 4
-        anchors.topMargin: root.isT3 ? 10 : 4
-        readonly property color closeColor: root.isT3 ? "#e8ddff" : root.ink
+        anchors.topMargin: root.isDiscord ? 12 : root.isT3 ? 10 : root.isPs5 ? 7 : 4
+        readonly property color closeColor: root.isDiscord ? "#b8bacc" : root.isT3 ? "#e8ddff" : root.isPs5 ? "#a2a9c5" : root.ink
         visible: !!root.closeAction
         width: 26
         height: 26

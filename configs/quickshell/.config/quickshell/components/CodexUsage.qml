@@ -7,7 +7,7 @@ import ".."
 MouseArea {
     id: root
     Layout.fillHeight: true
-    implicitWidth: layout.implicitWidth
+    implicitWidth: layout.implicitWidth + 18
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
 
@@ -16,10 +16,13 @@ MouseArea {
     property string detail: "No Codex usage snapshot"
     property bool available: false
     property string statusColor: "muted"
+    readonly property bool exhausted: statusColor === "peach"
+    readonly property color lavender: "#c4adff"
+    readonly property color accent: !available ? Theme.overlay2 : exhausted ? Theme.peach : statusColor === "luna" ? Theme.mauve : lavender
     property bool burnTime: false
-    property int primaryUsed: 0
+    property int primaryTarget: -1
     property int primaryLeft: 0
-    property int secondaryUsed: 0
+    property int secondaryTarget: -1
     property int secondaryLeft: 0
     property string primaryReset: "?"
     property string secondaryReset: "?"
@@ -36,9 +39,9 @@ MouseArea {
         detail = message
         statusColor = "muted"
         burnTime = false
-        primaryUsed = 0
+        primaryTarget = -1
         primaryLeft = 0
-        secondaryUsed = 0
+        secondaryTarget = -1
         secondaryLeft = 0
         primaryReset = "?"
         secondaryReset = "?"
@@ -48,14 +51,6 @@ MouseArea {
         reserveLeft = 0
         reserveReset = "?"
         reserveLimitReached = false
-    }
-
-    function accentColor() {
-        if (statusColor === "red") return Theme.red
-        if (statusColor === "yellow") return Theme.yellow
-        if (statusColor === "green") return Theme.green
-        if (statusColor === "luna") return Theme.mauve
-        return Theme.overlay2
     }
 
     function handleResult(exitCode, output) {
@@ -75,9 +70,9 @@ MouseArea {
             root.detail = data.detail || "No Codex usage snapshot"
             root.statusColor = data.color || "muted"
             root.burnTime = data.burn_time === true
-            root.primaryUsed = data.primary_used || 0
+            root.primaryTarget = data.primary_target ?? -1
             root.primaryLeft = data.primary || 0
-            root.secondaryUsed = data.secondary_used || 0
+            root.secondaryTarget = data.secondary_target ?? -1
             root.secondaryLeft = data.secondary || 0
             root.primaryReset = data.primary_reset || "?"
             root.secondaryReset = data.secondary_reset || "?"
@@ -112,21 +107,30 @@ MouseArea {
 
     onClicked: menuOpen = !menuOpen
 
+    Rectangle {
+        anchors.centerIn: parent
+        width: root.implicitWidth
+        height: 28
+        radius: height / 2
+        color: Qt.alpha(root.accent, root.containsMouse || root.menuOpen ? 0.23 : 0.15)
+    }
+
     RowLayout {
         id: layout
-        anchors.fill: parent
-        spacing: 8
+        anchors.centerIn: parent
+        spacing: 5
 
         Text {
             text: root.burnTime ? "󰈸" : "󰚩"
             font.pixelSize: 18
-            color: root.accentColor()
+            color: root.accent
             font.family: "MonaspiceKr Nerd Font"
         }
 
         Text {
             text: root.usage
-            color: Theme.text
+            color: root.accent
+            font.bold: true
             font.pixelSize: 14
             font.family: "MonaspiceKr Nerd Font"
         }
@@ -137,10 +141,10 @@ MouseArea {
         anchorItem: root
         available: root.available
         detail: root.detail
-        statusColor: root.statusColor
-        primaryUsed: root.primaryUsed
+        primaryAccent: root.lavender
+        primaryTarget: root.primaryTarget
         primaryLeft: root.primaryLeft
-        secondaryUsed: root.secondaryUsed
+        secondaryTarget: root.secondaryTarget
         secondaryLeft: root.secondaryLeft
         primaryReset: root.primaryReset
         secondaryReset: root.secondaryReset

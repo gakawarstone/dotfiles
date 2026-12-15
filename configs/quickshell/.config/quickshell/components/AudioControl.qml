@@ -1,4 +1,4 @@
-import Quickshell.Io
+import Quickshell.Services.Pipewire
 import QtQuick
 import QtQuick.Layouts
 import ".."
@@ -6,60 +6,39 @@ import ".."
 MouseArea {
     id: root
 
-    required property string audioNode
+    required property PwNode node
+    required property AudioPopup popup
     required property string label
     required property string icon
+    property string barIcon: icon
     required property color accentColor
     property color mutedIconColor: Theme.red
-    property color popupMutedIconColor: mutedIconColor
-    property real volume: 0
-    property bool muted: false
-    property bool startup: true
-    property bool menuOpen: false
+    readonly property real volume: node?.audio?.volume ?? 0
+    readonly property bool muted: node?.audio?.muted ?? false
+
+    PwObjectTracker { objects: root.node ? [root.node] : [] }
 
     Layout.fillHeight: true
     implicitWidth: iconText.implicitWidth
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
 
-    onVolumeChanged: {
-        if (!startup && !menuOpen) toast.trigger();
-    }
-    onMutedChanged: {
-        if (!startup && !menuOpen) toast.trigger();
-    }
-    onClicked: menuOpen = !menuOpen
-    Component.onCompleted: volumeProcess.running = true
-
-    Process {
-        id: volumeProcess
-        command: ["wpctl", "get-volume", root.audioNode]
-        stdout: StdioCollector {
-            onTextChanged: {
-                const output = text.trim();
-                if (!output) return;
-
-                const value = parseFloat(output.split(" ")[1]);
-                if (isNaN(value)) return;
-
-                root.volume = value;
-                root.muted = output.includes("[MUTED]");
-                root.startup = false;
-            }
-        }
+    onClicked: {
+        popup.anchorItem = root;
+        popup.visible = !popup.visible;
     }
 
-    Timer {
-        interval: root.menuOpen ? 200 : 500
-        running: true
-        repeat: true
-        onTriggered: volumeProcess.running = true
+    Connections {
+        target: root.node?.audio ?? null
+        enabled: !root.popup.visible && (root.node?.ready ?? false)
+        function onVolumesChanged() { toast.trigger(); }
+        function onMutedChanged() { toast.trigger(); }
     }
 
     Text {
         id: iconText
         anchors.centerIn: parent
-        text: root.icon
+        text: root.barIcon
         color: root.muted ? root.mutedIconColor : root.accentColor
         font.family: "MonaspiceKr Nerd Font"
         font.pixelSize: 18
@@ -74,23 +53,5 @@ MouseArea {
         iconColor: root.muted ? root.mutedIconColor : root.accentColor
         barColor: root.muted ? Theme.overlay0 : root.accentColor
         value: root.volume
-    }
-
-    AudioPopup {
-        visible: root.menuOpen
-        anchorItem: root
-        audioNode: root.audioNode
-        label: root.label
-        icon: root.icon
-        accentColor: root.accentColor
-        iconColor: root.muted ? root.popupMutedIconColor : root.accentColor
-        volume: root.volume
-        muted: root.muted
-
-        onVisibleChanged: {
-            if (!visible) root.menuOpen = false;
-        }
-        onVolumeUpdate: volume => root.volume = volume
-        onMuteUpdate: muted => root.muted = muted
     }
 }

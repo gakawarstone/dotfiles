@@ -4,10 +4,9 @@ import QtQuick.Layouts
 import "."
 import ".."
 
-PopupWindow {
+BarPopup {
     id: popup
 
-    required property var anchorItem
     required property var player
     required property var players
     property real shownPosition: 0
@@ -28,14 +27,8 @@ PopupWindow {
             popup.shownPosition = popup.player.position;
     }
 
-    anchor {
-        item: popup.anchorItem
-        rect.x: popup.anchorItem ? (popup.anchorItem.width - popup.implicitWidth) / 2 : 0
-        rect.y: popup.anchorItem ? popup.anchorItem.height + 5 : 0
-    }
     implicitWidth: content.width
     implicitHeight: content.height
-    color: "transparent"
 
     onPlayerChanged: updatePosition()
     onVisibleChanged: {

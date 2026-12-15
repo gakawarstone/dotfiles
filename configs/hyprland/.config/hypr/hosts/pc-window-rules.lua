@@ -43,3 +43,17 @@ end
 
 hl.on("window.open", move_gta3_trainer)
 hl.on("window.title", move_gta3_trainer)
+
+hl.window_rule({
+    name = "gta-vice-city-stories-fullscreen",
+    match = { class = "^steam_proton$", title = "^GTA Vice City Stories v.*" },
+    fullscreen = true,
+})
+
+-- Wine sets the game title after creating its window.
+hl.on("window.title", function(window)
+    if window and window.mapped and window.class == "steam_proton"
+        and window.title:match("^GTA Vice City Stories v") then
+        hl.dispatch(hl.dsp.window.fullscreen({ window = window, mode = "fullscreen", action = "set" }))
+    end
+end)

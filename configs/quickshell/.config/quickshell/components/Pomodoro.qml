@@ -1,4 +1,3 @@
-import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import ".."
@@ -23,7 +22,8 @@ MouseArea {
         property bool isRunning: false
         property bool waitingForStart: false
         property string mode: "work"
-        readonly property string modeIcon: mode === "work" ? "󱎫" : "󱐌"
+        readonly property int duration: mode === "work" ? workTime : restTime
+        readonly property real remaining: duration > 0 ? Math.min(1, Math.max(0, timeLeft / duration)) : 0
 
         signal startPromptRequested()
 
@@ -42,7 +42,7 @@ MouseArea {
         function finish() {
             isRunning = false
             mode = mode === "work" ? "rest" : "work"
-            timeLeft = mode === "rest" ? restTime : workTime
+            timeLeft = duration
             waitingForStart = true
         }
 
@@ -77,14 +77,37 @@ MouseArea {
         anchors.fill: parent
         spacing: 8
 
-        Text {
-            text: pomoState ? pomoState.modeIcon : ""
-            font.pixelSize: 18
-            color: {
-                if (!pomoState || !pomoState.isRunning) return Theme.peach // Peach when paused
-                return pomoState.mode === "work" ? Theme.red : Theme.green
+        Canvas {
+            implicitWidth: 18
+            implicitHeight: 18
+            readonly property real fraction: root.pomoState?.remaining ?? 0
+            readonly property color track: Theme.surface1
+            readonly property color accent: !root.pomoState?.isRunning ? Theme.peach
+                : root.pomoState.mode === "work" ? Theme.red : Theme.green
+
+            onFractionChanged: requestPaint()
+            onTrackChanged: requestPaint()
+            onAccentChanged: requestPaint()
+            onPaint: {
+                const ctx = getContext("2d")
+                const start = -Math.PI / 2
+                ctx.clearRect(0, 0, width, height)
+                ctx.lineWidth = 2.4
+                ctx.strokeStyle = track
+                ctx.beginPath()
+                ctx.arc(9, 9, 7, 0, 2 * Math.PI)
+                ctx.stroke()
+
+                ctx.strokeStyle = accent
+                ctx.beginPath()
+                ctx.arc(9, 9, 7, start, start + fraction * 2 * Math.PI)
+                ctx.stroke()
+
+                ctx.fillStyle = accent
+                ctx.beginPath()
+                ctx.arc(9, 9, 1.6, 0, 2 * Math.PI)
+                ctx.fill()
             }
-            font.family: "MonaspiceKr Nerd Font"
         }
 
         Text {
@@ -92,7 +115,8 @@ MouseArea {
             property int seconds: pomoState ? pomoState.timeLeft % 60 : 0
             text: minutes.toString().padStart(2, '0') + ":" + seconds.toString().padStart(2, '0')
             color: Theme.text
-            font.pixelSize: 14
+            font.pixelSize: 15
+            font.weight: Font.DemiBold
             font.family: "MonaspiceKr Nerd Font"
         }
     }

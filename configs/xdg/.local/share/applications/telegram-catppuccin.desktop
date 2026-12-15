@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Telegram — Catppuccin Mocha
+Comment=Preview and apply the Catppuccin Mocha theme in Telegram
+Exec=xdg-open "tg://addtheme?slug=ctp_mocha"
+Icon=org.telegram.desktop
+Categories=Settings;DesktopSettings;
