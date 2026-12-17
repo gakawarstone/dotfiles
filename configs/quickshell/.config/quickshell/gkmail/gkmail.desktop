@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=GKMail
+GenericName=Mail Reader
+GenericName[ru]=Просмотр почты
+Comment=Read local Thunderbird inboxes
+Comment[ru]=Чтение входящих из Thunderbird
+Exec=gkmail
+Icon=gkmail
+Terminal=false
+StartupWMClass=gkmail
+Categories=Network;Email;
+Keywords=Thunderbird;mail;inbox;
+Keywords[ru]=Thunderbird;почта;входящие;

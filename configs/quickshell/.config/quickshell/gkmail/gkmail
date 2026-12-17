@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] &&
+    hyprctl eval '
+        local window = hl.get_window("class:^gkmail$")
+        if not window or not window.mapped then
+            error("GKMail is closed")
+        end
+        hl.dispatch(hl.dsp.focus({ window = window }))
+    ' >/dev/null 2>&1
+then
+    exit 0
+fi
+
+exec qs -d -n -p "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/gkmail/shell.qml"

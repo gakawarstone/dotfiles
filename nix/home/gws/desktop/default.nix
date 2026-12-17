@@ -20,6 +20,7 @@ let
       // overrides
     );
   subApp = name: editable "${shell}/${name}" { "Theme.qml" = "${current}/Theme.qml"; };
+  mail = sources + "/${shell}/gkmail";
   isEditable = config.dotfiles.editableDesktop;
 in
 {
@@ -30,6 +31,15 @@ in
   options.dotfiles.editableDesktop = lib.mkEnableOption "desktop files from the editable checkout";
 
   config = {
+    home.packages = [
+      (pkgs.runCommand "gkmail" { } ''
+        install -Dm755 ${mail}/gkmail "$out/bin/gkmail"
+        patchShebangs "$out/bin"
+        install -Dm644 ${mail}/gkmail.desktop "$out/share/applications/gkmail.desktop"
+        install -Dm644 ${mail}/gkmail.svg "$out/share/icons/hicolor/scalable/apps/gkmail.svg"
+      '')
+    ];
+
     xdg.configFile.hypr.source =
       if isEditable then
         editable hypr {
