@@ -16,7 +16,10 @@
     ../desktop/web-apps.nix
   ];
 
-  home.packages = [ pkgs.figcraft ];
+  home.packages = [
+    pkgs.figcraft
+    pkgs.mailcraft
+  ];
 
   xdg.dataFile."applications/telegram-catppuccin.desktop".source =
     ../../../../configs/xdg/.local/share/applications/telegram-catppuccin.desktop;

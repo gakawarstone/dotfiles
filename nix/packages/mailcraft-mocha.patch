@@ -1,0 +1,135 @@
+--- a/crates/ui-egui/src/theme.rs
++++ b/crates/ui-egui/src/theme.rs
+@@ -402,23 +402,21 @@
+             row_bar: false,
+         }
+     }
+-    /// The dark palette: neutral greys, window to folder pane to list to ribbon, as in the other
+-    /// Craft programs (no blue in the greys; only the accent and what it washes are coloured),
+-    /// and a lighter blue accent.
++    /// Catppuccin Mocha with a mauve accent.
+     pub fn dark() -> Self {
+-        let window = c(0x18, 0x18, 0x1A);
+-        let panel = c(0x1D, 0x1D, 0x1F);
+-        let surface = c(0x22, 0x22, 0x24);
+-        let border = c(0x38, 0x38, 0x3C);
+-        let text = c(0xEE, 0xEE, 0xF0);
+-        let hover = c(0x32, 0x32, 0x36);
+-        let accent = c(0x5A, 0xA2, 0xFF);
+-        let on_accent = c(0x08, 0x13, 0x2B);
+-        let soft = c(0x26, 0x34, 0x51);
+-        let selection = c(0x26, 0x2C, 0x39);
+-        let input_border = c(0x84, 0x84, 0x8B);
+-        let ribbon = c(0x2A, 0x2A, 0x2D);
+-        let dim = c(0xB6, 0xB6, 0xBC);
++        let window = c(0x11, 0x11, 0x1B);
++        let panel = c(0x18, 0x18, 0x25);
++        let surface = c(0x1E, 0x1E, 0x2E);
++        let border = c(0x45, 0x47, 0x5A);
++        let text = c(0xCD, 0xD6, 0xF4);
++        let hover = c(0x31, 0x32, 0x44);
++        let accent = c(0xCB, 0xA6, 0xF7);
++        let on_accent = c(0x11, 0x11, 0x1B);
++        let soft = c(0x40, 0x33, 0x53);
++        let selection = c(0x37, 0x2F, 0x49);
++        let input_border = c(0x93, 0x99, 0xB2);
++        let ribbon = c(0x27, 0x27, 0x3A);
++        let dim = c(0xBA, 0xC2, 0xDE);
+         Tokens {
+             dark: true,
+             high_contrast: false,
+@@ -431,57 +429,57 @@
+             panel,
+             surface,
+             border,
+-            border_strong: c(0x55, 0x55, 0x5B),
++            border_strong: c(0x58, 0x5B, 0x70),
+             text,
+             text_dim: dim,
+-            text_disabled: c(0x7A, 0x7A, 0x80),
+-            icon: c(0xDE, 0xDE, 0xE2),
++            text_disabled: c(0x7F, 0x84, 0x9C),
++            icon: c(0xCD, 0xD6, 0xF4),
+             hover,
+-            pressed: c(0x3E, 0x3E, 0x43),
++            pressed: c(0x45, 0x47, 0x5A),
+             checked: soft,
+             accent,
+-            accent_text: c(0x8F, 0xBF, 0xFF),
++            accent_text: c(0xDC, 0xBF, 0xFF),
+             on_accent,
+             input: surface,
+             input_border,
+             group_label: dim,
+             status_bar: window,
+             selection,
+-            find_highlight: Color32::from_rgba_unmultiplied(0xC8, 0xA8, 0x00, 0x70),
+-            flagged_row: c(0x3A, 0x2A, 0x2E),
+-            overdue: c(0xFF, 0x99, 0x99),
+-            off_hours: c(0x1E, 0x1E, 0x20),
+-            today: c(0x22, 0x2C, 0x3E),
++            find_highlight: Color32::from_rgba_unmultiplied(0xF9, 0xE2, 0xAF, 0x50),
++            flagged_row: c(0x42, 0x2C, 0x40),
++            overdue: c(0xF3, 0x8B, 0xA8),
++            off_hours: c(0x18, 0x18, 0x25),
++            today: c(0x33, 0x2C, 0x46),
+             menu: ribbon,
+-            blue: c(0x6C, 0x9B, 0xEA),
+-            red: c(0xEE, 0x6A, 0x6A),
+-            green: c(0x5B, 0xC0, 0x8A),
+-            orange: c(0xF0, 0xA0, 0x50),
+-            icon_red: c(0xF0, 0x7A, 0x7A),
+-            icon_yellow: c(0xE8, 0xB7, 0x4A),
+-            icon_green: c(0x5B, 0xC0, 0x8A),
+-            icon_purple: c(0xB6, 0x9B, 0xEE),
++            blue: c(0x89, 0xB4, 0xFA),
++            red: c(0xF3, 0x8B, 0xA8),
++            green: c(0xA6, 0xE3, 0xA1),
++            orange: c(0xFA, 0xB3, 0x87),
++            icon_red: c(0xF3, 0x8B, 0xA8),
++            icon_yellow: c(0xF9, 0xE2, 0xAF),
++            icon_green: c(0xA6, 0xE3, 0xA1),
++            icon_purple: c(0xCB, 0xA6, 0xF7),
+             scrim: Color32::from_black_alpha(110),
+             shadow_popup: Color32::from_black_alpha(120),
+             shadow_window: Color32::from_black_alpha(140),
+             text_selection: accent.linear_multiply(0.45),
+-            selection_unfocused: c(0x2A, 0x2A, 0x2E),
++            selection_unfocused: c(0x2A, 0x2A, 0x40),
+             selection_edge: accent,
+-            selection_edge_unfocused: c(0x60, 0x60, 0x68),
++            selection_edge_unfocused: c(0x6C, 0x70, 0x86),
+             group_header: Color32::TRANSPARENT,
+             selection_pill: soft,
+             accent_soft: soft,
+-            accent_soft_text: c(0xCF, 0xE0, 0xFF),
+-            pill_quiet: c(0x30, 0x30, 0x34),
++            accent_soft_text: c(0xE3, 0xD3, 0xFF),
++            pill_quiet: c(0x31, 0x32, 0x44),
+             hover_subtle: hover.linear_multiply(0.6),
+             hover_nav: panel.lerp_to_gamma(hover, 0.7),
+             surface_sunken: surface.linear_multiply(0.55),
+             focus_ring: accent.linear_multiply(0.5),
+-            rule: c(0x46, 0x46, 0x4D),
+-            border_faint: c(0x2A, 0x2A, 0x2D),
+-            track: c(0x3E, 0x3E, 0x43),
++            rule: c(0x45, 0x47, 0x5A),
++            border_faint: c(0x31, 0x32, 0x44),
++            track: c(0x45, 0x47, 0x5A),
+             lane: panel,
+-            ribbon_edge: Stroke::new(1.0, c(0x33, 0x33, 0x37)),
++            ribbon_edge: Stroke::new(1.0, c(0x45, 0x47, 0x5A)),
+             pane_rule: true,
+             field_edge: input_border,
+             backstage_column: panel,
+--- a/crates/ui-egui/src/theme/accent.rs
++++ b/crates/ui-egui/src/theme/accent.rs
+@@ -81,7 +81,7 @@
+             (Accent::Teal, false, false) => row(0x0B7F74, 0x085F57, 0xFFFFFF, 0xDCF2EF, 0x085F57, 0xECF8F6, 0xE6F6F3),
+             (Accent::Violet, false, false) => row(0x6A4CF0, 0x4A2FC4, 0xFFFFFF, 0xECE8FF, 0x4A2FC4, 0xF3F0FF, 0xF0ECFF),
+             (Accent::Graphite, false, false) => row(0x45556A, 0x2F3D50, 0xFFFFFF, 0xE6EAF0, 0x2F3D50, 0xF0F2F5, 0xEDF0F4),
+-            (Accent::Blue, true, false) => row(0x5AA2FF, 0x8FBFFF, 0x08132B, 0x263451, 0xCFE0FF, 0x262C39, 0x222C3E),
++            (Accent::Blue, true, false) => row(0xCBA6F7, 0xDCBFFF, 0x11111B, 0x403353, 0xE3D3FF, 0x372F49, 0x332C46),
+             (Accent::Teal, true, false) => row(0x3FD1C0, 0x7DE3D6, 0x04201D, 0x193B31, 0xC4F5EF, 0x1C2A25, 0x1B312F),
+             (Accent::Violet, true, false) => row(0xA593FF, 0xC2B6FF, 0x150C3D, 0x322451, 0xDDD5FF, 0x291F39, 0x2D2149),
+             (Accent::Graphite, true, false) => row(0x9AA8BB, 0xC0CAD8, 0x0F1722, 0x31343B, 0xDDE3EC, 0x27282C, 0x2A2C31),

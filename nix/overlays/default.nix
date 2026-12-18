@@ -18,6 +18,7 @@ let
     herdr = final.callPackage ../packages/herdr.nix { };
     klartext = final.callPackage ../packages/klartext.nix { };
     kotlin-lsp = final.callPackage ../packages/kotlin-lsp.nix { };
+    mailcraft = final.callPackage ../packages/mailcraft.nix { };
     omaenergy = final.callPackage ../packages/omaenergy.nix { };
     stud-gk = final.callPackage ../packages/stud-gk.nix { };
     t3code = final.callPackage ../packages/t3code.nix { };
