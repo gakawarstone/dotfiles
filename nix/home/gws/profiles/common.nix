@@ -1,3 +1,4 @@
+{ pkgs, ... }:
 {
   imports = [
     ../lib/protected-files.nix
@@ -14,6 +15,8 @@
     ../apps/ideavim.nix
     ../desktop/web-apps.nix
   ];
+
+  home.packages = [ pkgs.figcraft ];
 
   xdg.dataFile."applications/telegram-catppuccin.desktop".source =
     ../../../../configs/xdg/.local/share/applications/telegram-catppuccin.desktop;

@@ -11,6 +11,7 @@ let
   localPackages = {
     chatgpt-linux = final.callPackage ../packages/chatgpt-linux.nix { };
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
+    figcraft = final.callPackage ../packages/figcraft.nix { };
     gkpager = final.callPackage ../packages/gkpager { };
     helium = final.callPackage ../packages/helium.nix { };
     helvetica-255 = final.callPackage ../packages/helvetica-255.nix { };
