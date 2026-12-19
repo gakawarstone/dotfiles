@@ -1,0 +1,70 @@
+--- a/lib/config/theme.dart
++++ b/lib/config/theme.dart
+@@ -52,6 +52,7 @@
+
+   return ThemeData(
+     colorScheme: colorScheme,
++    cardColor: colorScheme.surfaceContainerLow,
+     useMaterial3: true,
+     // same density on all platforms so desktop matches mobile (defaults to compact on desktop)
+     visualDensity: VisualDensity.standard,
+@@ -166,6 +167,47 @@
+   );
+ }
+
++ColorScheme _catppuccin(Brightness brightness, Color seed) {
++  final dark = brightness == Brightness.dark;
++  Color tone(int mocha, int latte) => Color(dark ? mocha : latte);
++  final base = tone(0xff1e1e2e, 0xffeff1f5);
++  final mantle = tone(0xff181825, 0xffe6e9ef);
++  final text = tone(0xffcdd6f4, 0xff4c4f69);
++  final surface0 = tone(0xff313244, 0xffccd0da);
++  final surface1 = tone(0xff45475a, 0xffbcc0cc);
++  final mauve = tone(0xffcba6f7, 0xff8839ef);
++  final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
++  if (seed != mauve) return scheme;
++
++  return scheme.copyWith(
++    surface: base,
++    surfaceTint: Colors.transparent,
++    surfaceDim: mantle,
++    surfaceBright: surface0,
++    surfaceContainerLowest: tone(0xff11111b, 0xffdce0e8),
++    surfaceContainerLow: mantle,
++    surfaceContainer: surface0,
++    surfaceContainerHigh: surface1,
++    surfaceContainerHighest: tone(0xff585b70, 0xffacb0be),
++    onSurface: text,
++    onSurfaceVariant: tone(0xffbac2de, 0xff5c5f77),
++    primary: mauve,
++    onPrimary: base,
++    primaryContainer: surface0,
++    onPrimaryContainer: mauve,
++    secondary: tone(0xffb4befe, 0xff7287fd),
++    onSecondary: base,
++    secondaryContainer: surface0,
++    onSecondaryContainer: mauve,
++    tertiary: tone(0xff94e2d5, 0xff179299),
++    onTertiary: base,
++    outline: tone(0xff7f849c, 0xff8c8fa1),
++    outlineVariant: surface1,
++    error: tone(0xfff38ba8, 0xffd20f39),
++    onError: base,
++  );
++}
++
+ ColorScheme _determineColorScheme(ColorMode mode, Color customColor, Brightness brightness, DynamicColors? dynamicColors) {
+   final defaultColorScheme = ColorScheme.fromSeed(
+     seedColor: Colors.teal,
+@@ -179,10 +221,7 @@
+       surface: Colors.black,
+     ),
+     ColorMode.yaru => throw 'Should reach here',
+-    ColorMode.custom => ColorScheme.fromSeed(
+-      seedColor: customColor,
+-      brightness: brightness,
+-    ),
++    ColorMode.custom => _catppuccin(brightness, customColor),
+   };
+
+   return colorScheme ?? defaultColorScheme;

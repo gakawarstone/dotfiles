@@ -34,6 +34,10 @@ localPackages
       elm-test = unstable.elmPackages.elm-test;
     }
   );
+  localsend-catppuccin =
+    inputs.nixpkgs-localsend.legacyPackages.${final.stdenv.hostPlatform.system}.callPackage
+      ../packages/localsend.nix
+      { };
   opencode = unstable.opencode;
   lazygit = unstable.lazygit;
   jdk24 = java24Packages.temurin-bin-24;

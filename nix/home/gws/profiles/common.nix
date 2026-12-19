@@ -1,4 +1,7 @@
 { pkgs, ... }:
+let
+  localsend = pkgs.localsend-catppuccin;
+in
 {
   imports = [
     ../lib/protected-files.nix
@@ -19,7 +22,11 @@
   home.packages = [
     pkgs.figcraft
     pkgs.mailcraft
+    localsend
   ];
+
+  xdg.dataFile."applications/localsend.desktop".source =
+    "${localsend}/share/applications/localsend.desktop";
 
   xdg.dataFile."applications/telegram-catppuccin.desktop".source =
     ../../../../configs/xdg/.local/share/applications/telegram-catppuccin.desktop;
