@@ -1,0 +1,11 @@
+#!/bin/sh
+# The Xorg greeter may start with both outputs mirrored. Keep a single
+# connected screen unchanged, including when booting with only HDMI.
+/usr/share/sddm/scripts/Xsetup
+outputs=$(xrandr --query | awk '$2 == "connected" {print $1}')
+dp=$(printf '%s\n' "$outputs" | grep -m1 '^DP-')
+hdmi=$(printf '%s\n' "$outputs" | grep -m1 '^HDMI-')
+if [ -n "$dp" ] && [ -n "$hdmi" ]; then
+    xrandr --output "$dp" --auto --primary --pos 0x0 \
+        --output "$hdmi" --auto --right-of "$dp" || xrandr --auto
+fi
