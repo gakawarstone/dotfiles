@@ -14,6 +14,11 @@ function isDiscord(notification) {
     return client.test(notification.appName.trim()) || client.test(notification.desktopEntry)
 }
 
+function isMailCraft(notification) {
+    const client = /^(io\.github\.billsecond\.)?mailcraft$/i
+    return client.test(notification.appName.trim()) || client.test(notification.desktopEntry)
+}
+
 function chatKey(notification) {
     const title = notification.summary.trim()
     // Keep the full summary in the key so matching channel names on different servers stay separate.
