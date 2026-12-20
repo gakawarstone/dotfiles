@@ -40,13 +40,42 @@ MouseArea {
     Accessible.role: Accessible.Button
     Accessible.onPressAction: popup.visible = !popup.visible
 
-    Text {
+    RowLayout {
         id: indicator
         anchors.centerIn: parent
-        color: root.accent
-        font.family: "MonaspiceKr Nerd Font"
-        font.pixelSize: 16
-        text: "󰇚" + (root.waiting ? " 1" : root.receiving ? " " + Math.floor(root.fraction * 100) + "%" : "")
+        spacing: 6
+
+        Canvas {
+            implicitWidth: 20
+            implicitHeight: 20
+            property color ink: root.accent
+            onInkChanged: requestPaint()
+            onPaint: {
+                const ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                ctx.fillStyle = ctx.strokeStyle = ink;
+                ctx.lineWidth = 2;
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.arc(10, 10, 2.25, 0, 2 * Math.PI);
+                ctx.fill();
+                for (const radius of [5, 9]) {
+                    for (const angle of [0, Math.PI]) {
+                        ctx.beginPath();
+                        ctx.arc(10, 10, radius, angle - Math.PI / 4, angle + Math.PI / 4);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        Text {
+            visible: root.waiting || root.receiving
+            color: root.accent
+            font.family: "MonaspiceKr Nerd Font"
+            font.pixelSize: 14
+            text: root.waiting ? "1" : Math.floor(root.fraction * 100) + "%"
+        }
     }
 
     component Label: Text {
