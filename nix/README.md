@@ -120,6 +120,46 @@ local packages use stable nixpkgs.
 
 `stud-gk` automatically downloads a hash-pinned AppImage from its public upstream.
 
+## Game library
+
+Edit the shared list in [games.nix](home/gws/desktop/games.nix) and rebuild the
+Home Manager profile. Keep each `id` equal to the existing desktop filename
+without `.desktop`. Use a unique ID and one launch method per game. The
+`steam` helper takes the ID, display name and numeric app ID as strings.
+For PortProton, set `portProton` to the absolute Windows executable path.
+For a native game, supply an argument list. For example, inside `games`:
+
+```nix
+{
+  id = "example";
+  name = "Example";
+  icon = "applications-games";
+  cover = "${home}/Games/Example/cover.jpg";
+  artwork = "${home}/Games/Example/banner.jpg";
+  command = [ "${home}/Games/Example/play" "--fullscreen" ];
+  cwd = "${home}/Games/Example";
+  env.MANGOHUD = "1";
+  gamescope = [ "-W" "1920" "-H" "1080" "-f" ];
+}
+```
+
+Only `id`, `name`, `icon` and the launch method are required. Use string paths
+for local assets so Nix never imports them. The optional `rules` string contains
+Hyprland Lua, as in the RDR2 entry. Reload Hyprland after changing rules.
+Gamescope must be on PATH when enabled. The wrapper applies environment and
+Gamescope to the command it starts. For games started by an already running
+Steam client, configure game-specific options in Steam using `%command%`.
+
+Home Manager puts shortcuts in the profile's `share/applications`. Existing
+user shortcuts with the same filename take precedence in desktop menus and
+remain untouched. To use the generated command there too, move the old file
+outside the applications directory after verifying the new shortcut.
+Quickshell uses the generated command immediately on reopening the menu.
+It merges `$XDG_CONFIG_HOME/dotfiles/games.json` with installed Steam manifests
+by app ID and filters matching desktop IDs. It skips missing PortProton games,
+keeps Steam cache art and play times, and still discovers other local and PS5
+shortcuts. Without the catalogue it falls back to automatic discovery.
+
 ## Tests
 
 Run `make check-tests` from the repository root to run the six behavioral
@@ -132,7 +172,7 @@ checks below. `make check` checks formatting and evaluates the flake.
 | `mutable-config-targets` | All `tests/test_*_ownership.py` |
 | `thunderbird-policy` | `tests/test_thunderbird_policy.py` |
 | `desktop-config` | `nix/checks/desktop-config.nix` verifies both profiles, shared theme links and bundled widgets |
-| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_hyprland_autostart.py`, `tests/test_screen.py`, `tests/test_toggle_theme.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py` |
+| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_screen.py`, `tests/test_toggle_theme.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py` |
 | `sunshine-config-sync` | `tests/test_sunshine_config_sync.py` |
 
 Build an individual check by name for a focused run.

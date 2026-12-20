@@ -35,15 +35,17 @@ Scope {
         }))
     }
     readonly property var games: {
-        const local = desktopGames
+        if (libraryData === null)
+            return []
+        const local = desktopGames.filter(game => !libraryData.desktopIds.includes(game.id))
         const lastPlayed = game => Math.max(Number(recent[game.id]) || 0, game.lastPlayed || 0)
-        return steamGames === null ? [] : steamGames.concat(local)
+        return libraryData.games.concat(local)
             .sort((a, b) => lastPlayed(b) - lastPlayed(a) || a.name.localeCompare(b.name))
     }
     property bool open: false
     property bool carouselMode: false
     property int selectedIndex: -1
-    property var steamGames: null
+    property var libraryData: null
     property var recent: ({})
     property var confirmedGame: null
     readonly property bool launchInProgress: confirmPoster.running || ps5Pending || steamPending || gta3Pending
@@ -95,7 +97,7 @@ Scope {
         gta3Message = ""
         setPs5Status("", "")
         recent = readHistory()
-        steamGames = null
+        libraryData = null
         open = true
         library.running = true
     }
@@ -179,11 +181,16 @@ Scope {
                 return
             gta3Handoff.coldLaunch = !gta3Window
             if (gta3Handoff.coldLaunch)
-                game.application.execute()
+                executeGame(game)
             gta3Handoff.start()
         } else if (game.ps5Key)
             ps5Launch.running = true
-        else if (game.application)
+        else
+            executeGame(game)
+    }
+
+    function executeGame(game): void {
+        if (game.application)
             game.application.execute()
         else
             Quickshell.execDetached(game.command)
@@ -348,7 +355,7 @@ Scope {
         stdout: StdioCollector { id: libraryOutput }
         onExited: exitCode => {
             if (root.open) {
-                root.steamGames = exitCode === 0 ? JSON.parse(libraryOutput.text) : []
+                root.libraryData = exitCode === 0 ? JSON.parse(libraryOutput.text) : { games: [], desktopIds: [] }
                 root.selectedIndex = root.games.length ? 0 : -1
                 list.positionViewAtBeginning()
             }
@@ -662,7 +669,7 @@ Scope {
                 Image {
                     id: artwork
                     anchors.fill: parent
-                    source: preview.game?.artwork || (root.carouselMode ? preview.game?.cover : "") || ""
+                    source: preview.game?.artwork || preview.game?.cover || ""
                     fillMode: Image.PreserveAspectCrop
                     sourceSize.width: 1920
                     asynchronous: true

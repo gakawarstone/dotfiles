@@ -1,4 +1,4 @@
-"""List installed Steam games and artwork already cached by Steam."""
+"""Merge Home Manager shortcuts with installed Steam games and cached artwork."""
 
 import json
 import os
@@ -73,7 +73,30 @@ def steam_games():
     return list(games.values())
 
 
+def game_library(config, installed):
+    try:
+        entries = json.loads(config.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        entries = []
+    games = {game["id"]: game for game in installed}
+    for entry in entries:
+        key = entry["id"]
+        if "steamAppId" in entry:
+            if key not in games:
+                continue
+            entry["command"] += games[key]["command"]
+        elif "portProton" in entry and not Path(entry["portProton"]).is_file():
+            continue
+        for field in ("cover", "artwork"):
+            path = entry.pop(field, None)
+            if path and Path(path).is_file():
+                entry[field] = Path(path).as_uri()
+        games[key] = {**games.get(key, {}), **entry}
+    return {"games": list(games.values()), "desktopIds": [entry["desktopId"] for entry in entries]}
+
+
 if __name__ == "__main__":
     state_dir = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
     state_dir.mkdir(parents=True, exist_ok=True)
-    print(json.dumps(steam_games()))
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    print(json.dumps(game_library(config / "dotfiles/games.json", steam_games())))
