@@ -1,69 +1,126 @@
+--- a/crates/ui-egui/src/app.rs
++++ b/crates/ui-egui/src/app.rs
+@@ -165,5 +165,5 @@ impl FigApp {
+         // New files take the theme's page colour (existing pages keep theirs).
+         self.session.set_ui_dark(dark);
+-        let tokens = if dark { theme::Tokens::dark() } else { theme::Tokens::light() };
++        let tokens = if dark { theme::Tokens::mocha() } else { theme::Tokens::light() };
+         theme::apply_with(ctx, tokens.with_accent(theme::accent_color(&self.session.prefs.accent)), self.reduce_motion());
+         if self.worker.is_none() {
+--- a/crates/ui-egui/src/canvas.rs
++++ b/crates/ui-egui/src/canvas.rs
+@@ -671,13 +671,16 @@ pub fn show(app: &mut FigApp, ui: &mut Ui, worker: &mut Worker) {
+     let t = Tokens::get(&ctx);
+     // Page background (also behind a stale/partial texture).
+-    let bg = app
++    let page_color = app
+         .session
+         .ds()
+         .ok()
+         .and_then(|ds| match ds.doc.node(ds.page).map(|n| &n.kind) {
+-            Some(NodeKind::Page { background, .. }) => Some(doc_c32(&ctx, *background)),
++            Some(NodeKind::Page { background, .. }) => Some(*background),
+             _ => None,
+-        })
+-        .unwrap_or(t.canvas);
++        });
++    // Override the default dark page in the editor only, leaving exports intact.
++    let background = (t.dark && page_color == Some(figcraft_color::Color::DARK_PAGE))
++        .then(|| figcraft_color::Color::from_rgb8_const(t.canvas.r(), t.canvas.g(), t.canvas.b()));
++    let bg = background.or(page_color).map(|color| doc_c32(&ctx, color)).unwrap_or(t.canvas);
+     let dots = crate::board_bar::dots(app, bg, &t);
+     // Motion previews the page at the playhead for the renderer alone: what the canvas hit-tests,
+@@ -685,5 +688,5 @@ pub fn show(app: &mut FigApp, ui: &mut Ui, worker: &mut Worker) {
+     let preview = app.render_preview();
+     reflow::step(app, &ctx, web_time::Instant::now());
+-    request_render(app, worker, &ctx, ppp, max_texture_side, dots, preview);
++    request_render(app, worker, &ctx, ppp, max_texture_side, dots, background, preview);
+     drag_sprite::drop_orphan(&mut app.canvas);
+     // Keep showing edits while a newer one is on its way (e.g. a drag), subject to render::shows.
+--- a/crates/ui-egui/src/canvas/render.rs
++++ b/crates/ui-egui/src/canvas/render.rs
+@@ -17,4 +17,5 @@ pub(super) struct JobKey {
+     proof: bool,
+     dots: Option<figcraft_render::Dots>,
++    background: Option<figcraft_color::Color>,
+     dark_sections: bool,
+     pub(super) highlighter_generation: Option<u64>,
+@@ -72,4 +73,5 @@ pub(super) fn request_render(
+     max_texture_side: u32,
+     dots: Option<figcraft_render::Dots>,
++    background: Option<figcraft_color::Color>,
+     preview: Option<Arc<figcraft_doc::Document>>,
+ ) {
+@@ -163,4 +165,5 @@ pub(super) fn request_render(
+         proof,
+         dots,
++        background,
+         dark_sections,
+         highlighter_generation,
+@@ -189,4 +192,5 @@ pub(super) fn request_render(
+         proof,
+         dots,
++        background,
+         dark_sections,
+         uid: ds.uid,
+--- a/crates/ui-egui/src/canvas/render_worker.rs
++++ b/crates/ui-egui/src/canvas/render_worker.rs
+@@ -69,4 +69,5 @@ pub struct Job {
+     /// A board's dot grid under the layers.
+     pub dots: Option<figcraft_render::Dots>,
++    pub background: Option<figcraft_color::Color>,
+     /// The interface is dark: sections draw in dark tones ([`figcraft_render::Options::dark_sections`]).
+     pub dark_sections: bool,
+@@ -186,4 +187,5 @@ fn options(job: &Job) -> figcraft_render::Options {
+         magnified_image_pixels: true,
+         dots: job.dots,
++        background: job.background,
+         dark_sections: job.dark_sections,
+         live: job.live,
+@@ -361,4 +363,5 @@ fn same_settings(a: &Job, b: &Job) -> bool {
+         && a.proof == b.proof
+         && a.dots == b.dots
++        && a.background == b.background
+ }
+
+--- a/crates/ui-egui/src/canvas/zoom_preview_tests.rs
++++ b/crates/ui-egui/src/canvas/zoom_preview_tests.rs
+@@ -92,4 +92,5 @@ pub(super) fn job(doc: &Arc<Document>, page: NodeId, uid: u64, view: View) -> Jo
+         proof: false,
+         dots: None,
++        background: None,
+         dark_sections: false,
+         uid,
+@@ -449,5 +450,5 @@ fn a_highlighter_render_delivered_after_escape_cannot_enter_the_page_cache() {
+         w.poll().expect("a finished render in the queue")
+     };
+-    let submit = |app: &mut crate::FigApp, w: &mut Worker| super::request_render(app, w, &ctx, 1.0, 256, None, None);
++    let submit = |app: &mut crate::FigApp, w: &mut Worker| super::request_render(app, w, &ctx, 1.0, 256, None, None, None);
+     submit(&mut app, &mut worker);
+     let clean = queued(&mut worker);
+--- a/crates/ui-egui/src/canvas_fixes_tests.rs
++++ b/crates/ui-egui/src/canvas_fixes_tests.rs
+@@ -88,4 +88,5 @@ fn big_job(doc: &Arc<figcraft_doc::Document>, page: figcraft_doc::NodeId, scale:
+         proof: false,
+         dots: None,
++        background: None,
+         dark_sections: false,
+         uid: 0,
+--- a/crates/ui-egui/src/idle_tests.rs
++++ b/crates/ui-egui/src/idle_tests.rs
+@@ -239,4 +239,5 @@ fn a_finished_background_render_wakes_the_ui() {
+         proof: false,
+         dots: None,
++        background: None,
+         dark_sections: false,
+         uid: 0,
 --- a/crates/ui-egui/src/theme.rs
 +++ b/crates/ui-egui/src/theme.rs
-@@ -69,8 +69,12 @@
- const CANVAS_ACCENT: &str = "figcraft-canvas-accent";
+@@ -357,4 +357,47 @@ impl Tokens {
+     }
 
-+const MOCHA_STRONG: Color32 = Color32::from_rgb(0x75, 0x50, 0xA0);
-+
- /// Remember the page colour the canvas shows. Its overlays (outlines, handles, arrows) take
--/// whichever green contrasts more with it: the bright one on a dark page, the darker on a light one.
-+/// whichever accent contrasts more with it: the bright one on a dark page, the darker on a light one.
- pub fn set_canvas_page(ctx: &Context, page: Color32) {
--    let pick = if c(BRAND).contrast(c(page)) > c(ACCENT).contrast(c(page)) { BRAND } else { ACCENT };
-+    let t = Tokens::get(ctx);
-+    let strong = if t.dark { MOCHA_STRONG } else { ACCENT };
-+    let pick = if c(t.accent).contrast(c(page)) > c(strong).contrast(c(page)) { t.accent } else { strong };
-     ctx.data_mut(|d| d.insert_temp(egui::Id::unique(CANVAS_ACCENT), pick));
- }
-@@ -86,7 +90,13 @@
- }
-
--/// A fill under white text: the darker green stands in for the bright one.
-+/// Use a deeper accent under white text.
- pub fn under_white(c: Color32) -> Color32 {
--    if c == BRAND { ACCENT } else { c }
-+    if c == BRAND {
-+        ACCENT
-+    } else if c == Tokens::dark().accent {
-+        MOCHA_STRONG
-+    } else {
-+        c
-+    }
- }
-
-@@ -154,43 +164,41 @@
-         Self {
-             dark: true,
--            bg: Color32::from_rgb(0x2C, 0x2C, 0x2C),
--            panel: Color32::from_rgb(0x2C, 0x2C, 0x2C),
--            canvas: Color32::from_rgb(0x1E, 0x1E, 0x1E),
--            border: Color32::from_rgb(0x44, 0x44, 0x44),
--            border_strong: Color32::from_rgb(0x55, 0x55, 0x55),
--            text: Color32::from_rgb(0xFF, 0xFF, 0xFF),
--            text_secondary: Color32::from_rgb(0xB3, 0xB3, 0xB3),
--            text_tertiary: Color32::from_rgb(0x88, 0x88, 0x88),
--            icon: Color32::from_rgb(0xF5, 0xF5, 0xF5),
--            icon_secondary: Color32::from_rgb(0xB3, 0xB3, 0xB3),
--            hover: Color32::from_rgb(0x38, 0x38, 0x38),
--            pressed: Color32::from_rgb(0x44, 0x44, 0x44),
--            field: Color32::from_rgb(0x38, 0x38, 0x38),
--            field_hover_border: Color32::from_rgb(0x4D, 0x4D, 0x4D),
--            accent: BRAND,
--            accent_hover: Color32::from_rgb(0x52, 0xE9, 0xB7),
--            accent_on: ACCENT_ON,
--            accent_text: Color32::from_rgb(0x52, 0xE9, 0xB7),
--            selected_row: Color32::from_rgb(0x16, 0x42, 0x36),
--            selected_row_child: Color32::from_rgb(0x12, 0x37, 0x2D),
--            // 5.4:1 on the panel, 4.6:1 on the selected component row, 4.5:1 on a hovered row
--            // (the canvas purple reaches 3.1:1 and 2.7:1, #1903).
--            component: Color32::from_rgb(0xD2, 0x7C, 0xFF),
--            component_row: Color32::from_rgb(0x3E, 0x30, 0x52),
--            component_row_child: Color32::from_rgb(0x36, 0x2B, 0x47),
--            danger: Color32::from_rgb(0xF2, 0x48, 0x22),
--            success: DEV_READY,
--            warning: Color32::from_rgb(0xFF, 0xCD, 0x29),
--            guide: Color32::from_rgb(0xF2, 0x48, 0x22),
--            padding_grip: Color32::from_rgb(0xF2, 0x48, 0x8C),
++    pub fn mocha() -> Self {
++        Self {
 +            bg: Color32::from_rgb(0x1E, 0x1E, 0x2E),
 +            panel: Color32::from_rgb(0x1E, 0x1E, 0x2E),
 +            canvas: Color32::from_rgb(0x18, 0x18, 0x25),
@@ -92,128 +149,25 @@
 +            warning: Color32::from_rgb(0xF9, 0xE2, 0xAF),
 +            guide: Color32::from_rgb(0xFA, 0xB3, 0x87),
 +            padding_grip: Color32::from_rgb(0xF5, 0xC2, 0xE7),
-             padding_grip_border: Color32::WHITE,
--            tab_bar: Color32::from_rgb(0x1E, 0x1E, 0x1E),
--            tab_active: Color32::from_rgb(0x2C, 0x2C, 0x2C),
 +            tab_bar: Color32::from_rgb(0x11, 0x11, 0x1B),
 +            tab_active: Color32::from_rgb(0x1E, 0x1E, 0x2E),
-             shadow: Color32::from_black_alpha(90),
--            menu: Color32::from_rgb(0x1E, 0x1E, 0x1E),
--            menu_text: Color32::from_rgb(0xFF, 0xFF, 0xFF),
--            menu_hover: ACCENT,
--            menu_dim: Color32::from_rgb(0x9A, 0x9A, 0x9A),
--            focus: BRAND,
 +            menu: Color32::from_rgb(0x18, 0x18, 0x25),
 +            menu_text: Color32::from_rgb(0xCD, 0xD6, 0xF4),
 +            menu_hover: Color32::from_rgb(0x67, 0x51, 0x8C),
 +            menu_dim: Color32::from_rgb(0xA6, 0xAD, 0xC8),
 +            focus: Color32::from_rgb(0xCB, 0xA6, 0xF7),
-         }
-     }
-@@ -269,8 +277,8 @@
-     v.widgets.active.bg_fill = t.pressed;
-     v.widgets.active.weak_bg_fill = t.pressed;
--    v.widgets.active.bg_stroke = Stroke::new(1.0, ACCENT);
-+    v.widgets.active.bg_stroke = Stroke::new(1.0, if t.dark { t.accent_text } else { ACCENT });
-     v.popup_shadow = egui::Shadow { offset: [0, 4], blur: 16, spread: 0, color: t.shadow };
-     v.window_shadow = egui::Shadow { offset: [0, 8], blur: 24, spread: 0, color: t.shadow };
--    v.text_cursor.stroke = Stroke::new(1.0, ACCENT);
-+    v.text_cursor.stroke = Stroke::new(1.0, if t.dark { t.accent_text } else { ACCENT });
-     v
- }
---- a/crates/ui-egui/src/canvas.rs
-+++ b/crates/ui-egui/src/canvas.rs
-@@ -430,15 +430,18 @@
-     let t = Tokens::get(&ctx);
-     // Page background (also behind a stale/partial texture).
--    let bg = app
-+    let page_color = app
-         .session
-         .ds()
-         .ok()
-         .and_then(|ds| match ds.doc.node(ds.page).map(|n| &n.kind) {
--            Some(NodeKind::Page { background, .. }) => Some(doc_c32(&ctx, *background)),
-+            Some(NodeKind::Page { background, .. }) => Some(*background),
-             _ => None,
--        })
--        .unwrap_or(t.canvas);
-+        });
-+    // Override only the default dark page in the editor. Keep document and export colours intact.
-+    let background = (t.dark && page_color == Some(figcraft_color::Color::DARK_PAGE))
-+        .then(|| figcraft_color::Color::from_rgb8_const(t.canvas.r(), t.canvas.g(), t.canvas.b()));
-+    let bg = background.or(page_color).map(|color| doc_c32(&ctx, color)).unwrap_or(t.canvas);
-     let dots = crate::board_bar::dots(app, bg, &t);
--    request_render(app, worker, &ctx, ppp, max_texture_side, dots);
-+    request_render(app, worker, &ctx, ppp, max_texture_side, dots, background);
-     drag_sprite::drop_orphan(&mut app.canvas);
-     // Every finished render is shown, even when a newer one is already on its way: renders finish
---- a/crates/ui-egui/src/canvas/render.rs
-+++ b/crates/ui-egui/src/canvas/render.rs
-@@ -17,4 +17,5 @@
-     proof: bool,
-     dots: Option<figcraft_render::Dots>,
-+    background: Option<figcraft_color::Color>,
- }
-
-@@ -54,4 +55,5 @@
-     max_texture_side: u32,
-     dots: Option<figcraft_render::Dots>,
-+    background: Option<figcraft_color::Color>,
- ) {
-     // A dragged layer drawn as a sprite: the render is of the document the drag started from, without it.
-@@ -99,4 +101,5 @@
-         proof,
-         dots,
-+        background,
-     };
-     if let Some(previous) = &app.canvas.submitted {
-@@ -122,4 +125,5 @@
-         proof,
-         dots,
-+        background,
-         uid: ds.uid,
-         zoom_preview: ds.view.pixel_preview_scale().is_none(),
---- a/crates/ui-egui/src/canvas/render_worker.rs
-+++ b/crates/ui-egui/src/canvas/render_worker.rs
-@@ -69,4 +69,5 @@
-     /// A board's dot grid under the layers.
-     pub dots: Option<figcraft_render::Dots>,
-+    pub background: Option<figcraft_color::Color>,
-     /// The document's [`figcraft_engine::DocState::uid`]: images of other files are never shown.
-     pub uid: u64,
-@@ -179,4 +180,5 @@
-         magnified_image_pixels: true,
-         dots: job.dots,
-+        background: job.background,
-         ..Default::default()
-     }
-@@ -337,4 +339,5 @@
-         && a.proof == b.proof
-         && a.dots == b.dots
-+        && a.background == b.background
- }
-
---- a/crates/ui-egui/src/canvas/zoom_preview_tests.rs
-+++ b/crates/ui-egui/src/canvas/zoom_preview_tests.rs
-@@ -92,4 +92,5 @@
-         proof: false,
-         dots: None,
-+        background: None,
-         uid,
-         zoom_preview: true,
---- a/crates/ui-egui/src/canvas_fixes_tests.rs
-+++ b/crates/ui-egui/src/canvas_fixes_tests.rs
-@@ -88,4 +88,5 @@
-         proof: false,
-         dots: None,
-+        background: None,
-         uid: 0,
-         zoom_preview: false,
---- a/crates/ui-egui/src/idle_tests.rs
-+++ b/crates/ui-egui/src/idle_tests.rs
-@@ -239,4 +239,5 @@
-         proof: false,
-         dots: None,
-+        background: None,
-         uid: 0,
-         zoom_preview: false,
++            accent_strong: Color32::from_rgb(0x75, 0x50, 0xA0),
++            text_selection: Color32::from_rgb(0xCB, 0xA6, 0xF7).gamma_multiply(SELECTION_TINT),
++            ..Self::dark()
++        }
++    }
++
+     pub fn dark() -> Self {
+         Self {
+@@ -608,5 +651,5 @@ pub fn on_dark<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
+     let ctx = ui.ctx().clone();
+     let saved = Tokens::get(&ctx);
+-    let dark = Tokens::dark().with_accent(saved.accent);
++    let dark = Tokens::mocha().with_accent(saved.accent);
+     ctx.data_mut(|d| d.insert_temp(tokens_id(), dark));
+     let r = ui

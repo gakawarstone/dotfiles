@@ -30,7 +30,6 @@
     };
     backupFileExtension = "hm-bak";
     sharedModules = [
-      inputs.nvim.homeManagerModules.default
       inputs.gkstack.homeManagerModules.default
     ];
     users.gws = import ./profiles/laptop.nix;

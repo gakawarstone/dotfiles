@@ -6,11 +6,11 @@
 
 let
   pname = "helium";
-  version = "0.20.3.1";
+  version = "0.23.4.1";
 
   src = fetchurl {
     url = "https://github.com/imputnet/helium-linux/releases/download/${version}/helium-${version}-x86_64.AppImage";
-    hash = "sha256-H69Thkj+FKHqkuMlyxI4rojEeGZsteY9DSrxcP5MoDc=";
+    hash = "sha256-6ZR36v3U5pecXNxpZRzKapBGi9h7g8PgeKO6KVoDaZs=";
   };
 
   contents = appimageTools.extractType2 {

@@ -19,20 +19,23 @@
 let
   editor = rustPlatform.buildRustPackage rec {
     pname = "figcraft";
-    version = "0.19.0";
+    version = "0.21.0";
 
     src = fetchurl {
       name = "figcraft-${version}.tar.gz";
       url = "https://codeload.github.com/storytold/figcraft/tar.gz/refs/tags/v${version}";
-      hash = "sha256-wej3jf3/ax9pWokHOw0R+4WmkPiW04+btVjhUUpFfz4=";
+      hash = "sha256-GoMolWfebshgQm8wINnVcqQhgLZ0SJQCSw3GRmoRJSc=";
     };
 
+    prePatch = ''
+      sed -i 's/\r$//' crates/ui-egui/src/canvas.rs
+    '';
     patches = [ ./figcraft-mocha.patch ];
     # Nix skips the four unused egui patches listed in Cargo.lock when vendoring.
     postPatch = ''
       sed -Ei '/^egui_(demo_lib|inspection|kittest|system_font_provider) = /d' Cargo.toml
     '';
-    cargoHash = "sha256-yFTb7j6Lux8jXE2ZEDvYqT3TmeIIUdoix9h+4l9Wbew=";
+    cargoHash = "sha256-GGhA2mxvjVB05c9dg1zASZlaEO6rLng1Pc6iLvQibBE=";
     nativeBuildInputs = [ makeWrapper ];
     env.CARGO_PROFILE_RELEASE_LTO = "false";
     env.CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";

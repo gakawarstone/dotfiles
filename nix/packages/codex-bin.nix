@@ -17,11 +17,11 @@ assert
 stdenv.mkDerivation (finalAttrs: {
   # Use the upstream release package until nixpkgs catches up.
   pname = "codex";
-  version = "0.172.0";
+  version = "0.179.0";
 
   src = fetchurl {
     url = "https://github.com/openai/codex/releases/download/rust-v${finalAttrs.version}/codex-package-x86_64-unknown-linux-musl.tar.gz";
-    hash = "sha256-Y+OwAGXtf2IWbQUi4X9mPLhmox2A0D5jNlSC7TSh2ZE=";
+    hash = "sha256-QVvdEVKZm21Uw2mG+48Lb88O1t/R/eq28xNyc88es88=";
   };
 
   dontUnpack = true;
