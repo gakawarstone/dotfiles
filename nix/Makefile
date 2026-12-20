@@ -38,6 +38,7 @@ test: verify-host
 	cd .. && sudo nixos-rebuild test --flake ".#$(CONFIGURATION)" $(BUILD_OPTIONS)
 
 clean:
+	bash ../scripts/clean-user-caches.sh
 	sudo nix-collect-garbage --delete-old
 	sudo nix store optimise
 
