@@ -14,6 +14,10 @@ end
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 
+hl.on("hyprland.start", function()
+    hl.exec_cmd("localsend --hidden")
+end)
+
 hl.config({
     general = {
         gaps_in = 5,

@@ -37,6 +37,11 @@ ShellRoot {
         active: barWidgetSettings.ready && barWidgetSettings.isShown("showCodexUsage")
     }
 
+    LocalSendService {
+        id: localSendService
+        active: barWidgetSettings.ready && barWidgetSettings.isShown("showLocalSend")
+    }
+
     MediaSpectrum {
         id: mediaSpectrum
         active: barWidgetSettings.ready && barWidgetSettings.isShown("showMedia")
@@ -88,6 +93,7 @@ ShellRoot {
                 screen: modelData
                 codexSnapshot: codexStatus.snapshot
                 spectrum: mediaSpectrum.levels
+                localSend: localSendService
                 widgetSettings: barWidgetSettings
                 pomoState: globalPomoState
                 notificationController: notificationCenter

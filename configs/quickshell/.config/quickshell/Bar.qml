@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell.Services.UPower
 import "."
 import "./components"
+import "./services"
 
 Rectangle {
     id: root
@@ -15,6 +16,7 @@ Rectangle {
     required property BarWidgetSettings widgetSettings
     required property var codexSnapshot
     required property var spectrum
+    required property LocalSendService localSend
     readonly property var order: widgetSettings.order
 
     AudioPopup {
@@ -116,6 +118,11 @@ Rectangle {
         Bluetooth {
             Layout.column: root.order.indexOf("showBluetooth")
             visible: root.widgetSettings.isShown("showBluetooth")
+        }
+        LocalSend {
+            Layout.column: root.order.indexOf("showLocalSend")
+            visible: root.widgetSettings.isShown("showLocalSend")
+            service: root.localSend
         }
         Battery {
             Layout.column: root.order.indexOf("showBattery")

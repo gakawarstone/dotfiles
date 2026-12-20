@@ -30,6 +30,7 @@ PopupWindow {
         showMicrophone: { label: "Микрофон", shown: !isLaptop },
         showCpu: { label: "Процессор", shown: isLaptop },
         showBluetooth: { label: "Bluetooth", shown: true },
+        showLocalSend: { label: "LocalSend", shown: true },
         showBattery: { label: "Батарея", shown: true },
         showKeyboardLayout: { label: "Раскладка клавиатуры", shown: true },
         showNotificationIndicator: { label: "Уведомления", shown: !isPc && !isLaptop }
@@ -103,6 +104,8 @@ PopupWindow {
 
         const keys = String(settings.value("order", "")).split(" ")
             .filter((key, i, all) => root.defaultOrder.includes(key) && all.indexOf(key) === i);
+        if (!keys.includes("showLocalSend") && keys.includes("showBluetooth"))
+            keys.splice(keys.indexOf("showBluetooth") + 1, 0, "showLocalSend");
         if (keys.includes("center") && keys.indexOf("center") < keys.indexOf("right"))
             root.order = keys.concat(root.defaultOrder.filter(key => !keys.includes(key)));
         root.ready = true;

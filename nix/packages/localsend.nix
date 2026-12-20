@@ -7,6 +7,8 @@
 localsend.overrideAttrs (old: {
   postPatch = old.postPatch + ''
     patch -p1 < ${./localsend-catppuccin.patch}
+    patch -p1 < ${./localsend-tray.patch}
+    cp ${./localsend-tray.dart} lib/provider/network/server/controller/localsend-tray.dart
   '';
 
   postFixup = (old.postFixup or "") + ''

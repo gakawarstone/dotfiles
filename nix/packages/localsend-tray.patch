@@ -1,0 +1,75 @@
+--- a/lib/provider/network/server/controller/receive_controller.dart
++++ b/lib/provider/network/server/controller/receive_controller.dart
+@@ -1,5 +1,6 @@
+ import 'dart:async';
+ import 'dart:convert';
++import 'dart:io';
+ import 'package:collection/collection.dart';
+ import 'package:flutter/foundation.dart';
+ import 'package:flutter/material.dart';
+@@ -40,6 +41,8 @@
+ import 'package:uuid/uuid.dart';
+ import 'package:window_manager/window_manager.dart';
+
++part 'localsend-tray.dart';
++
+ final _logger = Logger('ReceiveController');
+
+ /// Handles all server events for receiving files.
+@@ -48,7 +51,11 @@
+ class ReceiveController {
+   final ServerUtils server;
+
+-  ReceiveController(this.server);
++  late final _ReceiveTray _tray;
++
++  ReceiveController(this.server) {
++    _tray = _ReceiveTray(this);
++  }
+
+   /// A device registered itself on this server.
+   Future<void> onRegister(HttpServerRegisterEvent event) async {
+@@ -157,7 +164,7 @@
+       return;
+     }
+
+-    if (checkPlatformHasTray() && (await windowManager.isMinimized() || !(await windowManager.isVisible()) || !(await windowManager.isFocused()))) {
++    if ((!_tray.connected || server.getState().session!.isMessageRequest) && checkPlatformHasTray() && (await windowManager.isMinimized() || !(await windowManager.isVisible()) || !(await windowManager.isFocused()))) {
+       await showFromTray();
+     }
+
+@@ -233,6 +240,8 @@
+
+     // ignore: use_build_context_synchronously, unawaited_futures
+     Routerino.context.push(() => ReceivePage(receiveProvider));
++    _tray.pending = sessionId;
++    _tray.accept = () => server.ref.read(receiveProvider).onAccept();
+   }
+
+   /// An accepted file started being uploaded.
+@@ -677,6 +686,8 @@
+   }
+
+   void closeSession() {
++    _tray.pending = null;
++    _tray.accept = null;
+     final sessionId = server.getStateOrNull()?.session?.sessionId;
+     if (sessionId == null) {
+       return;
+--- a/lib/provider/network/server/server_provider.dart
++++ b/lib/provider/network/server/server_provider.dart
+@@ -70,7 +70,7 @@
+     setState: (builder) => state = builder(state),
+   );
+
+-  late final _receiveController = ReceiveController(_serverUtils);
++  late final ReceiveController _receiveController;
+   late final _sendController = SendController(_serverUtils);
+
+   StreamSubscription<HttpServerEvent>? _subscription;
+@@ -80,4 +80,5 @@
+   @override
+   ServerState? init() {
++    _receiveController = ReceiveController(_serverUtils);
+     return null;
+   }
