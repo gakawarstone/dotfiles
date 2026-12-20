@@ -6,6 +6,7 @@ in
   imports = [
     ../lib/protected-files.nix
     ../apps/configs.nix
+    ../apps/mpv.nix
     ../apps/opencode.nix
     ../apps/yazi.nix
     ../shared-skills.nix
