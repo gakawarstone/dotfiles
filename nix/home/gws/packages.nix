@@ -5,7 +5,6 @@
     [
       stud-gk
       fastfetch
-      helium
       telegram-desktop
       zed-editor
       xh

@@ -21,6 +21,7 @@ in
 
   home.packages = [
     pkgs.figcraft
+    pkgs.helium
     pkgs.mailcraft
     localsend
   ];

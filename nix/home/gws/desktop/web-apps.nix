@@ -25,7 +25,7 @@ in
 {
   options.dotfiles.webApps.heliumCommand = lib.mkOption {
     type = lib.types.str;
-    default = "helium";
+    default = lib.getExe pkgs.helium;
     description = "Helium executable used to open web app windows.";
   };
 
