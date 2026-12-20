@@ -1,5 +1,7 @@
 pragma ComponentBehavior: Bound
 
+import Quickshell
+import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Layouts
 import ".."
@@ -8,9 +10,11 @@ import "../services"
 MouseArea {
     id: root
     required property LocalSendService service
+    required property string screenName
     readonly property var dataModel: service.snapshot
     readonly property string status: service.status
     readonly property bool waiting: status === "waiting"
+    readonly property string requestId: waiting ? dataModel.id ?? "" : ""
     readonly property bool receiving: status === "sending"
     readonly property bool hasFile: !!dataModel.id && status !== "closed"
     readonly property color accent: waiting ? Theme.peach : receiving ? Theme.teal
@@ -21,6 +25,21 @@ MouseArea {
     function size(bytes: real): string {
         const unit = Math.min(3, Math.floor(Math.log2(Math.max(1, bytes)) / 10));
         return (bytes / Math.pow(1024, unit)).toFixed(unit ? 1 : 0) + " " + ["Б", "КБ", "МБ", "ГБ"][unit];
+    }
+
+    onRequestIdChanged: {
+        if (!requestId) return;
+        const screens = Quickshell.screens.filter(s => s.name !== "IPAD" && s.name !== "IPHONE");
+        const focused = Hyprland.focusedMonitor?.name;
+        const target = screens.find(s => s.name === focused) ?? screens[0];
+        popup.automatic = visible && screenName === target?.name;
+        popup.visible = popup.automatic;
+    }
+
+    Timer {
+        interval: 3000
+        running: popup.automatic && !root.waiting && !root.receiving
+        onTriggered: popup.visible = false
     }
 
     Layout.fillHeight: true
@@ -117,6 +136,10 @@ MouseArea {
 
     BarPopup {
         id: popup
+        property bool automatic: false
+        onVisibleChanged: {
+            if (!visible) automatic = false;
+        }
         anchorItem: root
         visible: false
         implicitWidth: 310
@@ -186,7 +209,7 @@ MouseArea {
                     }
                     Action {
                         primary: true
-                        title: root.waiting ? "Принять" : "Открыть LocalSend"
+                        title: root.waiting ? "Принять" : root.receiving ? "Подробнее" : "Открыть LocalSend"
                         action: root.waiting ? "accept" : "open"
                     }
                 }

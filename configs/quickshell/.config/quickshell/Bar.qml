@@ -123,6 +123,7 @@ Rectangle {
             Layout.column: root.order.indexOf("showLocalSend")
             visible: root.widgetSettings.isShown("showLocalSend")
             service: root.localSend
+            screenName: root.screen.name
         }
         Battery {
             Layout.column: root.order.indexOf("showBattery")
