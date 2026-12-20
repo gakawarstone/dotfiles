@@ -27,6 +27,7 @@ in
   imports = [
     ./theme.nix
     ./foot.nix
+    ./games.nix
   ];
   options.dotfiles.editableDesktop = lib.mkEnableOption "desktop files from the editable checkout";
 

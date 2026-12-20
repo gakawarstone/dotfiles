@@ -116,7 +116,10 @@ local rules_env = setmetatable({
     },
 }, { __index = _G })
 assert(loadfile(root .. "hosts/pc-window-rules.lua", "t", rules_env))()
-assert(rules["rdr2-fullscreen"].fullscreen)
+if arg[1] then
+    assert(loadfile(arg[1], "t", rules_env))()
+    assert(rules["rdr2-fullscreen"].fullscreen)
+end
 assert(rules["ps5-launch-window"].float)
 local trainer = { mapped = true, xwayland = true, title = "FLiNG Trainer", workspace = { name = "1" } }
 emit("window.open", trainer)

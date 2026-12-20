@@ -75,3 +75,8 @@ hl.window_rule({
     match = { class = "^(herdr|t3code)$" },
     scrolling_width = 1.0,
 })
+
+-- The editable checkout can be loaded before the first Home Manager switch.
+local config = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")
+local game_rules = loadfile(config .. "/dotfiles/game-rules.lua")
+if game_rules then game_rules() end

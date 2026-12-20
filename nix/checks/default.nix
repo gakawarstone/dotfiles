@@ -7,6 +7,7 @@
 }:
 let
   quickshell = import ../modules/desktop/quickshell.nix { inherit pkgs; };
+  archConfig = homes."gws@arch".config.xdg.configFile;
   tests = {
     desktop-config = import ./desktop-config.nix { inherit pkgs hosts homes; };
 
@@ -59,7 +60,8 @@ let
         ''
           cd ${source}
           python3 -B -c 'from PIL import Image, ImageChops, ImageOps'
-          lua tests/test_hyprland_profiles.lua
+          lua tests/test_hyprland_profiles.lua ${archConfig."dotfiles/game-rules.lua".source}
+          python3 -B tests/test_game_library.py ${archConfig."dotfiles/games.json".source}
           python3 -B configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py
           python3 -B tests/test_hyprland_autostart.py
           python3 -B tests/test_screen.py
