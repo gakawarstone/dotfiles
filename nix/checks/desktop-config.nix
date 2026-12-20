@@ -7,13 +7,25 @@ let
   arch = homes."gws@arch".config;
   laptop = hosts.gklaptop.config.home-manager.users.gws;
   check =
-    profile:
+    profile: browser: pdf:
     let
       current = "${profile.xdg.stateHome}/dotfiles-theme/current";
+      mime = profile.xdg.configFile."mimeapps.list".source;
       hypr = profile.xdg.configFile.hypr.source;
       shell = profile.xdg.configFile.quickshell.source;
     in
     ''
+      sed -n '/^\[Default Applications\]$/,/^\[/p' ${mime} > defaults
+      grep -Fxq 'x-scheme-handler/https=${browser}' defaults
+      grep -Fxq 'application/pdf=${pdf}' defaults
+      grep -Fxq 'video/mp4=mpv.desktop' defaults
+      for scheme in tg ton tonsite; do
+        grep -Fxq "x-scheme-handler/$scheme=dotfiles-telegram.desktop" defaults
+      done
+      for type in x-scheme-handler/mailto x-scheme-handler/mid message/rfc822; do
+        grep -Fxq "$type=dotfiles-thunderbird.desktop" defaults
+      done
+      if grep -Eq 'userapp-Thunderbird|org[.]telegram[.]desktop[.]_' ${mime}; then exit 1; fi
       test "$(readlink ${hypr}/theme.conf)" = "${current}/theme.conf"
       test "$(readlink ${hypr}/hyprpaper.conf)" = "${current}/hyprpaper.conf"
       test "$(readlink ${shell}/Theme.qml)" = "${current}/Theme.qml"
@@ -24,8 +36,9 @@ let
   snapshot = laptop.xdg.configFile.quickshell.source;
 in
 pkgs.runCommand "desktop-config" { } ''
-  ${check arch}
-  ${check laptop}
+  test "${pkgs.lib.boolToString arch.xdg.dataFile."applications/mimeapps.list".enable}" = false
+  ${check arch "zen.desktop" "okularApplication_pdf.desktop"}
+  ${check laptop "helium.desktop" "org.pwmt.zathura.desktop"}
   test "$(readlink ${editable}/shell.qml)" = "${arch.home.homeDirectory}/dotfiles/configs/quickshell/.config/quickshell/shell.qml"
   for app in kaufland parcels; do
     test "$(readlink ${editable}/$app/Theme.qml)" = "$(readlink ${editable}/Theme.qml)"

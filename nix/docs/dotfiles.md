@@ -148,3 +148,46 @@ Before the first activation on each machine:
 The old `~/.codex/instructions.md` or `agents` links, if present, are separate
 paths. Inspect them before deciding what to do with them; this handoff does not
 remove them.
+
+## Default applications on Arch and the laptop
+
+Home Manager generates `~/.config/mimeapps.list` from
+`nix/home/gws/desktop/default-apps.nix`. Each profile selects
+`dotfiles.defaultApps.profile`. Edit the shared mappings or the corresponding
+profile defaults there. Yazi keeps its own opening rules.
+
+| Type | Arch | NixOS laptop |
+| --- | --- | --- |
+| Web | Zen, Vivaldi for about and unknown | Helium |
+| Mail and message links | Thunderbird | Thunderbird |
+| Plain text | Existing Neovim launcher | Neovim in Foot |
+| PDF | Okular | Zathura |
+| JPEG and PNG | OmaPhoto | feh |
+| MP4 and Matroska | mpv | mpv |
+| WebM | Firefox | mpv |
+
+The old Arch file had no explicit video or image entries. The mappings capture
+the installed XDG choices, including PhotoCraft for WebP and GIF. The laptop
+previously specified only the browser. Its other defaults follow the installed
+apps and Yazi's first PDF and image rules. Arch-specific schemes and PortProton
+stay on Arch. Each Windows MIME type now has its own entry.
+
+Home Manager installs hidden `dotfiles-telegram.desktop` and
+`dotfiles-thunderbird.desktop` entries in the profile. Arch needs
+`~/.local/opt/Telegram/Telegram` and a `thunderbird` command on PATH. The
+laptop uses the Nix Telegram binary and the policy-enabled Thunderbird on PATH.
+Existing launchers with generated names can stay in place.
+
+Before migrating, inspect both paths with
+`ls -l ~/.config/mimeapps.list ~/.local/share/applications/mimeapps.list`.
+An existing Home Manager link can be replaced directly. On Arch, back up
+unmanaged config files and release any Stow links or linked parent directories
+first. The ownership check rejects these even when their contents match.
+Arch leaves the legacy data file alone. The laptop continues to manage both
+paths with the usual Home Manager backup policy.
+
+Check the generated files and evaluate both configurations without activation:
+
+```sh
+nix build --no-link .#checks.x86_64-linux.{desktop-config,home-evaluation,host-evaluation}
+```

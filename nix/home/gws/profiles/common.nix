@@ -12,6 +12,7 @@ in
     ../shared-skills.nix
     ../apps/codex.nix
     ../desktop
+    ../desktop/default-apps.nix
     ../desktop/gtk.nix
     ../helium-userstyles.nix
     ../herdr.nix
