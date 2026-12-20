@@ -54,13 +54,4 @@ in
     screen
     toggleTheme
   ];
-  xdg.mimeApps = {
-    enable = true;
-    defaultApplications = {
-      "application/xhtml+xml" = "helium.desktop";
-      "text/html" = "helium.desktop";
-      "x-scheme-handler/http" = "helium.desktop";
-      "x-scheme-handler/https" = "helium.desktop";
-    };
-  };
 }

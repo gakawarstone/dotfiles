@@ -18,6 +18,7 @@
   dotfiles.yazi.portproton = true;
   home.username = "gws";
   home.homeDirectory = "/home/gws";
+  dotfiles.defaultApps.profile = "arch";
   home.stateVersion = "26.05";
   dotfiles.foot.font-size = "16.1";
   dotfiles.ideaPlugins = {

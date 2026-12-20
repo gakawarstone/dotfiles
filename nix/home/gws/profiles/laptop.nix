@@ -14,6 +14,7 @@
     ../services/activitywatch.nix
   ];
 
+  dotfiles.defaultApps.profile = "laptop";
   home.stateVersion = "26.05";
   home.sessionVariables = {
     EDITOR = "nvim";
