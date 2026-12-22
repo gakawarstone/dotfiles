@@ -76,6 +76,13 @@ hl.window_rule({
     scrolling_width = 1.0,
 })
 
+-- Show the frozen screen from bins/screen at once, without a fade over live popups.
+hl.layer_rule({
+    name = "screenshot-freeze",
+    match = { namespace = "^hyprpicker$" },
+    no_anim = true,
+})
+
 -- The editable checkout can be loaded before the first Home Manager switch.
 local config = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")
 local game_rules = loadfile(config .. "/dotfiles/game-rules.lua")

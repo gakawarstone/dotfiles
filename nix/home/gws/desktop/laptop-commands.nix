@@ -18,6 +18,7 @@ let
       coreutils
       gawk
       grim
+      hyprpicker
       slurp
       wl-clipboard
     ];

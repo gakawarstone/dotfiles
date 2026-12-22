@@ -1,3 +1,4 @@
+{ pkgs, ... }:
 let
   files = {
     ".local/bin/lock".source = ../../../../bins/lock;
@@ -10,5 +11,7 @@ let
 in
 {
   home.file = files;
+  # Freezes the screen for bins/screen.
+  home.packages = [ pkgs.hyprpicker ];
   dotfiles.protectedFiles = builtins.attrNames files;
 }

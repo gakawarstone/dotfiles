@@ -24,6 +24,7 @@ class ScreenTests(unittest.TestCase):
         self.command("slurp", 'printf "10,20 100x80\\n"')
         self.command("grim", 'printf "%s\\n" "$*" > "$TEST_HOME/grim-args"; printf new > "${@: -1}"')
         self.command("wl-copy", 'cat > "$TEST_HOME/clipboard"')
+        self.command("hyprpicker", 'echo $$ > "$TEST_HOME/freeze-pid"; exec sleep 30')
 
     def command(self, name, body):
         path = self.bin / name
@@ -39,6 +40,27 @@ class ScreenTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.home / "clipboard").read_text(), "new")
         self.assertIn("-g 11,21 98x78", (self.home / "grim-args").read_text())
+
+    def assert_unfrozen(self):
+        pid = int((self.home / "freeze-pid").read_text())
+        with self.assertRaises(ProcessLookupError):
+            os.kill(pid, 0)
+
+    def test_area_is_selected_and_captured_while_frozen(self):
+        frozen = 'kill -0 "$(cat "$TEST_HOME/freeze-pid")" || exit 1; '
+        self.command("slurp", frozen + 'printf "10,20 100x80\\n"')
+        self.command("grim", frozen + 'printf new > "${@: -1}"')
+        result = self.run_screen("area")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_unfrozen()
+
+    def test_cancellation_and_capture_failure_unfreeze_screen(self):
+        self.command("grim", "exit 1")
+        self.assertNotEqual(self.run_screen("area").returncode, 0)
+        self.assert_unfrozen()
+        self.command("slurp", "exit 1")
+        self.assertNotEqual(self.run_screen("area").returncode, 0)
+        self.assert_unfrozen()
 
     def test_cancellation_and_capture_failure_do_not_copy_old_screenshot(self):
         (self.home / "Images/screenshot.png").write_text("old")

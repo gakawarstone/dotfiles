@@ -1,7 +1,30 @@
 #!/bin/bash
 
 # deps for wayland
-# grim slurp wl-clipboard 
+# grim slurp wl-clipboard hyprpicker
+
+freeze_pid=""
+
+# Popups close as soon as slurp takes focus, so keep a still image of every
+# monitor on screen while the area is selected and captured.
+freeze_screen() {
+    if ! command -v hyprpicker >/dev/null; then
+        echo "Warning: hyprpicker is missing, popups may close before capture" >&2
+        return
+    fi
+    hyprpicker --render-inactive --no-zoom --quiet >/dev/null 2>&1 &
+    freeze_pid=$!
+    trap unfreeze_screen EXIT
+    # hyprpicker does not report when the still image is ready.
+    sleep 0.2
+}
+
+unfreeze_screen() {
+    [ -n "$freeze_pid" ] || return 0
+    kill "$freeze_pid" 2>/dev/null
+    wait "$freeze_pid" 2>/dev/null
+    freeze_pid=""
+}
 
 capture_wayland() {
     local path=~/Images/screenshot.png
@@ -14,6 +37,7 @@ capture_wayland() {
             echo "Error: slurp is required for area selection in Wayland"
             return 1
         fi
+        freeze_screen
         selection=$(slurp) || return 1
         [ -n "$selection" ] || return 1
         geometry=$(printf '%s\n' "$selection" | awk '{
@@ -22,6 +46,7 @@ capture_wayland() {
             printf "%d,%d %dx%d", a[1]+1, a[2]+1, b[1]-2, b[2]-2
         }') || return 1
         grim -t png -g "$geometry" "$path" || return 1
+        unfreeze_screen
     else
         echo "Usage: screen root|area" >&2
         return 2
