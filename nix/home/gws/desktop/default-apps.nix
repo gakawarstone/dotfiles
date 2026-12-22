@@ -80,7 +80,6 @@ let
       "x-scheme-handler/discord" = "legcord.desktop";
       "x-scheme-handler/jetbrains" = "jetbrainsd.desktop";
       "x-scheme-handler/t3code" = "com.t3tools.T3Code.desktop";
-      "x-scheme-handler/opencode" = "ai.opencode.desktop.desktop";
       "x-scheme-handler/codex" = "chatgpt-web.desktop";
     };
   laptopDefaults = {
