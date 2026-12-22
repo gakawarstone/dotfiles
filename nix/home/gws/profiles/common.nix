@@ -25,6 +25,7 @@ in
     pkgs.claude-code
     pkgs.figcraft
     pkgs.helium
+    pkgs.legcord
     pkgs.mailcraft
     localsend
   ];
