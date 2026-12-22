@@ -13,7 +13,7 @@ MouseArea {
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
 
-    property bool menuOpen: false
+    property alias menuOpen: popup.visible
     property var adapter: Bluetooth.defaultAdapter
     readonly property bool adapterEnabled: adapter?.enabled ?? false
     readonly property var connectedDevices: adapterEnabled
@@ -148,12 +148,8 @@ MouseArea {
     }
 
     BluetoothPopup {
-        visible: root.menuOpen
+        id: popup
         anchorItem: root
         adapter: root.adapter
-
-        onVisibleChanged: {
-            if (!visible) root.menuOpen = false;
-        }
     }
 }

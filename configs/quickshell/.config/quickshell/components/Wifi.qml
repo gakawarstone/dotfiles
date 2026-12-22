@@ -11,7 +11,6 @@ MouseArea {
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
 
-    property bool menuOpen: false
     property string ssid: "Disconnected"
     property bool isEthernet: false
 
@@ -19,7 +18,14 @@ MouseArea {
         if (!wifiInfo.running) wifiInfo.running = true;
     }
 
-    onClicked: menuOpen = !menuOpen
+    onClicked: {
+        const menu = isEthernet ? ethernetPopup : wifiPopup
+        menu.visible = !menu.visible
+    }
+    onIsEthernetChanged: {
+        wifiPopup.visible = false
+        ethernetPopup.visible = false
+    }
 
     Process {
         id: wifiInfo
@@ -73,21 +79,14 @@ MouseArea {
     }
 
     WifiPopup {
-        visible: root.menuOpen && !root.isEthernet
+        id: wifiPopup
         anchorItem: root
 
         onNetworkChanged: root.refresh()
-        onVisibleChanged: {
-            if (!visible) root.menuOpen = false;
-        }
     }
 
     EthernetPopup {
-        visible: root.menuOpen && root.isEthernet
+        id: ethernetPopup
         anchorItem: root
-
-        onVisibleChanged: {
-            if (!visible) root.menuOpen = false;
-        }
     }
 }

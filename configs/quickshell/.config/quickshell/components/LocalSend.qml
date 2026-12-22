@@ -44,6 +44,7 @@ MouseArea {
 
     Layout.fillHeight: true
     implicitWidth: indicator.implicitWidth
+    hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     onClicked: event => {
@@ -136,7 +137,6 @@ MouseArea {
 
     BarPopup {
         id: popup
-        property bool automatic: false
         onVisibleChanged: {
             if (!visible) automatic = false;
         }

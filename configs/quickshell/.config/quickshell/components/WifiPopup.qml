@@ -73,7 +73,6 @@ BarPopup {
             connectNetwork(passwordSsid, true, passwordInput.text);
     }
 
-    grabFocus: true
     implicitWidth: content.width
     implicitHeight: content.height
 

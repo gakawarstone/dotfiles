@@ -24,8 +24,10 @@ MouseArea {
     cursorShape: Qt.PointingHandCursor
 
     onClicked: {
+        const reopen = !popup.visible || popup.anchorItem !== root;
+        popup.visible = false;
         popup.anchorItem = root;
-        popup.visible = !popup.visible;
+        popup.visible = reopen;
     }
 
     Connections {

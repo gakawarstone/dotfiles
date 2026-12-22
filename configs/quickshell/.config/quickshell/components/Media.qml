@@ -14,7 +14,7 @@ MouseArea {
         const selected = players.find(p => p.dbusName === selectedPlayer);
         return selected || players.find(p => p.isPlaying) || players[0] || null;
     }
-    property bool menuOpen: false
+    property alias menuOpen: popup.visible
     required property var levels
 
     Layout.fillHeight: true
@@ -149,13 +149,10 @@ MouseArea {
     }
 
     MediaPopup {
+        id: popup
         anchorItem: root
         player: root.player
         players: root.players
-        visible: root.menuOpen && root.player !== null
         onPlayerSelected: dbusName => root.selectedPlayer = dbusName
-        onVisibleChanged: {
-            if (!visible) root.menuOpen = false;
-        }
     }
 }

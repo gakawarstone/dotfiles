@@ -11,7 +11,7 @@ MouseArea {
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
 
-    property bool menuOpen: false
+    property alias menuOpen: popup.visible
     property bool ready: false
     property string setup: "manual"
     property string state: "disconnected"
@@ -123,7 +123,6 @@ MouseArea {
 
     BarPopup {
         id: popup
-        visible: root.menuOpen
         anchorItem: root
         implicitWidth: 340
         implicitHeight: content.implicitHeight

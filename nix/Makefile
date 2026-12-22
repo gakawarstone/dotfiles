@@ -44,6 +44,9 @@ clean:
 
 switch: verify-host
 	cd .. && sudo nixos-rebuild switch --flake ".#$(CONFIGURATION)" $(BUILD_OPTIONS)
+	@if [ -n "$$WAYLAND_DISPLAY" ] && qs list --json | grep -q '"pid"'; then \
+		qs kill && qs --daemonize; \
+	fi
 
 switch-install-bootloader: verify-host
 	cd .. && sudo nixos-rebuild switch --install-bootloader --flake ".#$(CONFIGURATION)" $(BUILD_OPTIONS)

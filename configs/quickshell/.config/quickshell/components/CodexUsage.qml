@@ -10,7 +10,7 @@ MouseArea {
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
 
-    property bool menuOpen: false
+    property alias menuOpen: popup.visible
     required property var snapshot
     readonly property bool exhausted: snapshot.color === "peach"
     readonly property color lavender: "#c4adff"
@@ -48,7 +48,7 @@ MouseArea {
     }
 
     CodexUsagePopup {
-        visible: root.menuOpen
+        id: popup
         anchorItem: root
         available: !!root.snapshot.ok
         detail: root.snapshot.detail || "No Codex usage snapshot"
@@ -65,9 +65,5 @@ MouseArea {
         reserveLeft: root.snapshot.reserve ?? 0
         reserveReset: root.snapshot.reserve_reset || "?"
         reserveLimitReached: !!root.snapshot.reserve_limit_reached
-
-        onVisibleChanged: {
-            if (!visible) root.menuOpen = false
-        }
     }
 }
