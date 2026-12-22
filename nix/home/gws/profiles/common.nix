@@ -22,6 +22,7 @@ in
   ];
 
   home.packages = [
+    pkgs.claude-code
     pkgs.figcraft
     pkgs.helium
     pkgs.mailcraft
