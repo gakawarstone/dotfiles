@@ -31,9 +31,10 @@ profiles are repaired before login. Passwords are not saved. Session cookies
 are passed to NetworkManager through stdin, with secret storage disabled.
 OpenConnect uses normal certificate validation during login.
 
-The helper requests MTU 1280 for new and existing HSFL profiles before login.
-The gateway can still negotiate MTU 1390. On this network that stalls GitLab
-HTTPS during the TLS handshake despite working DNS and ping. The NixOS
+The helper disables DTLS and requests MTU 1280 for new and existing HSFL
+profiles. OpenConnect then uses TLS over TCP, avoiding oversized UDP packets
+that stalled HTTPS on this network. The gateway may still negotiate a higher
+MTU. The NixOS
 configuration in `nix/modules/system/base.nix` installs a NetworkManager
 `vpn-pre-up` hook to enforce MTU 1280 on this VPN's actual tunnel interface.
 Reconnect the VPN after NixOS activation to run the hook.

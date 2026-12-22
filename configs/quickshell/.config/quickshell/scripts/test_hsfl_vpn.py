@@ -142,6 +142,7 @@ class VpnTests(unittest.TestCase):
         self.assertEqual(args[args.index("connection.autoconnect") + 1], "no")
         data = args[args.index("vpn.data") + 1]
         self.assertIn("mtu=1280", data)
+        self.assertIn("disable_udp=yes", data)
         for secret in ("cookie", "gateway", "gwcert", "resolve"):
             self.assertIn(f"{secret}-flags=2", data)
 
@@ -153,9 +154,9 @@ class VpnTests(unittest.TestCase):
         nmcli.assert_any_call(
             "connection", "modify", "uuid", "vpn-id", "connection.permissions", ""
         )
-        nmcli.assert_called_with("connection", "modify", "uuid", "vpn-id", "+vpn.data", "mtu=1280")
+        nmcli.assert_called_with("connection", "modify", "uuid", "vpn-id", "+vpn.data", "mtu=1280,disable_udp=yes")
 
-    def test_existing_shared_profile_gets_mtu_without_replacing_other_settings(self):
+    def test_existing_shared_profile_gets_transport_settings_without_replacing_other_settings(self):
         with patch.object(vpn, "profile_uuid", return_value="vpn-id"), \
                 patch.object(vpn, "nmcli", return_value="") as nmcli:
             self.assertEqual(vpn.ensure_profile(), "vpn-id")
@@ -163,7 +164,7 @@ class VpnTests(unittest.TestCase):
         nmcli.assert_any_call(
             "-g", "connection.permissions", "connection", "show", "uuid", "vpn-id"
         )
-        nmcli.assert_called_with("connection", "modify", "uuid", "vpn-id", "+vpn.data", "mtu=1280")
+        nmcli.assert_called_with("connection", "modify", "uuid", "vpn-id", "+vpn.data", "mtu=1280,disable_udp=yes")
 
     def test_connection_status_tracks_only_our_uuid(self):
         with patch.object(vpn, "nmcli", return_value="other:activated\nvpn-id:activating"):

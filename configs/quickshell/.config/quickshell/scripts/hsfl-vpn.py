@@ -14,7 +14,7 @@ import sys
 PROFILE = "HS Flensburg VPN"
 GATEWAY = "https://vpn.hs-flensburg.de"
 GROUP = "HSFL-Studierende"
-MTU = 1280
+TRANSPORT = "mtu=1280,disable_udp=yes"
 SERVICE = "org.freedesktop.NetworkManager.openconnect"
 PLUGIN_DIRS = (
     Path("/run/current-system/sw/lib/NetworkManager/VPN"),
@@ -112,13 +112,13 @@ def ensure_profile():
         if permissions:
             nmcli("connection", "modify", "uuid", uuid, "connection.permissions", "")
         # Larger DTLS packets are dropped on this gateway/path, stalling HTTPS.
-        nmcli("connection", "modify", "uuid", uuid, "+vpn.data", f"mtu={MTU}")
+        nmcli("connection", "modify", "uuid", uuid, "+vpn.data", TRANSPORT)
         return uuid
     nmcli(
         "connection", "add", "type", "vpn", "vpn-type", "openconnect",
         "con-name", PROFILE, "ifname", "*", "connection.autoconnect", "no",
         "connection.permissions", "",
-        "vpn.data", f"gateway={GATEWAY},protocol=anyconnect,mtu={MTU},cookie-flags=2,"
+        "vpn.data", f"gateway={GATEWAY},protocol=anyconnect,{TRANSPORT},cookie-flags=2,"
         "gateway-flags=2,gwcert-flags=2,resolve-flags=2",
     )
     uuid = profile_uuid()
