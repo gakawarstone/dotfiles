@@ -27,6 +27,7 @@ in
     pkgs.helium
     pkgs.legcord
     pkgs.mailcraft
+    pkgs.rar
     localsend
   ];
 

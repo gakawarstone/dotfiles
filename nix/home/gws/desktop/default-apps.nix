@@ -82,7 +82,6 @@ let
       "x-scheme-handler/t3code" = "com.t3tools.T3Code.desktop";
       "x-scheme-handler/opencode" = "ai.opencode.desktop.desktop";
       "x-scheme-handler/codex" = "chatgpt-web.desktop";
-      "x-scheme-handler/bruno" = "bruno.desktop";
     };
   laptopDefaults = {
     "text/plain" = "dotfiles-nvim.desktop";

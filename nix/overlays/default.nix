@@ -40,6 +40,7 @@ localPackages
       { };
   legcord = final.callPackage ../packages/legcord.nix { inherit (prev) legcord; };
   opencode = unstable.opencode;
+  rar = final.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/ra/rar/package.nix" { };
   lazygit = unstable.lazygit;
   jdk24 = java24Packages.temurin-bin-24;
   jetbrains = prev.jetbrains // {
