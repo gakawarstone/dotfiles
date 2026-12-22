@@ -20,6 +20,13 @@ in
 appimageTools.wrapType2 {
   inherit pname version src;
 
+  # The FHS environment hides host fonts referenced by /etc/fonts on Arch.
+  extraBuildCommands = "mkdir -p $out/usr/share/fonts";
+  extraBwrapArgs = [
+    "--ro-bind-try /usr/share/fonts /usr/share/fonts"
+    "--ro-bind-try /usr/share/fontconfig /usr/share/fontconfig"
+  ];
+
   extraInstallCommands = ''
     install -Dm444 "${contents}/helium.desktop" \
       "$out/share/applications/helium.desktop"
