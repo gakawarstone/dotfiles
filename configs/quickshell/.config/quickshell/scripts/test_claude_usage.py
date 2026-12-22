@@ -1,7 +1,11 @@
 import importlib.util
+import io
+import tempfile
 import unittest
-from datetime import datetime, timezone
+from contextlib import redirect_stderr
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 
 spec = importlib.util.spec_from_file_location("claude_usage", Path(__file__).with_name("claude-usage.py"))
 claude_usage = importlib.util.module_from_spec(spec)
@@ -39,6 +43,58 @@ class SummarizeTest(unittest.TestCase):
 
     def test_missing_windows(self):
         self.assertEqual(claude_usage.summarize({"five_hour": None}, NOW)["primary"], 100)
+
+
+class CacheTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "quickshell" / "claude-usage.json"
+        self.usage = usage(36.0, "2026-12-22T12:30:00+00:00", 29.0, "2026-12-26T00:00:00+00:00")
+        self.calls = 0
+
+    def poll(self, seconds, result):
+        def fetch():
+            self.calls += 1
+            if isinstance(result, Exception):
+                raise result
+            return result
+
+        with redirect_stderr(io.StringIO()):
+            return claude_usage.current_usage(NOW + timedelta(seconds=seconds), self.path, fetch)
+
+    def rate_limit(self, retry_after="90"):
+        error = HTTPError("https://example.invalid", 429, "limited", {"Retry-After": retry_after}, None)
+        self.addCleanup(error.close)
+        return error
+
+    def test_fresh_cache_skips_the_api(self):
+        self.poll(0, self.usage)
+        self.assertEqual(self.poll(60, self.rate_limit()), self.usage)
+        self.assertEqual(self.calls, 1)
+
+    def test_rate_limit_keeps_last_value_and_waits(self):
+        self.poll(0, self.usage)
+        self.assertEqual(self.poll(180, self.rate_limit()), self.usage)
+        self.assertEqual(self.poll(240, self.usage), self.usage)
+        self.assertEqual(self.calls, 2)
+        self.poll(300, self.usage)
+        self.assertEqual(self.calls, 3)
+
+    def test_rate_limit_without_cache(self):
+        self.assertIsNone(self.poll(0, self.rate_limit(None)))
+        self.assertIsNone(self.poll(60, self.usage))
+        self.assertEqual(self.poll(180, self.usage), self.usage)
+
+    def test_stale_value_is_dropped_after_window_reset(self):
+        self.poll(0, self.usage)
+        self.assertEqual(self.poll(1700, URLError("offline")), self.usage)
+        self.assertIsNone(self.poll(1800, URLError("offline")))
+
+    def test_login_error_is_not_hidden(self):
+        self.poll(0, self.usage)
+        with self.assertRaises(claude_usage.LoginError):
+            self.poll(180, claude_usage.LoginError("expired"))
 
 
 if __name__ == "__main__":

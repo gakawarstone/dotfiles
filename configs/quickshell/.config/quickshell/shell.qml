@@ -43,8 +43,8 @@ ShellRoot {
         id: claudeStatus
         name: "Claude"
         script: "scripts/claude-usage.py"
-        // Anthropic rate-limits this endpoint, so poll it less often.
-        interval: 180000
+        // Anthropic rate-limits this endpoint. The script caches responses, so
+        // most of these polls do not reach the API.
         active: codexStatus.active
     }
 
