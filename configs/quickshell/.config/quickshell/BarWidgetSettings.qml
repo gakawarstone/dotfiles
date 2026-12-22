@@ -20,7 +20,7 @@ PopupWindow {
         showMedia: { label: "Медиа", shown: true },
         right: { label: "Справа" },
         showNetworkSpeed: { label: "Скорость сети", shown: !isPc && !isLaptop },
-        showCodexUsage: { label: "Использование Codex", shown: true },
+        showCodexUsage: { label: "Использование Codex и Claude", shown: true },
         showWifi: { label: "Wi-Fi", shown: isPc || isLaptop },
         showHsflVpn: { label: "HSFL VPN", shown: !isPc },
         showPs5: { label: "PS5 Pro", shown: isPc },

@@ -2,28 +2,31 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// One poller for the session, regardless of how many panels are visible.
+// One poller per provider for the session, regardless of how many panels are visible.
 Scope {
     id: root
     required property bool active
+    required property string name
+    required property string script
+    property int interval: 60000
     property var snapshot: ({})
 
     Process {
         id: poll
-        command: ["python3", Quickshell.shellPath("scripts/codex-usage.py")]
+        command: ["python3", "-B", Quickshell.shellPath(root.script)]
         stdout: StdioCollector { id: output }
         onExited: exitCode => {
             try {
                 const data = exitCode === 0 ? JSON.parse(output.text) : null
-                root.snapshot = data?.ok ? data : { detail: "Codex usage unavailable" }
+                root.snapshot = data?.ok ? data : { detail: data?.detail || root.name + " usage unavailable" }
             } catch (error) {
-                root.snapshot = { detail: "Codex usage parse failed" }
+                root.snapshot = { detail: root.name + " usage parse failed" }
             }
         }
     }
 
     Timer {
-        interval: 60000
+        interval: root.interval
         triggeredOnStart: true
         running: root.active
         repeat: true

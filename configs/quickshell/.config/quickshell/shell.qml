@@ -32,9 +32,20 @@ ShellRoot {
         isLaptop: shellRoot.isLaptop
     }
 
-    CodexStatus {
+    UsageStatus {
         id: codexStatus
+        name: "Codex"
+        script: "scripts/codex-usage.py"
         active: barWidgetSettings.ready && barWidgetSettings.isShown("showCodexUsage")
+    }
+
+    UsageStatus {
+        id: claudeStatus
+        name: "Claude"
+        script: "scripts/claude-usage.py"
+        // Anthropic rate-limits this endpoint, so poll it less often.
+        interval: 180000
+        active: codexStatus.active
     }
 
     LocalSendService {
@@ -92,6 +103,7 @@ ShellRoot {
                 anchors.fill: parent
                 screen: modelData
                 codexSnapshot: codexStatus.snapshot
+                claudeSnapshot: claudeStatus.snapshot
                 spectrum: mediaSpectrum.levels
                 localSend: localSendService
                 widgetSettings: barWidgetSettings

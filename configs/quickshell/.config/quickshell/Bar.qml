@@ -15,6 +15,7 @@ Rectangle {
     property var notificationController
     required property BarWidgetSettings widgetSettings
     required property var codexSnapshot
+    required property var claudeSnapshot
     required property var spectrum
     required property LocalSendService localSend
     readonly property var order: widgetSettings.order
@@ -56,8 +57,9 @@ Rectangle {
             visible: active
             sourceComponent: NetworkSpeed {}
         }
-        CodexUsage {
-            snapshot: root.codexSnapshot
+        AiUsage {
+            codex: root.codexSnapshot
+            claude: root.claudeSnapshot
             Layout.column: root.order.indexOf("showCodexUsage")
             visible: root.widgetSettings.isShown("showCodexUsage")
         }

@@ -43,7 +43,7 @@ pkgs.runCommand "desktop-config" { } ''
   for app in kaufland parcels; do
     test "$(readlink ${editable}/$app/Theme.qml)" = "$(readlink ${editable}/Theme.qml)"
   done
-  for file in shell.qml EnergyMeter.qml ScreenTime.qml scripts/screen-time.py services/CodexStatus.qml; do
+  for file in shell.qml EnergyMeter.qml ScreenTime.qml scripts/screen-time.py services/UsageStatus.qml; do
     test -s "${snapshot}/$file"
   done
   for palette in ${laptop.xdg.stateFile."dotfiles-theme/mocha".source} ${
