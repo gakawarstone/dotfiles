@@ -172,7 +172,7 @@ checks below. `make check` checks formatting and evaluates the flake.
 | `mutable-config-targets` | All `tests/test_*_ownership.py` |
 | `thunderbird-policy` | `tests/test_thunderbird_policy.py` |
 | `desktop-config` | `nix/checks/desktop-config.nix` verifies both profiles, shared theme links and bundled widgets |
-| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_screen.py`, `tests/test_toggle_theme.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py` |
+| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_screen.py`, `tests/test_toggle_theme.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
 | `sunshine-config-sync` | `tests/test_sunshine_config_sync.py` |
 
 Build an individual check by name for a focused run.
