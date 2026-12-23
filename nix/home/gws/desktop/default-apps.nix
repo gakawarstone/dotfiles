@@ -19,9 +19,10 @@ let
   ];
   mailTypes = [
     "x-scheme-handler/mailto"
-    "x-scheme-handler/mid"
     "message/rfc822"
   ];
+  # MailCraft does not open mid: links.
+  messageLinkTypes = [ "x-scheme-handler/mid" ];
   forTypes = app: types: lib.genAttrs types (_: app);
   shared =
     forTypes browser [
@@ -31,7 +32,8 @@ let
       "x-scheme-handler/https"
     ]
     // forTypes "dotfiles-telegram.desktop" telegramTypes
-    // forTypes "dotfiles-thunderbird.desktop" mailTypes
+    // forTypes "io.github.billsecond.mailcraft.desktop" mailTypes
+    // forTypes "dotfiles-thunderbird.desktop" messageLinkTypes
     // forTypes "mpv.desktop" [
       "video/mp4"
       "video/x-matroska"
@@ -138,7 +140,7 @@ in
       dotfiles-thunderbird = {
         name = "Thunderbird";
         exec = "thunderbird %u";
-        mimeType = mailTypes;
+        mimeType = mailTypes ++ messageLinkTypes;
         noDisplay = true;
       };
       dotfiles-nvim = lib.mkIf (!arch) {

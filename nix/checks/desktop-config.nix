@@ -22,9 +22,10 @@ let
       for scheme in tg ton tonsite; do
         grep -Fxq "x-scheme-handler/$scheme=dotfiles-telegram.desktop" defaults
       done
-      for type in x-scheme-handler/mailto x-scheme-handler/mid message/rfc822; do
-        grep -Fxq "$type=dotfiles-thunderbird.desktop" defaults
+      for type in x-scheme-handler/mailto message/rfc822; do
+        grep -Fxq "$type=io.github.billsecond.mailcraft.desktop" defaults
       done
+      grep -Fxq 'x-scheme-handler/mid=dotfiles-thunderbird.desktop' defaults
       if grep -Eq 'userapp-Thunderbird|org[.]telegram[.]desktop[.]_' ${mime}; then exit 1; fi
       test "$(readlink ${hypr}/theme.conf)" = "${current}/theme.conf"
       test "$(readlink ${hypr}/hyprpaper.conf)" = "${current}/hyprpaper.conf"
