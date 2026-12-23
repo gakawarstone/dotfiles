@@ -54,6 +54,7 @@ in
         "https://*@${gitlab}/**"
         "git@${gitlab}:*/**"
         "ssh://git@${gitlab}/**"
+        "ssh://git@${gitlab}:*/**"
       ];
 
   # sops-nix deletes an existing file before it creates its link.
