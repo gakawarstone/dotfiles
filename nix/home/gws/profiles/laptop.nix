@@ -7,7 +7,6 @@
     ../development.nix
     ../fish.nix
     ../services/energy-meter.nix
-    ../git.nix
     ../ssh.nix
     ../desktop/laptop-commands.nix
     ../services/activitywatch.nix

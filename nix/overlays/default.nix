@@ -29,6 +29,10 @@ let
     herdr = final.callPackage ../packages/herdr.nix { };
     klartext = final.callPackage ../packages/klartext.nix { };
     kotlin-lsp = final.callPackage ../packages/kotlin-lsp.nix { };
+    localsend-catppuccin =
+      inputs.nixpkgs-localsend.legacyPackages.${final.stdenv.hostPlatform.system}.callPackage
+        ../packages/localsend.nix
+        { };
     mailcraft = final.callPackage ../packages/mailcraft.nix { };
     omaenergy = final.callPackage ../packages/omaenergy.nix { };
     spotifast = withHostNvidia (final.callPackage ../packages/spotifast.nix { });
@@ -48,10 +52,6 @@ localPackages
       elm-test = unstable.elmPackages.elm-test;
     }
   );
-  localsend-catppuccin =
-    inputs.nixpkgs-localsend.legacyPackages.${final.stdenv.hostPlatform.system}.callPackage
-      ../packages/localsend.nix
-      { };
   gapless = withHostNvidia unstable.gapless;
   legcord = withHostNvidia prev.legcord;
   mistral-vibe = unstable.mistral-vibe;

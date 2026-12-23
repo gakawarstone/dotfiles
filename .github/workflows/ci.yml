@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  # update-flake-lock.yml runs the same checks on the commit it proposes.
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to check
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# A new push to a PR replaces its running checks. Every master commit keeps its own.
+concurrency:
+  group: ci-${{ inputs.ref || (github.event_name == 'push' && github.sha) || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evaluate:
+    name: Format and evaluate
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: make check
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: make check-tests
+
+  affected:
+    name: Find affected packages
+    if: github.event_name != 'push'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    outputs:
+      packages: ${{ steps.affected.outputs.packages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - id: affected
+        run: |
+          packages=$(nix/scripts/affected-packages.sh "$(git merge-base origin/master HEAD)")
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Affected packages"
+            jq -r 'if . == [] then "None" else .[] | "- `\(.package)`" end' <<< "$packages"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build ${{ matrix.package }}
+    needs: affected
+    if: needs.affected.outputs.packages != '[]'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.affected.outputs.packages) }}
+    steps:
+      # The marker is saved only after a successful build. The key is the exact
+      # derivation, so later pushes skip packages that are already verified.
+      - id: built
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.built-package
+          key: built-${{ matrix.drv }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - if: steps.built.outputs.cache-hit != 'true'
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          nix build -L --no-link --no-update-lock-file ".#$PACKAGE"
+          echo "$PACKAGE" > ~/.built-package
+
+  # The only check that branch protection requires. It always reports a result,
+  # also when there is nothing to build or an earlier job fails.
+  ci:
+    name: CI
+    needs: [evaluate, tests, affected, build]
+    if: always()
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          EVALUATE: ${{ needs.evaluate.result }}
+          TESTS: ${{ needs.tests.result }}
+          AFFECTED: ${{ needs.affected.result }}
+          BUILD: ${{ needs.build.result }}
+          PACKAGES: ${{ needs.affected.outputs.packages }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          echo "evaluate=$EVALUATE tests=$TESTS affected=$AFFECTED build=$BUILD packages=$PACKAGES"
+          [[ $EVALUATE == success && $TESTS == success ]] || exit 1
+          # Packages are built for pull requests only.
+          [[ $EVENT == push ]] && exit 0
+          [[ $AFFECTED == success ]] || exit 1
+          [[ $BUILD == success || ( $BUILD == skipped && $PACKAGES == '[]' ) ]]

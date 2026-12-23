@@ -52,6 +52,8 @@ The encrypted `secrets/git-default-identity.cfg` becomes `~/.gitconfig` and
 includes the encrypted HS Flensburg identity for repositories whose remote
 points at `gitlab.hs-flensburg.de`. For HTTPS access, the credential helper
 reads the decrypted `secrets/gitlab-hs-flensburg.json` from `/run/secrets/`.
+On the Arch PC, `home/gws/arch-secrets.nix` includes both identities from
+`~/.config/sops-nix/secrets/` instead, and `~/.gitconfig` must not exist.
 Only `gws` can read these files; their contents are never embedded in the Nix
 store. Git commits still record the selected author name and email.
 
@@ -63,6 +65,8 @@ nix shell nixpkgs#sops -c sops secrets/gitlab-hs-flensburg.json
 cd ..
 make -C nix switch CONFIGURATION=gklaptop
 ```
+
+On the Arch PC, activate the `gws@arch` Home Manager profile instead.
 
 The JSON file contains `username` and `token` fields. For GitLab personal
 access tokens, `username` is `oauth2`. See [eduroam](eduroam.md) for Wi-Fi
@@ -78,3 +82,5 @@ profile and after rotating the token:
 nix shell nixpkgs#jq -c jq -er '.token' /run/secrets/hsflensburg-gitlab |
   glab auth login --hostname gitlab.hs-flensburg.de --git-protocol https --use-keyring --stdin
 ```
+
+On the Arch PC, read `~/.config/sops-nix/secrets/hsflensburg-gitlab` instead.

@@ -28,7 +28,7 @@ nix/home/gws/          Personal apps, editor, Git, SSH, and secrets
 nix/packages/          Local derivations; gkpager owns its adjacent Cargo.lock
 nix/overlays/          Local packages and selected tools from unstable nixpkgs
 nix/checks/            Formatting, host evaluation, and package build checks
-nix/scripts/           Credential maintenance helpers
+nix/scripts/           Credential maintenance and CI helpers
 nix/secrets/           SOPS-encrypted files
 nix/docs/              Feature setup and maintenance guides
 ```
@@ -58,6 +58,7 @@ nix develop
    the host key as described in [SOPS setup](docs/sops.md). The laptop expects the
    SSH host key corresponding to the recipient in `nix/.sops.yaml`. A reinstall with
    a new host key requires adding that recipient and updating the encrypted files.
+   The Arch PC decrypts with the personal key, see [Arch PC](docs/sops.md#arch-pc).
 3. Set up the laptop's dotfiles using [the dotfiles guide](docs/dotfiles.md).
    Restore personal SSH and GPG keys as needed; they are not part of this
    repository.
@@ -164,12 +165,13 @@ shortcuts. Without the catalogue it falls back to automatic discovery.
 
 ## Tests
 
-Run `make check-tests` from the repository root to run the seven behavioral
+Run `make check-tests` from the repository root to run the eight behavioral
 checks below. `make check` checks formatting and evaluates the flake.
 `make -C nix check-build` runs the full flake checks and builds local packages.
 
 | Flake check | Test files |
 | --- | --- |
+| `agent-settings` | `tests/test_merge_settings.py`, and `nix/checks/agent-settings.nix` verifies the shared instructions and Claude Code skills in both profiles |
 | `shared-skill-targets` | `tests/shared-skill-targets.sh` |
 | `fish-config` | `tests/check_fish.py` with Fish from Nix |
 | `mutable-config-targets` | All `tests/test_*_ownership.py` |
@@ -184,7 +186,8 @@ Build an individual check by name for a focused run.
 nix build --no-link --no-update-lock-file .#checks.x86_64-linux.desktop-scripts
 ```
 
-Run the same Python tests directly when working on a script.
+Run the same Python tests directly when working on a script. The settings merge
+tests are skipped unless `tomlkit` is importable.
 
 ```sh
 nix shell --no-update-lock-file --inputs-from . \
@@ -212,6 +215,36 @@ config uses `git.diffRenderers`, which requires Lazygit 0.64 or newer.
 
 The rollback scenario runs separately in a NixOS VM on a machine with KVM.
 See the [laptop rollback guide](docs/dotfiles.md#laptop-trial-and-rollback).
+
+## Continuous integration
+
+[`ci.yml`](../.github/workflows/ci.yml) runs on every pull request and on every
+push to `master`. It needs no secrets: evaluation never decrypts SOPS files, and
+all flake inputs are public.
+
+| Job | What it does |
+| --- | --- |
+| Format and evaluate | `make check` |
+| Tests | `make check-tests` |
+| Build `<package>` | Pull requests only. Builds each local package whose derivation differs from `master` |
+| CI | Combines the results above. Branch protection should require only this check |
+
+[`affected-packages.sh`](scripts/affected-packages.sh) compares derivations, so a
+change in `flake.lock`, the overlay or a shared helper counts too. Unfree
+packages are built as well, and their results are not published anywhere. The
+only exception is `helvetica-255`: its download site blocks automated clients.
+CI shows a warning when that package changes. Exceptions are listed in the
+script. CI never builds whole systems, nor upstream packages adjusted in the
+overlay, such as `legcord`.
+
+[`update-flake-lock.yml`](../.github/workflows/update-flake-lock.yml) updates
+`flake.lock` every Monday, runs the same checks and opens a pull request from
+`chore/update-flake-lock`. It reports the result as the commit status `CI`,
+because GitHub does not start workflows for that pull request on its own. The
+"Approve workflows to run" button there is optional. The workflow needs
+"Allow GitHub Actions to create and approve pull requests" under
+Settings > Actions > General. GitHub pauses schedules after 60 days without
+repository activity.
 
 ## Java development
 

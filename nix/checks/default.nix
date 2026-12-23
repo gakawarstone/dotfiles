@@ -11,6 +11,17 @@ let
   tests = {
     desktop-config = import ./desktop-config.nix { inherit pkgs hosts homes; };
 
+    git-config = import ./git-config.nix { inherit pkgs hosts homes; };
+
+    agent-settings = import ./agent-settings.nix {
+      inherit
+        pkgs
+        source
+        hosts
+        homes
+        ;
+    };
+
     shared-skill-targets = pkgs.runCommand "shared-skill-targets" { } ''
       bash ${source}/tests/shared-skill-targets.sh
       touch "$out"
