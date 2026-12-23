@@ -41,6 +41,7 @@ localPackages
       { };
   legcord = withHostNvidia prev.legcord;
   opencode = unstable.opencode;
+  spotifast = withHostNvidia (unstable.callPackage ../packages/spotifast.nix { });
   zapfast = withHostNvidia unstable.zapfast;
   rar = final.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/ra/rar/package.nix" { };
   lazygit = unstable.lazygit;

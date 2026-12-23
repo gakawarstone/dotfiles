@@ -21,6 +21,8 @@
     shell = pkgs.fish;
   };
   programs.fish.enable = true;
+  # Spotifast downloads Soloist as an ordinary Linux binary.
+  programs.nix-ld.enable = true;
 
   home-manager = {
     useGlobalPkgs = true;
