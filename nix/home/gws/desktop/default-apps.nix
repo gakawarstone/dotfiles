@@ -76,7 +76,6 @@ let
       "inode/directory" = "foot-directory.desktop";
       "x-scheme-handler/about" = "vivaldi-stable.desktop";
       "x-scheme-handler/unknown" = "vivaldi-stable.desktop";
-      "x-scheme-handler/anytype" = "anytype.desktop";
       "x-scheme-handler/discord" = "legcord.desktop";
       "x-scheme-handler/jetbrains" = "jetbrainsd.desktop";
       "x-scheme-handler/t3code" = "com.t3tools.T3Code.desktop";
