@@ -4,7 +4,7 @@
   rustPlatform,
 }:
 
-rustPlatform.buildRustPackage rec {
+rustPlatform.buildRustPackage {
   pname = "klartext";
   version = "0.1.0-unstable-2026-08-10";
 
@@ -15,7 +15,7 @@ rustPlatform.buildRustPackage rec {
     hash = "sha256-Hqb18ldhHQlFRG2JwaYWHGHBBDWue0MfVM4+mbdaWPk=";
   };
 
-  cargoLock.lockFile = "${src}/Cargo.lock";
+  cargoHash = "sha256-E1YWvTxKjNvgAhsa8cMhX3da+Rlg1hJT0oosN+sUhv4=";
 
   cargoBuildFlags = [
     "-p"
