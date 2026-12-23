@@ -26,6 +26,7 @@ let
     spotifast = withHostNvidia (final.callPackage ../packages/spotifast.nix { });
     stud-gk = final.callPackage ../packages/stud-gk.nix { };
     t3code = final.callPackage ../packages/t3code.nix { };
+    testgram = final.callPackage ../packages/testgram.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
     wordcraft = withHostNvidia (final.callPackage ../packages/wordcraft.nix { });
   };
@@ -45,7 +46,9 @@ localPackages
       { };
   gapless = withHostNvidia unstable.gapless;
   legcord = withHostNvidia prev.legcord;
+  mistral-vibe = unstable.mistral-vibe;
   opencode = unstable.opencode;
+  pi-coding-agent = unstable.pi-coding-agent;
   zapfast = withHostNvidia unstable.zapfast;
   rar = final.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/ra/rar/package.nix" { };
   lazygit = unstable.lazygit;
