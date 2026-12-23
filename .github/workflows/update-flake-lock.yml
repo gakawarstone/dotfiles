@@ -1,0 +1,133 @@
+name: Update flake.lock
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update-flake-lock
+
+env:
+  BRANCH: chore/update-flake-lock
+  BOT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+
+jobs:
+  # Nix runs with a read-only token. Only the jobs without Nix can write.
+  update:
+    name: Update inputs
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+      lock: ${{ steps.update.outputs.lock }}
+      summary: ${{ steps.update.outputs.summary }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - id: update
+        run: |
+          cp flake.lock "$RUNNER_TEMP/old.lock"
+          make -C nix update
+          if git diff --quiet -- flake.lock; then
+            echo "Every input is up to date." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          summary=$(nix/scripts/flake-lock-changes.sh "$RUNNER_TEMP/old.lock" flake.lock)
+          {
+            echo "changed=true"
+            echo "lock=$(base64 --wrap=0 flake.lock)"
+            echo "summary<<END_OF_SUMMARY"
+            echo "$summary"
+            echo "END_OF_SUMMARY"
+          } >> "$GITHUB_OUTPUT"
+          echo "$summary" >> "$GITHUB_STEP_SUMMARY"
+
+  push:
+    name: Push branch
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.push.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          fetch-depth: 0
+      - id: push
+        env:
+          LOCK: ${{ needs.update.outputs.lock }}
+        run: |
+          if git rev-parse --quiet --verify "origin/$BRANCH" > /dev/null &&
+            git log --no-merges --format=%ae "origin/master..origin/$BRANCH" | grep -qvxF "$BOT_EMAIL"; then
+            echo "::error::$BRANCH has commits by other authors. Merge or delete it first."
+            exit 1
+          fi
+          base64 --decode <<< "$LOCK" > flake.lock
+          git config user.name "github-actions[bot]"
+          git config user.email "$BOT_EMAIL"
+          git commit --message "chore(nix): update flake.lock" -- flake.lock
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  checks:
+    name: Checks
+    needs: push
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.push.outputs.sha }}
+
+  # GITHUB_TOKEN does not start CI for the PR without a manual approval, and
+  # GitHub ignores checks from scheduled runs. A commit status does count, so
+  # report the result of the checks above under the name of the required check.
+  pull-request:
+    name: Report and open PR
+    needs: [update, push, checks]
+    if: always() && needs.push.result == 'success'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Report the result
+        env:
+          SHA: ${{ needs.push.outputs.sha }}
+          RESULT: ${{ needs.checks.result }}
+        run: |
+          state=failure
+          [[ $RESULT == success ]] && state=success
+          gh api "repos/$GH_REPO/statuses/$SHA" --silent \
+            -f context=CI -f state="$state" -f target_url="$RUN_URL" \
+            -f description="Checks in the weekly update: $RESULT"
+      # Needs "Allow GitHub Actions to create and approve pull requests" in the
+      # repository settings under Actions > General.
+      - name: Open or refresh the PR
+        env:
+          SUMMARY: ${{ needs.update.outputs.summary }}
+        run: |
+          body=$(printf '%s\n\n%s\n' "$SUMMARY" "Checks for this commit: $RUN_URL")
+          number=$(gh pr list --head "$BRANCH" --base master --json number --jq '.[0].number // empty')
+          if [[ -n $number ]]; then
+            gh pr edit "$number" --body "$body"
+          else
+            gh pr create --head "$BRANCH" --base master \
+              --title "chore(nix): update flake.lock" --body "$body"
+          fi

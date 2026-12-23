@@ -28,7 +28,7 @@ nix/home/gws/          Personal apps, editor, Git, SSH, and secrets
 nix/packages/          Local derivations; gkpager owns its adjacent Cargo.lock
 nix/overlays/          Local packages and selected tools from unstable nixpkgs
 nix/checks/            Formatting, host evaluation, and package build checks
-nix/scripts/           Credential maintenance helpers
+nix/scripts/           Credential maintenance and CI helpers
 nix/secrets/           SOPS-encrypted files
 nix/docs/              Feature setup and maintenance guides
 ```
@@ -209,6 +209,34 @@ config uses `git.diffRenderers`, which requires Lazygit 0.64 or newer.
 
 The rollback scenario runs separately in a NixOS VM on a machine with KVM.
 See the [laptop rollback guide](docs/dotfiles.md#laptop-trial-and-rollback).
+
+## Continuous integration
+
+[`ci.yml`](../.github/workflows/ci.yml) runs on every pull request and on every
+push to `master`. It needs no secrets: evaluation never decrypts SOPS files, and
+all flake inputs are public.
+
+| Job | What it does |
+| --- | --- |
+| Format and evaluate | `make check` |
+| Tests | `make check-tests` |
+| Build `<package>` | Pull requests only. Builds each local package whose derivation differs from `master` |
+| CI | Combines the results above. Branch protection should require only this check |
+
+[`affected-packages.sh`](scripts/affected-packages.sh) compares derivations, so a
+change in `flake.lock`, the overlay or a shared helper counts too. No package is
+excluded: unfree packages are allowed by the flake, and the largest one fits on
+the runner. Built results are not published anywhere. CI never builds whole
+systems, nor upstream packages adjusted in the overlay, such as `legcord`.
+
+[`update-flake-lock.yml`](../.github/workflows/update-flake-lock.yml) updates
+`flake.lock` every Monday, runs the same checks and opens a pull request from
+`chore/update-flake-lock`. It reports the result as the commit status `CI`,
+because GitHub does not start workflows for that pull request on its own. The
+"Approve workflows to run" button there is optional. The workflow needs
+"Allow GitHub Actions to create and approve pull requests" under
+Settings > Actions > General. GitHub pauses schedules after 60 days without
+repository activity.
 
 ## Java development
 
