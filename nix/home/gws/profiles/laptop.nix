@@ -5,7 +5,6 @@
     ../apps/thunderbird.nix
     ../packages.nix
     ../development.nix
-    ../editor.nix
     ../fish.nix
     ../services/energy-meter.nix
     ../git.nix

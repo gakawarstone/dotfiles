@@ -16,6 +16,7 @@
   dotfiles.protectStowFiles = true;
   dotfiles.editableDesktop = true;
   dotfiles.yazi.portproton = true;
+  dotfiles.nvim.standalone = true;
   home.username = "gws";
   home.homeDirectory = "/home/gws";
   dotfiles.defaultApps.profile = "arch";

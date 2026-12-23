@@ -9,6 +9,8 @@ in
     ../apps/mpv.nix
     ../apps/opencode.nix
     ../apps/yazi.nix
+    ../cli-tools.nix
+    ../editor.nix
     ../shared-skills.nix
     ../apps/codex.nix
     ../desktop
