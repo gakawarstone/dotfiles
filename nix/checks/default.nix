@@ -16,6 +16,19 @@ let
       touch "$out"
     '';
 
+    fish-config =
+      pkgs.runCommand "fish-config"
+        {
+          nativeBuildInputs = [
+            pkgs.fish
+            pkgs.python3
+          ];
+        }
+        ''
+          python3 -B ${source}/tests/check_fish.py ${source}/configs/fish/.config/fish ${pkgs.fish}/bin/fish
+          touch "$out"
+        '';
+
     mutable-config-targets =
       pkgs.runCommand "mutable-config-targets"
         {
@@ -65,6 +78,7 @@ let
           python3 -B configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py
           python3 -B configs/quickshell/.config/quickshell/scripts/test_claude_usage.py
           python3 -B tests/test_hyprland_autostart.py
+          python3 -B tests/test_docker_image_cleanup.py
           python3 -B tests/test_screen.py
           python3 -B tests/test_toggle_theme.py
           touch "$out"

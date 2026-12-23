@@ -98,6 +98,8 @@ Run these commands from the repository root, `~/dotfiles`.
 | `make -C nix switch-install-bootloader CONFIGURATION=<host>` | Activate a host, explicitly install the bootloader, and update its boot default |
 | `make clean` | Clear Gradle, IntelliJ IDEA, npm, uv and Yarn caches for idle apps, delete old generations and optimize the Nix store |
 
+Old generations and unused Docker images also expire weekly, see [automatic cleanup](../docs/automatic-cleanup.md).
+
 The default host is `gklaptop`. After `make -C nix update`, review the lockfile
 change, run `make check`, then build and apply the selected host. Evaluation
 does not verify that downloads or compilation succeed; use `make -C nix check-build`
@@ -162,17 +164,18 @@ shortcuts. Without the catalogue it falls back to automatic discovery.
 
 ## Tests
 
-Run `make check-tests` from the repository root to run the six behavioral
+Run `make check-tests` from the repository root to run the seven behavioral
 checks below. `make check` checks formatting and evaluates the flake.
 `make -C nix check-build` runs the full flake checks and builds local packages.
 
 | Flake check | Test files |
 | --- | --- |
 | `shared-skill-targets` | `tests/shared-skill-targets.sh` |
+| `fish-config` | `tests/check_fish.py` with Fish from Nix |
 | `mutable-config-targets` | All `tests/test_*_ownership.py` |
 | `thunderbird-policy` | `tests/test_thunderbird_policy.py` |
 | `desktop-config` | `nix/checks/desktop-config.nix` verifies both profiles, shared theme links and bundled widgets |
-| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_screen.py`, `tests/test_toggle_theme.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
+| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_docker_image_cleanup.py`, `tests/test_screen.py`, `tests/test_toggle_theme.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
 | `sunshine-config-sync` | `tests/test_sunshine_config_sync.py` |
 
 Build an individual check by name for a focused run.
