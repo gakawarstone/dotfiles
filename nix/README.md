@@ -165,12 +165,13 @@ shortcuts. Without the catalogue it falls back to automatic discovery.
 
 ## Tests
 
-Run `make check-tests` from the repository root to run the seven behavioral
+Run `make check-tests` from the repository root to run the eight behavioral
 checks below. `make check` checks formatting and evaluates the flake.
 `make -C nix check-build` runs the full flake checks and builds local packages.
 
 | Flake check | Test files |
 | --- | --- |
+| `agent-settings` | `tests/test_merge_settings.py`, and `nix/checks/agent-settings.nix` verifies the shared instructions and Claude Code skills in both profiles |
 | `shared-skill-targets` | `tests/shared-skill-targets.sh` |
 | `fish-config` | `tests/check_fish.py` with Fish from Nix |
 | `mutable-config-targets` | All `tests/test_*_ownership.py` |
@@ -185,7 +186,8 @@ Build an individual check by name for a focused run.
 nix build --no-link --no-update-lock-file .#checks.x86_64-linux.desktop-scripts
 ```
 
-Run the same Python tests directly when working on a script.
+Run the same Python tests directly when working on a script. The settings merge
+tests are skipped unless `tomlkit` is importable.
 
 ```sh
 nix shell --no-update-lock-file --inputs-from . \

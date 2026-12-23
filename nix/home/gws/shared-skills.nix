@@ -13,7 +13,15 @@ let
   names = localNames ++ config.programs.gkstack.skills;
 in
 {
-  programs.gkstack = {
+  options.dotfiles.sharedSkills = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    readOnly = true;
+    description = "Names of the skills installed in ~/.agents/skills.";
+  };
+
+  config.dotfiles.sharedSkills = names;
+
+  config.programs.gkstack = {
     enable = true;
     skills = [
       "grilling"
@@ -24,12 +32,12 @@ in
     ];
   };
 
-  home.file = lib.genAttrs' localNames (
+  config.home.file = lib.genAttrs' localNames (
     name: lib.nameValuePair ".agents/skills/${name}" { source = skills + "/${name}"; }
   );
 
   # Do not let Stow's folded directory links or HM's backup policy move local skills.
-  home.activation.checkSharedSkillTargets = lib.mkIf (names != [ ]) (
+  config.home.activation.checkSharedSkillTargets = lib.mkIf (names != [ ]) (
     lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
       ${pkgs.bash}/bin/bash ${./check-shared-skill-targets.sh} ${lib.escapeShellArgs names}
     ''

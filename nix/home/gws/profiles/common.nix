@@ -4,6 +4,7 @@ let
 in
 {
   imports = [
+    ../lib/merged-settings.nix
     ../lib/protected-files.nix
     ../apps/configs.nix
     ../apps/mpv.nix
@@ -12,6 +13,7 @@ in
     ../cli-tools.nix
     ../editor.nix
     ../shared-skills.nix
+    ../apps/claude.nix
     ../apps/codex.nix
     ../desktop
     ../desktop/default-apps.nix

@@ -2,6 +2,7 @@
 let
   sourceDir = ../../../../configs/opencode/.config/opencode;
   files = {
+    "opencode/AGENTS.md".source = ../../../../configs/agents/AGENTS.md;
     "opencode/opencode.json".source = sourceDir + /opencode.json;
     "opencode/strict-shell.md".text = ''
       In OpenCode's `strict` agent, prefer the built-in read, glob, and grep tools for inspecting files.
