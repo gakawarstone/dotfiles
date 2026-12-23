@@ -3,9 +3,16 @@
 Home Manager installs the same skills on `gws@arch` and `gklaptop`. Edit
 `programs.gkstack.skills` in [shared-skills.nix](../home/gws/shared-skills.nix)
 to select skills from [gkstack](https://github.com/gakawarstone/gkstack).
-Codex can select `unslop` automatically. Invoke `grilling`, `to-tasks`, `typst`
-and `wizard` by name. Run `nix flake update gkstack` from the dotfiles root
-to update the pinned source.
+Codex and OpenCode read `~/.agents/skills`. Claude Code reads only
+`~/.claude/skills`, so [claude.nix](../home/gws/apps/claude.nix) links every shared
+skill there too.
+
+Codex and Claude Code can select `unslop` automatically. Invoke `grilling`,
+`to-tasks`, `typst` and `wizard` by name. Codex takes this from each skill's
+`agents/openai.yaml`, and Claude Code from `skillOverrides` in
+[shared-settings.json](../../configs/claude/shared-settings.json).
+
+Run `nix flake update gkstack` from the dotfiles root to update the pinned source.
 
 Home Manager also installs local directories under
 `configs/agents/.agents/skills/`. It ignores `skills-disabled/`, including
@@ -14,9 +21,10 @@ local copy, remove its name from the gkstack list and stage the move into
 `skills/` before rebuilding.
 
 If `~/.agents/skills/unslop` still points to a local checkout, move that link
-to a backup outside the skills directory before the first switch. A
-`~/.codex/skills/unslop` link pointing to `~/.agents/skills/unslop` can stay.
-Home Manager updates its own existing `wizard` link on activation.
+to a backup outside the skills directory before the first switch. Remove a
+`~/.codex/skills/unslop` link pointing to `~/.agents/skills/unslop`, because Codex
+can list both copies. Home Manager updates its own existing `wizard`
+link on activation.
 
 Active skills use Nix store snapshots. Checkout edits require a rebuild and
 activation before agents see them; generations retain their own snapshots.
@@ -42,6 +50,9 @@ skills, not other dotfiles. Herdr keeps its editable out-of-store link.
    Manager files if a named target exists outside a Home Manager generation,
    including when NixOS has its automatic backup policy enabled. Links from an
    existing Home Manager generation are allowed, so inspect those too.
+
+The same rule covers `~/.claude/skills`. Home Manager leaves the rest of that
+directory alone, including `synced`, which Claude Code manages.
 
 The checks do not make a later Stow invocation safe. Keep one installer responsible
 for each active target. The existing Stow workflow remains available for other
