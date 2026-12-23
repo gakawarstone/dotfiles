@@ -25,6 +25,7 @@ let
     stud-gk = final.callPackage ../packages/stud-gk.nix { };
     t3code = final.callPackage ../packages/t3code.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
+    wordcraft = withHostNvidia (final.callPackage ../packages/wordcraft.nix { });
   };
 in
 localPackages

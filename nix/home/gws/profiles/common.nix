@@ -30,6 +30,7 @@ in
     pkgs.mailcraft
     pkgs.rar
     pkgs.spotifast
+    pkgs.wordcraft
     pkgs.zapfast
     localsend
   ];

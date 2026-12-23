@@ -38,7 +38,11 @@ let
       "video/x-msvideo"
       "video/quicktime"
       "video/x-ms-wmv"
-    ];
+    ]
+    // {
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document" =
+        "ai.storyteller.wordcraft.desktop";
+    };
   archDefaults =
     forTypes browser [
       "x-scheme-handler/chrome"
@@ -71,8 +75,6 @@ let
       "image/svg+xml" = "firefox.desktop";
       "text/plain" = "nvim.desktop";
       "application/pdf" = "okularApplication_pdf.desktop";
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document" =
-        "onlyoffice-desktopeditors.desktop";
       "inode/directory" = "foot-directory.desktop";
       "x-scheme-handler/about" = "vivaldi-stable.desktop";
       "x-scheme-handler/unknown" = "vivaldi-stable.desktop";
