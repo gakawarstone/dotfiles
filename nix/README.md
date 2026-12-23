@@ -128,9 +128,9 @@ After changing its version, refresh the Gradle dependency list:
 $(nix build --no-link --print-out-paths .#chiller.updateDeps)
 ```
 
-Telegram ignores data written by a newer version and then looks logged out. The
-overlay therefore sets a minimum version and builds it from source until
-`nixpkgs-unstable` catches up.
+`telegram-desktop` is the official build with self-updates turned off. Telegram
+ignores data written by a newer version and then looks logged out, so never
+lower its version.
 
 ## Game library
 

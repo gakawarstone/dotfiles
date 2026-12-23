@@ -198,9 +198,9 @@ apps and Yazi's first PDF and image rules. Arch-specific schemes and PortProton
 stay on Arch. Each Windows MIME type now has its own entry.
 
 Home Manager installs hidden `dotfiles-telegram.desktop` and
-`dotfiles-thunderbird.desktop` entries in the profile. Arch needs
-`~/.local/opt/Telegram/Telegram` and a `thunderbird` command on PATH. The
-laptop uses the Nix Telegram binary and the policy-enabled Thunderbird on PATH.
+`dotfiles-thunderbird.desktop` entries in the profile. Both machines use the Nix
+Telegram and the `thunderbird` command on PATH, which is policy-enabled on the
+laptop.
 Existing launchers with generated names can stay in place.
 
 Before migrating, inspect both paths with

@@ -17,48 +17,6 @@ let
     system = final.stdenv.hostPlatform.system;
   };
   withHostNvidia = final.callPackage ../packages/with-host-nvidia.nix { };
-  # Telegram skips data written by a newer version, so an older build looks logged
-  # out. The PC's data comes from 7.5.4: build that until nixpkgs provides it.
-  telegram-desktop =
-    let
-      upstream = unstable.telegram-desktop;
-      # 7.5.4 calls functions that the packaged version lacks.
-      tinyasr = unstable.tinyasr.overrideAttrs {
-        version = "0-unstable-2026-12-10";
-        src = unstable.fetchFromGitHub {
-          owner = "dkaraush";
-          repo = "tinyasr";
-          rev = "bd8e59900de75a18ce1dc0041d6afb703a53c117";
-          hash = "sha256-LvX03ssQWJW4chY10gZCXBX+9XTiqAW1NRaUNPkc16M=";
-        };
-      };
-    in
-    if final.lib.versionAtLeast upstream.version "7.5.4" then
-      upstream
-    else
-      upstream.override {
-        unwrapped = (upstream.unwrapped.override { inherit tinyasr; }).overrideAttrs (
-          finalAttrs: old: {
-            version = "7.5.4";
-            src = unstable.fetchFromGitHub {
-              owner = "telegramdesktop";
-              repo = "tdesktop";
-              tag = "v${finalAttrs.version}";
-              fetchSubmodules = true;
-              hash = "sha256-vOXTihFfhmasCY24KZi+3meZ2Y278gE2X8MeW0LdU/I=";
-            };
-            cargoDeps = unstable.rustPlatform.fetchCargoVendor {
-              inherit (finalAttrs)
-                pname
-                version
-                src
-                cargoRoot
-                ;
-              hash = "sha256-LTUfEx0W4Zse7n8Yuvo6M8xz1qaw138JEifl5MsBbfI=";
-            };
-          }
-        );
-      };
   localPackages = {
     chatgpt-linux = final.callPackage ../packages/chatgpt-linux.nix { };
     chiller = withHostNvidia (final.callPackage ../packages/chiller { });
@@ -82,6 +40,7 @@ let
     spotifast = withHostNvidia (final.callPackage ../packages/spotifast.nix { });
     stud-gk = final.callPackage ../packages/stud-gk.nix { };
     t3code = final.callPackage ../packages/t3code.nix { };
+    telegram-desktop = withHostNvidia (final.callPackage ../packages/telegram-desktop.nix { });
     testgram = final.callPackage ../packages/testgram.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
     wordcraft = withHostNvidia (final.callPackage ../packages/wordcraft.nix { });
@@ -98,7 +57,6 @@ localPackages
   );
   gapless = withHostNvidia unstable.gapless;
   legcord = withHostNvidia prev.legcord;
-  telegram-desktop = withHostNvidia telegram-desktop;
   mistral-vibe = unstable.mistral-vibe;
   # The stable release is too old for Qwen4.
   llama-cpp-cuda = withHostNvidia (
