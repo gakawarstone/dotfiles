@@ -4,6 +4,21 @@ A personal configuration repository for NixOS and Arch-based Linux, managed with
 
 ## 🚀 Quick Start
 
+The same commands work on both machines. Run them from the repository root.
+
+| Command | Purpose |
+| --- | --- |
+| `make bootstrap` | Set up a clean Arch Linux |
+| `make build` | Build the configuration without applying it |
+| `make switch` | Show which packages are added, updated and removed, then apply |
+| `make rollback` | Return to the previous generation, also showing the changes |
+
+They choose the configuration from `/etc/os-release` and, on NixOS, the
+hostname: `gws@arch` on Arch, a host from [`nix/hosts/`](nix/hosts/) on NixOS.
+An unknown machine stops with an error. `CONFIGURATION=<name>` overrides the
+choice. `make switch DRY_RUN=1` and `make rollback DRY_RUN=1` only show the
+changes and, on Arch, check for files that are in the way.
+
 ### NixOS
 
 Follow the [NixOS setup guide](nix/README.md#setup) for a new machine. From the
@@ -15,47 +30,71 @@ make build CONFIGURATION=gklaptop
 make switch CONFIGURATION=gklaptop
 ```
 
-`gklaptop` is the default for build and switch. Set `CONFIGURATION` to select
-another host from [`nix/hosts/`](nix/hosts/). More targets are listed in the
-[NixOS command reference](nix/README.md#maintenance).
+Once the machine is called `gklaptop`, `CONFIGURATION` can be left out. More
+targets are listed in the [NixOS command reference](nix/README.md#maintenance).
 
 ### Arch Linux
 
 The [Arch Home Manager profile](nix/home/gws/profiles/arch.nix) is exposed as
-`homeConfigurations."gws@arch"`. Enable `nix-command` and `flakes` in your existing
-Nix installation before starting.
+`homeConfigurations."gws@arch"`. It is written for the user `gws` and links to
+files in `~/dotfiles`.
 
-1. **Clone the repository.**
+1. **Clone the repository.** Log in as `gws`, a user with `sudo`.
 
    ```bash
+   sudo pacman -Syu --needed git make
    git clone https://github.com/gakawarstone/dotfiles.git ~/dotfiles
    cd ~/dotfiles
    ```
 
-2. **Install the Arch dependencies.**
+2. **Run the setup.** Add `YES=1` to skip pacman's questions.
 
    ```bash
-   sudo pacman -S --needed base-devel
-   make init
+   make bootstrap
    ```
 
-3. **Build and activate the Home Manager generation.** Preserve any existing
-   files that Home Manager reports as conflicts before retrying activation.
+   It installs the missing packages, upgrading the system if there are any. Nix
+   comes from the Arch package with `nix-daemon.service`, unless another Nix is
+   present. The setup then enables flakes in `/etc/nix/nix.conf` and applies the
+   profile. Running it again only does what is missing.
+
+   Existing files are never overwritten. If one is in the way, activation stops
+   before changing anything and names it. Move the file aside and run the
+   command again.
+
+   No secrets are needed. If the SOPS key is missing, the setup says how to
+   restore it.
+
+3. **Choose optional installers.** They need `sudo`, a device or manual steps, so
+   the setup only lists them, with a mark for those already installed. Name the
+   ones to run:
 
    ```bash
-   activation_package=$(nix build --no-link --print-out-paths \
-     '.#homeConfigurations."gws@arch".activationPackage') &&
-     "$activation_package/activate"
+   make bootstrap INSTALLERS="desktop orbit"
    ```
 
-   Both machines use the same theme selector. The first activation reads the
-   old Hyprland theme link and defaults to Mocha. Use `toggle_theme` after
-   activation. On Arch, edits to existing desktop files in `~/dotfiles` are live.
-   Reapply Home Manager after adding, removing or renaming top-level files in
-   Hyprland, Quickshell, Kaufland or Parcel Tracker.
+   | Name | Installs |
+   | --- | --- |
+   | `desktop` | Hyprland, Quickshell, Foot and other programs of the session |
+   | `orbit` | SDDM with the Orbit login screen, after `desktop` |
+   | `thunderbird-policy` | Catppuccin theme for Thunderbird |
+   | `ps5-pro`, `ps5-framegen`, `ps5-games` | [PS5 streaming](configs/ps5-pro/README.md) |
+   | `ipad-screen`, `iphone-screen` | [iPad](configs/sunshine-ipad/README.md) or [iPhone](configs/sunshine-iphone/README.md) as a screen, from inside Hyprland |
 
-   For Zen, apply Home Manager again after the browser creates its default
-   profile on first launch. See the [Zen setup](configs/zen/readme.md).
+4. **Install the remaining apps.** The profile expects Zen, Thunderbird, and
+   Telegram in `~/.local/opt/Telegram`, but does not install them. Then log in
+   again.
+
+Apply later changes with `make switch`.
+
+Both machines use the same theme selector. The first activation reads the
+old Hyprland theme link and defaults to Mocha. Use `toggle_theme` after
+activation. On Arch, edits to existing desktop files in `~/dotfiles` are live.
+Reapply Home Manager after adding, removing or renaming top-level files in
+Hyprland, Quickshell, Kaufland or Parcel Tracker.
+
+For Zen, apply Home Manager again after the browser creates its default
+profile on first launch. See the [Zen setup](configs/zen/readme.md).
 
 ## 📂 Project Structure
 
