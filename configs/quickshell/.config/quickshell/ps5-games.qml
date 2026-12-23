@@ -196,7 +196,7 @@ ShellRoot {
         id: launcher
         property var game: null
         command: game ? [
-            "/usr/bin/uv", "run", "--no-project", "--script",
+            "uv", "run", "--no-project", "--script",
             (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/gta-vi-ps5/launch.py",
             game.key,
             "--frame-generation", frameGeneration.checked ? "on" : "off",

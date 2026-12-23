@@ -17,17 +17,13 @@
 
   home.packages = with pkgs; [
     python314
-    uv
     postgresql
     elmPackages.elm
     elmPackages.elm-format
     elmPackages.elm-language-server
     elmPackages.elm-test
     jetbrains.idea
-    opencode
     wakatime-cli
-    herdr
-    lazygit
     t3code
   ];
 }

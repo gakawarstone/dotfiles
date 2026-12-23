@@ -1,7 +1,9 @@
 # Fonts are installed by Home Manager (nix/home/gws/arch-fonts.nix).
 
-# System programs that the Arch profile and the Quickshell panel call.
-ARCH_PACKAGES := curl flatpak jq python python-pillow libpulse fd uv swaylock
+# Only what cannot come from the Home Manager profile. The Quickshell panel runs
+# the system Python and parec, Flatpak needs its system services, and swaylock
+# checks the password through the system's PAM.
+ARCH_PACKAGES := curl flatpak libpulse python python-pillow swaylock
 
 .PHONY: init bootstrap check check-tests build switch rollback clean
 init:

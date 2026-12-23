@@ -14,18 +14,18 @@ cd -- "$repo_dir"
 step() { printf '\n==> %s\n' "$*"; }
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 
-# Packages that the Hyprland configuration starts. Home Manager installs only
-# their settings on Arch.
+# Parts of the session that depend on the system's GPU driver, portals or
+# libraries. Home Manager installs the rest, such as Foot and Grim.
 desktop_packages=(
-    hyprland hyprpaper quickshell qt6-5compat foot wofi dolphin grim slurp
-    wl-clipboard brightnessctl playerctl libnotify xdg-desktop-portal-hyprland
+    hyprland hyprpaper quickshell qt6-5compat wofi dolphin brightnessctl
+    xdg-desktop-portal-hyprland
 )
 
 # Optional installers in the order they run. Each needs sudo, a device or a
 # manual step, so none of them runs unless it is named.
 installers=(desktop orbit thunderbird-policy ps5-pro ps5-framegen ps5-games ipad-screen iphone-screen)
 declare -A about=(
-    [desktop]="Hyprland, Quickshell, Foot and other programs of the session (sudo)"
+    [desktop]="Hyprland, Quickshell and other parts of the session (sudo)"
     [orbit]="SDDM login screen, enabled at boot (sudo, after desktop)"
     [thunderbird-policy]="Catppuccin theme for Thunderbird (sudo)"
     [ps5-pro]="Chiaki-ng from Flatpak, then pair the PS5"
@@ -150,8 +150,9 @@ done
 step "Left to do by hand"
 if [[ ! -r $HOME/.config/sops/age/keys.txt ]]; then
     printf '%s\n' '- The SOPS key ~/.config/sops/age/keys.txt is missing. The profile works without it,' \
-        '  but encrypted settings stay unavailable. Restore the key from your backup with' \
-        '  mode 600 and run make switch. See nix/docs/sops.md.'
+        '  but WakaTime, tgsend and GitLab have no credentials and Git has no identity.' \
+        '  Restore the key from your backup with mode 600 and run make switch. See' \
+        '  nix/docs/sops.md.'
 fi
 if [[ $(getent passwd gws) != */fish ]]; then
     printf '%s\n' '- Make fish the login shell: sudo pacman -S --needed fish && chsh -s /usr/bin/fish'

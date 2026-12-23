@@ -132,8 +132,8 @@ nix build .#stud-gk
 ```
 
 `codex-bin` uses the local binary derivation with dependencies from unstable
-nixpkgs. `lazygit`, `opencode`, `pi-coding-agent`, `mistral-vibe` and the Elm
-0.19.2 compiler come directly from unstable. These choices are defined once in
+nixpkgs. `lazygit`, `opencode`, `pi-coding-agent`, `mistral-vibe`, `uv` and the
+Elm 0.19.2 compiler come directly from unstable. These choices are defined once in
 `nix/overlays/default.nix`. Other local packages use stable nixpkgs.
 
 `stud-gk` automatically downloads a hash-pinned AppImage from its public upstream.

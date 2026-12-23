@@ -2,7 +2,7 @@
 Type=Application
 Name=Local Qwen (pi)
 Comment=pi coding agent, local Qwen
-Exec=/usr/bin/foot --app-id=local-qwen-pi "--title=Local Qwen (pi)" /home/gws/.local/bin/local-qwen-pi --temp
+Exec=foot --app-id=local-qwen-pi "--title=Local Qwen (pi)" /home/gws/.local/bin/local-qwen-pi --temp
 Path=/tmp
 Icon=/usr/share/icons/hicolor/128x128/apps/ai.opencode.png
 Terminal=false

@@ -64,7 +64,8 @@ files in `~/dotfiles`.
    Codex, where it [sets the shared keys](nix/docs/dotfiles.md) and keeps the rest.
 
    No secrets are needed. If the SOPS key is missing, the setup says how to
-   restore it.
+   restore it. Until then WakaTime, tgsend and GitLab have no credentials, and Git
+   has no identity to commit with.
 
 3. **Choose optional installers.** They need `sudo`, a device or manual steps, so
    the setup only lists them, with a mark for those already installed. Name the
@@ -76,7 +77,7 @@ files in `~/dotfiles`.
 
    | Name | Installs |
    | --- | --- |
-   | `desktop` | Hyprland, Quickshell, Foot and other programs of the session |
+   | `desktop` | Hyprland, Quickshell and other parts of the session |
    | `orbit` | SDDM with the Orbit login screen, after `desktop` |
    | `thunderbird-policy` | Catppuccin theme for Thunderbird |
    | `ps5-pro`, `ps5-framegen`, `ps5-games` | [PS5 streaming](configs/ps5-pro/README.md) |
@@ -87,6 +88,21 @@ files in `~/dotfiles`.
    again.
 
 Apply later changes with `make switch`.
+
+Programs come from Nix where that works on Arch. These stay in pacman:
+
+| Packages | Reason |
+| --- | --- |
+| `swaylock` | Checks the password through the system's PAM |
+| `hyprland`, `hyprpaper`, `xdg-desktop-portal-hyprland` | Belong to the system's GPU driver and login session, and must match each other |
+| `quickshell`, `qt6-5compat`, `python`, `python-pillow`, `libpulse` | Quickshell needs the system's GPU driver, and the panel runs the system Python and `parec` |
+| `wofi` | The Nix version passes its library paths to every program it starts |
+| `flatpak`, `sddm` | Need system services |
+| `dolphin`, `brightnessctl` | Not tested from Nix on Arch yet |
+
+A pacman copy of a program that now comes from Nix does no harm, because the Nix
+profile comes first in `PATH`. Before removing one, check that no other package
+needs it.
 
 Both machines use the same theme selector. The first activation reads the
 old Hyprland theme link and defaults to Mocha. Use `toggle_theme` after

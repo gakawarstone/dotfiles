@@ -25,4 +25,4 @@ if [[ ${1:-} == --temp ]]; then
     workdir=$(mktemp -d --tmpdir=/tmp local-qwen.XXXXXXXX) || fail 'Не удалось создать временную папку.'
     cd -- "$workdir" || fail 'Не удалось открыть временную папку.'
 fi
-exec /usr/bin/opencode --standalone
+exec opencode --standalone
