@@ -162,13 +162,14 @@ shortcuts. Without the catalogue it falls back to automatic discovery.
 
 ## Tests
 
-Run `make check-tests` from the repository root to run the six behavioral
+Run `make check-tests` from the repository root to run the seven behavioral
 checks below. `make check` checks formatting and evaluates the flake.
 `make -C nix check-build` runs the full flake checks and builds local packages.
 
 | Flake check | Test files |
 | --- | --- |
 | `shared-skill-targets` | `tests/shared-skill-targets.sh` |
+| `fish-config` | `tests/check_fish.py` with Fish from Nix |
 | `mutable-config-targets` | All `tests/test_*_ownership.py` |
 | `thunderbird-policy` | `tests/test_thunderbird_policy.py` |
 | `desktop-config` | `nix/checks/desktop-config.nix` verifies both profiles, shared theme links and bundled widgets |
