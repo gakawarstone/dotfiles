@@ -1,0 +1,13 @@
+# Codex saves newly approved commands to default.rules, so shared rules live here.
+prefix_rule(pattern=["make", "lint"], decision="allow")
+prefix_rule(pattern=["tasks", "list"], decision="allow")
+prefix_rule(pattern=["npm", "audit"], decision="allow")
+prefix_rule(pattern=["npm", "view"], decision="allow")
+prefix_rule(pattern=["sed", "-n", "1,180p", "Dockerfile"], decision="allow")
+prefix_rule(pattern=["uv", "run"], decision="allow")
+prefix_rule(pattern=["make", "check"], decision="allow")
+prefix_rule(pattern=["make", "all"], decision="allow")
+prefix_rule(pattern=["make", "generate"], decision="allow")
+prefix_rule(pattern=["sort"], decision="allow")
+prefix_rule(pattern=["man", "Hyprland"], decision="allow")
+prefix_rule(pattern=["strings", "/usr/bin/Hyprland"], decision="allow")
