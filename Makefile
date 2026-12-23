@@ -6,3 +6,8 @@ init:
 
 check check-tests build switch clean:
 	$(MAKE) -C nix $@
+
+# Only for the PC: the files in nix/home/gws/apps/local-models/models.nix are large.
+.PHONY: models
+models:
+	bash scripts/download-models.sh
