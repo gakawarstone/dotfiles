@@ -21,6 +21,7 @@ let
     kotlin-lsp = final.callPackage ../packages/kotlin-lsp.nix { };
     mailcraft = final.callPackage ../packages/mailcraft.nix { };
     omaenergy = final.callPackage ../packages/omaenergy.nix { };
+    spotifast = withHostNvidia (final.callPackage ../packages/spotifast.nix { });
     stud-gk = final.callPackage ../packages/stud-gk.nix { };
     t3code = final.callPackage ../packages/t3code.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
@@ -41,7 +42,6 @@ localPackages
       { };
   legcord = withHostNvidia prev.legcord;
   opencode = unstable.opencode;
-  spotifast = withHostNvidia (unstable.callPackage ../packages/spotifast.nix { });
   zapfast = withHostNvidia unstable.zapfast;
   rar = final.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/ra/rar/package.nix" { };
   lazygit = unstable.lazygit;
