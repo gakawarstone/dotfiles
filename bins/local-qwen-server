@@ -1,0 +1,21 @@
+#!/usr/bin/bash
+# Starts the local Qwen server if needed and waits until it accepts requests.
+
+unit=local-qwen.service
+
+if [[ $(systemctl --user is-active "$unit") != active ]]; then
+    systemctl --user reset-failed "$unit" 2>/dev/null
+    systemctl --user start "$unit" || exit 1
+fi
+
+for ((i = 0; i < 240; i++)); do
+    if [[ $(systemctl --user is-active "$unit") == failed ]]; then
+        break
+    fi
+    curl --noproxy '*' -fsS --max-time 2 http://127.0.0.1:1234/health 2>/dev/null \
+        | jq -e '.status == "ok"' >/dev/null 2>&1 && exit 0
+    sleep 0.5
+done
+
+journalctl --user --unit "$unit" --lines 15 --no-pager --output cat >&2
+exit 1

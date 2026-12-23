@@ -1,0 +1,19 @@
+#!/usr/bin/bash
+
+model=qwen/qwen4-35b-a3b
+pi_bin="$HOME/.nix-profile/bin/pi"
+
+fail() {
+    printf '\n%s\n' "$1" >&2
+    read -r -p 'Нажмите Enter, чтобы закрыть окно. '
+    exit 1
+}
+
+[[ -x "$pi_bin" ]] || fail 'pi не найден в ~/.nix-profile/bin/pi.'
+"$HOME/.local/bin/local-qwen-server" || fail 'Не удалось запустить сервер Qwen4.'
+
+if [[ ${1:-} == --temp ]]; then
+    workdir=$(mktemp -d --tmpdir=/tmp local-qwen-pi.XXXXXXXX) || fail 'Не удалось создать временную папку.'
+    cd -- "$workdir" || fail 'Не удалось открыть временную папку.'
+fi
+exec "$pi_bin" --provider lmstudio --model "$model"

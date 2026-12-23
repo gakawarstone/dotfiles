@@ -5,6 +5,14 @@ let
   unstable = import inputs.nixpkgs-unstable {
     system = final.stdenv.hostPlatform.system;
   };
+  # Separate so that only CUDA programs are built for the RTX 4070 SUPER.
+  unstableCuda = import inputs.nixpkgs-unstable {
+    system = final.stdenv.hostPlatform.system;
+    config = {
+      allowUnfree = true;
+      cudaCapabilities = [ "8.9" ];
+    };
+  };
   java24Packages = import inputs.nixpkgs-java24 {
     system = final.stdenv.hostPlatform.system;
   };
@@ -47,6 +55,14 @@ localPackages
   gapless = withHostNvidia unstable.gapless;
   legcord = withHostNvidia prev.legcord;
   mistral-vibe = unstable.mistral-vibe;
+  # The stable release is too old for Qwen4.
+  llama-cpp-cuda = withHostNvidia (
+    (unstableCuda.llama-cpp.override { cudaSupport = true; }).overrideAttrs (old: {
+      meta = old.meta // {
+        mainProgram = "llama-server";
+      };
+    })
+  );
   opencode = unstable.opencode;
   pi-coding-agent = unstable.pi-coding-agent;
   zapfast = withHostNvidia unstable.zapfast;
