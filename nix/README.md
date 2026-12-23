@@ -120,7 +120,7 @@ nixpkgs. `lazygit`, `opencode`, `pi-coding-agent`, `mistral-vibe` and the Elm
 0.19.2 compiler come directly from unstable. These choices are defined once in
 `nix/overlays/default.nix`. Other local packages use stable nixpkgs.
 
-`stud-gk`, `ardia` and `herdr-app` automatically download hash-pinned releases from
+`stud-gk` and `herdr-app` automatically download hash-pinned releases from
 their public upstreams. `chiller` has no Linux release and is built from source.
 After changing its version, refresh the Gradle dependency list:
 

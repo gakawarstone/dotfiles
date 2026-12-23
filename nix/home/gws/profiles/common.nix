@@ -28,7 +28,6 @@ in
   ];
 
   home.packages = [
-    pkgs.ardia
     pkgs.chiller
     pkgs.claude-code
     pkgs.deckcraft

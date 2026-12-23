@@ -60,7 +60,6 @@ let
         );
       };
   localPackages = {
-    ardia = withHostNvidia (final.callPackage ../packages/ardia.nix { });
     chatgpt-linux = final.callPackage ../packages/chatgpt-linux.nix { };
     chiller = withHostNvidia (final.callPackage ../packages/chiller { });
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
