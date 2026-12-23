@@ -135,6 +135,14 @@ stdenv.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
+  # The updater's verifier is static, and patching it makes it crash.
+  dontAutoPatchelf = true;
+  postFixup = ''
+    mv "$out/lib/ardia/ardia-update-verify" "$TMPDIR"
+    autoPatchelf "$out"
+    mv "$TMPDIR/ardia-update-verify" "$out/lib/ardia"
+  '';
+
   # APPIMAGE names whichever AppImage started the calling terminal. Ardia's
   # updater would treat that file as its own.
   preFixup = ''

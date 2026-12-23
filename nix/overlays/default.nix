@@ -22,12 +22,22 @@ let
   telegram-desktop =
     let
       upstream = unstable.telegram-desktop;
+      # 7.5.4 calls functions that the packaged version lacks.
+      tinyasr = unstable.tinyasr.overrideAttrs {
+        version = "0-unstable-2026-12-10";
+        src = unstable.fetchFromGitHub {
+          owner = "dkaraush";
+          repo = "tinyasr";
+          rev = "bd8e59900de75a18ce1dc0041d6afb703a53c117";
+          hash = "sha256-LvX03ssQWJW4chY10gZCXBX+9XTiqAW1NRaUNPkc16M=";
+        };
+      };
     in
     if final.lib.versionAtLeast upstream.version "7.5.4" then
       upstream
     else
       upstream.override {
-        unwrapped = upstream.unwrapped.overrideAttrs (
+        unwrapped = (upstream.unwrapped.override { inherit tinyasr; }).overrideAttrs (
           finalAttrs: old: {
             version = "7.5.4";
             src = unstable.fetchFromGitHub {
