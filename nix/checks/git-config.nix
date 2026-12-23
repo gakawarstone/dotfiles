@@ -43,7 +43,8 @@ pkgs.runCommand "git-config" { nativeBuildInputs = [ pkgs.git ]; } ''
     https://oauth2@gitlab.hs-flensburg.de/group/sub/repo.git \
     git@gitlab.hs-flensburg.de:group/repo.git \
     git@gitlab.hs-flensburg.de:group/sub/repo.git \
-    ssh://git@gitlab.hs-flensburg.de/group/repo.git; do
+    ssh://git@gitlab.hs-flensburg.de/group/repo.git \
+    ssh://git@gitlab.hs-flensburg.de:22028/group/repo.git; do
     test "$(email "$url")" = hsfl@example.org
   done
   for host in github.com gist.github.com gitlab.hs-flensburg.de; do
