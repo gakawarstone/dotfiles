@@ -20,13 +20,11 @@ with tempfile.TemporaryDirectory(prefix='fish-check-') as tmp:
     wrappers, nix = home_dir('.local/bin'), home_dir('.nix-profile/bin')
     npm, bun, cargo = home_dir('.npm-global/bin'), home_dir('.bun/bin'), home_dir('.cargo/bin')
     android = root / '.local/share/android-sdk'
-    swift = root / '.local/share/swiftly'
     system = os.environ['PATH'] if len(sys.argv) > 2 else '/usr/bin:/bin'
     # The order an older session leaves behind, inside a `nix shell`.
     path = ':'.join((npm, bun, npm, cargo, wrappers, '/nix-shell/bin', nix, cargo, str(tools), system))
     env = dict(os.environ, HOME=tmp, USER='fish-check', XDG_CONFIG_HOME=str(root / '.config'), XDG_DATA_HOME=str(root / '.local/share'), XDG_CACHE_HOME=str(root / '.cache'), PATH=path, TERM='xterm-256color')
-    for name in ('ANDROID_HOME', 'SWIFTLY_HOME_DIR', 'SWIFTLY_BIN_DIR'):
-        env.pop(name, None)
+    env.pop('ANDROID_HOME', None)
 
     def run(script):
         result = subprocess.run([fish, '-i', '-c', script], env=env, cwd=tmp, capture_output=True, text=True, timeout=15)
@@ -41,12 +39,10 @@ with tempfile.TemporaryDirectory(prefix='fish-check-') as tmp:
 
     assert 'FISH_CONFIG_OK' in run('functions -q a; and functions -q csol; and functions -q cat; and test "$EDITOR" = nvim; and echo FISH_CONFIG_OK')
     check_path([wrappers, '/nix-shell/bin', nix, npm, bun, cargo, str(tools)])
-    assert run('set -q ANDROID_HOME; or set -q SWIFTLY_BIN_DIR; or echo unset') == ['unset']
+    assert run('set -q ANDROID_HOME; or echo unset') == ['unset']
     assert run('wt 2>/dev/null; echo $status')[-1] == '127'
 
     (android / 'platform-tools').mkdir(parents=True)
-    (swift / 'bin').mkdir(parents=True)
-    (swift / 'env.fish').write_text(f'set -x SWIFTLY_BIN_DIR "{swift}/bin"\nset -x PATH "$SWIFTLY_BIN_DIR" $PATH\n')
-    check_path([wrappers, '/nix-shell/bin', nix, npm, bun, cargo, f'{android}/platform-tools', f'{swift}/bin', str(tools)])
+    check_path([wrappers, '/nix-shell/bin', nix, npm, bun, cargo, f'{android}/platform-tools', str(tools)])
     assert run('echo $ANDROID_HOME') == [str(android)]
     print('fish startup, core aliases, PATH order and optional tools passed in isolation')
