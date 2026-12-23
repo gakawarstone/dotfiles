@@ -11,6 +11,8 @@ let
   tests = {
     desktop-config = import ./desktop-config.nix { inherit pkgs hosts homes; };
 
+    git-config = import ./git-config.nix { inherit pkgs hosts homes; };
+
     agent-settings = import ./agent-settings.nix {
       inherit
         pkgs
