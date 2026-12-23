@@ -42,6 +42,10 @@ let
     // {
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document" =
         "ai.storyteller.wordcraft.desktop";
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" =
+        "ai.storyteller.gridcraft.desktop";
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation" =
+        "ai.storyteller.deckcraft.desktop";
     };
   archDefaults =
     forTypes browser [

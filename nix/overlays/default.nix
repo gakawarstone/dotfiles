@@ -12,8 +12,10 @@ let
   localPackages = {
     chatgpt-linux = final.callPackage ../packages/chatgpt-linux.nix { };
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
+    deckcraft = withHostNvidia (final.callPackage ../packages/deckcraft.nix { });
     figcraft = final.callPackage ../packages/figcraft.nix { };
     gkpager = final.callPackage ../packages/gkpager { };
+    gridcraft = withHostNvidia (final.callPackage ../packages/gridcraft.nix { });
     helium = final.callPackage ../packages/helium.nix { };
     helvetica-255 = final.callPackage ../packages/helvetica-255.nix { };
     herdr = final.callPackage ../packages/herdr.nix { };
