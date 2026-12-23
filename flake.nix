@@ -71,6 +71,9 @@
       };
       homeConfigurations."gws@arch" = inputs.home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
+        extraSpecialArgs = {
+          nvimSource = inputs.nvim;
+        };
         modules = [
           inputs.gkstack.homeManagerModules.default
           ./nix/home/gws/profiles/arch.nix

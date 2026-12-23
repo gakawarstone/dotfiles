@@ -23,9 +23,13 @@ and the [tests](../nix/README.md#tests).
   and the [Arch bootstrap](../Makefile) when required.
 - Add local packages to `localPackages` in [the overlay](../nix/overlays/default.nix).
   The flake exports and checks that set automatically.
-- The `nvim` flake input pins the editor configuration. The laptop applies
-  [its Kotlin patch](../nix/home/gws/editor.nix). The Arch profile leaves an
-  existing editable Neovim checkout and its plugin lockfile under local control.
+- The `nvim` flake input pins the editor configuration. Both profiles
+  apply [the Kotlin patch](../nix/home/gws/editor.nix). On Arch the `nvim` launcher
+  loads that configuration from the Nix store with its own language tools, and
+  leaves the editable checkout in `~/.config/nvim` alone.
+- Add command-line tools to [the shared list](../nix/home/gws/cli-tools.nix). On
+  Arch, copies in `~/.npm-global`, `~/.bun`, `~/.cargo` and `~/.local/bin` come
+  first in `PATH` and hide the Nix versions until they are removed.
 
 ## Setup and maintenance
 
