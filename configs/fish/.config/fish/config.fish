@@ -9,10 +9,6 @@ if test -d $HOME/.local/share/android-sdk
     set -gx ANDROID_HOME $HOME/.local/share/android-sdk
     set -a tools $ANDROID_HOME/{platform-tools,emulator,cmdline-tools/latest/bin}
 end
-if test -f $HOME/.local/share/swiftly/env.fish
-    source $HOME/.local/share/swiftly/env.fish
-    set -a tools $SWIFTLY_BIN_DIR
-end
 # Vendor scripts on Arch (pnpm, ROCm) add theirs through fish_user_paths.
 for dir in $fish_user_paths
     contains -- $dir $wrappers $nix_bins $tools; or set -a tools $dir

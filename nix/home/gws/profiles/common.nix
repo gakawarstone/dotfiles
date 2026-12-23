@@ -27,8 +27,10 @@ in
 
   home.packages = [
     pkgs.claude-code
+    pkgs.deckcraft
     pkgs.figcraft
     pkgs.gapless
+    pkgs.gridcraft
     pkgs.helium
     pkgs.legcord
     pkgs.mailcraft

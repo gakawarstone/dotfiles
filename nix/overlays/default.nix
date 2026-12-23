@@ -5,6 +5,14 @@ let
   unstable = import inputs.nixpkgs-unstable {
     system = final.stdenv.hostPlatform.system;
   };
+  # Separate so that only CUDA programs are built for the RTX 4070 SUPER.
+  unstableCuda = import inputs.nixpkgs-unstable {
+    system = final.stdenv.hostPlatform.system;
+    config = {
+      allowUnfree = true;
+      cudaCapabilities = [ "8.9" ];
+    };
+  };
   java24Packages = import inputs.nixpkgs-java24 {
     system = final.stdenv.hostPlatform.system;
   };
@@ -12,14 +20,15 @@ let
   localPackages = {
     chatgpt-linux = final.callPackage ../packages/chatgpt-linux.nix { };
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
+    deckcraft = withHostNvidia (final.callPackage ../packages/deckcraft.nix { });
     figcraft = final.callPackage ../packages/figcraft.nix { };
     gkpager = final.callPackage ../packages/gkpager { };
+    gridcraft = withHostNvidia (final.callPackage ../packages/gridcraft.nix { });
     helium = final.callPackage ../packages/helium.nix { };
     helvetica-255 = final.callPackage ../packages/helvetica-255.nix { };
     herdr = final.callPackage ../packages/herdr.nix { };
     klartext = final.callPackage ../packages/klartext.nix { };
     kotlin-lsp = final.callPackage ../packages/kotlin-lsp.nix { };
-    local-qwen-loader = final.callPackage ../../packages/local-qwen-loader { };
     localsend-catppuccin =
       inputs.nixpkgs-localsend.legacyPackages.${final.stdenv.hostPlatform.system}.callPackage
         ../packages/localsend.nix
@@ -46,6 +55,14 @@ localPackages
   gapless = withHostNvidia unstable.gapless;
   legcord = withHostNvidia prev.legcord;
   mistral-vibe = unstable.mistral-vibe;
+  # The stable release is too old for Qwen4.
+  llama-cpp-cuda = withHostNvidia (
+    (unstableCuda.llama-cpp.override { cudaSupport = true; }).overrideAttrs (old: {
+      meta = old.meta // {
+        mainProgram = "llama-server";
+      };
+    })
+  );
   opencode = unstable.opencode;
   pi-coding-agent = unstable.pi-coding-agent;
   zapfast = withHostNvidia unstable.zapfast;
