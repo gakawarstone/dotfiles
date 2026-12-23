@@ -98,6 +98,8 @@ Run these commands from the repository root, `~/dotfiles`.
 | `make -C nix switch-install-bootloader CONFIGURATION=<host>` | Activate a host, explicitly install the bootloader, and update its boot default |
 | `make clean` | Clear Gradle, IntelliJ IDEA, npm, uv and Yarn caches for idle apps, delete old generations and optimize the Nix store |
 
+Old generations also expire weekly, see [automatic cleanup](../docs/automatic-cleanup.md).
+
 The default host is `gklaptop`. After `make -C nix update`, review the lockfile
 change, run `make check`, then build and apply the selected host. Evaluation
 does not verify that downloads or compilation succeed; use `make -C nix check-build`
