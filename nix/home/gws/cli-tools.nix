@@ -8,6 +8,7 @@
     mistral-vibe
     pi-coding-agent
     prettier
+    testgram
     tree-sitter
     typst
     yazi
