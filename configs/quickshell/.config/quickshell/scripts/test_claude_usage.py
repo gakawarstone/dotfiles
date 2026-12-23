@@ -96,6 +96,32 @@ class CacheTest(unittest.TestCase):
         with self.assertRaises(claude_usage.LoginError):
             self.poll(180, claude_usage.LoginError("expired"))
 
+    def poll_expired(self, seconds, renews):
+        state = {"expired": True}
+
+        def fetch():
+            if state["expired"]:
+                raise claude_usage.ExpiredLoginError("expired")
+            return self.usage
+
+        def renew():
+            self.calls += 1
+            state["expired"] = not renews
+
+        return claude_usage.current_usage(NOW + timedelta(seconds=seconds), self.path, fetch, renew)
+
+    def test_expired_login_is_renewed(self):
+        self.assertEqual(self.poll_expired(0, True), self.usage)
+        self.assertEqual(self.calls, 1)
+
+    def test_failed_renewal_is_reported_and_waits(self):
+        for seconds in (0, 60, 120):
+            with self.assertRaises(claude_usage.LoginError):
+                self.poll_expired(seconds, False)
+        self.assertEqual(self.calls, 1)
+        self.assertEqual(self.poll_expired(180, True), self.usage)
+        self.assertEqual(self.calls, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

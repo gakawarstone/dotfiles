@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import json
 import os
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -18,10 +19,15 @@ WEEK_SECONDS = 7 * 86400
 FRESH_SECONDS = 170
 STALE_SECONDS = 3600
 DEFAULT_BACKOFF_SECONDS = 180
+RENEW_BACKOFF_SECONDS = 180
 CACHE_PATH = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "quickshell" / "claude-usage.json"
 
 
 class LoginError(Exception):
+    pass
+
+
+class ExpiredLoginError(LoginError):
     pass
 
 
@@ -34,11 +40,30 @@ def load_token():
     oauth = credentials.get("claudeAiOauth") or {}
     if not oauth.get("accessToken"):
         raise LoginError("Not signed in to Claude Code")
-    # Refresh tokens rotate. Refreshing here could sign a running Claude Code
-    # out, so leave that to Claude Code itself.
     if (oauth.get("expiresAt") or 0) / 1000 <= time.time():
-        raise LoginError("Login expired. Open Claude Code")
+        raise ExpiredLoginError("Login expired. Open Claude Code")
     return oauth["accessToken"]
+
+
+def renew_login():
+    """Let Claude Code renew its own login.
+
+    Refresh tokens rotate, so refreshing here could sign a running Claude Code
+    out. Looking up a missing MCP server makes Claude Code renew and save the
+    token without calling a model or starting any servers. "auth status" is not
+    safe for this: older versions exit before saving the rotated token.
+    """
+    try:
+        subprocess.run(
+            ["claude", "mcp", "get", "quickshell-renew-login"],
+            cwd=Path.home(),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=60,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        print(f"Claude login not renewed: {error}", file=sys.stderr)
 
 
 def fetch_usage():
@@ -111,7 +136,7 @@ def retry_delay(error):
         return DEFAULT_BACKOFF_SECONDS
 
 
-def current_usage(now, path=CACHE_PATH, fetch=fetch_with_retries):
+def current_usage(now, path=CACHE_PATH, fetch=fetch_with_retries, renew=renew_login):
     """Usage from the API or, while it is fresh or the API is failing, the cache."""
     cache = read_cache(path)
     usage = cached_usage(cache, now, FRESH_SECONDS)
@@ -123,7 +148,15 @@ def current_usage(now, path=CACHE_PATH, fetch=fetch_with_retries):
         return stale
 
     try:
-        usage = fetch()
+        try:
+            usage = fetch()
+        except ExpiredLoginError:
+            if now.timestamp() < cache.get("renew_at", 0):
+                raise
+            cache["renew_at"] = now.timestamp() + RENEW_BACKOFF_SECONDS
+            write_cache(path, cache)
+            renew()
+            usage = fetch()
     except OSError as error:
         print(f"Claude usage unavailable: {type(error).__name__}: {error}", file=sys.stderr)
         if isinstance(error, HTTPError) and error.code == 429:
