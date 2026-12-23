@@ -1,0 +1,67 @@
+# Merged into ~/.codex/config.toml on activation. Codex owns every other key there.
+model = "gpt-6.3-astra"
+model_reasoning_effort = "low"
+approvals_reviewer = "auto_review"
+service_tier = "default"
+
+[features]
+hooks = true
+default_mode_request_user_input = true
+plugins = true
+
+[marketplaces.wakatime]
+source_type = "git"
+source = "https://github.com/wakatime/codex-cli-wakatime.git"
+
+[plugins."codex-cli-wakatime@wakatime"]
+enabled = true
+
+[plugins."codex-app-tools@openai-bundled"]
+enabled = true
+
+[plugins."browser@openai-bundled"]
+enabled = true
+
+[plugins."unified-computer-use@openai-bundled"]
+enabled = true
+
+[plugins."visualize@openai-bundled"]
+enabled = true
+
+[plugins."code-review@openai-bundled"]
+enabled = true
+
+[plugins."documents@openai-primary-runtime"]
+enabled = true
+
+[plugins."pdf@openai-primary-runtime"]
+enabled = true
+
+[plugins."spreadsheets@openai-primary-runtime"]
+enabled = true
+
+[plugins."presentations@openai-primary-runtime"]
+enabled = true
+
+[plugins."template-creator@openai-primary-runtime"]
+enabled = true
+
+[desktop]
+followUpQueueMode = "steer"
+conversationDetailMode = "STEPS_PROSE"
+appearanceDarkCodeThemeId = "catppuccin"
+usePointerCursors = false
+sansFontSize = 16
+
+[desktop.appearanceDarkChromeTheme]
+accent = "#cba6f7"
+accentSource = "custom"
+contrast = 60
+ink = "#cdd6f4"
+opaqueWindows = false
+surface = "#1e1e2e"
+
+[desktop.appearanceDarkChromeTheme.semanticColors]
+diffAdded = "#a6e3a1"
+diffRemoved = "#f38ba8"
+skill = "#cba6f7"

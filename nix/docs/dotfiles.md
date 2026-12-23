@@ -120,34 +120,59 @@ of an older entry. Run it from the repository root on a machine with KVM.
 nix build --no-link --impure --file tests/gklaptop-trial-rollback.nix
 ```
 
-## Codex instructions handoff
+## Agent settings
 
-Home Manager manages only `~/.codex/AGENTS.md` from the repository through the
-Nix store on both hosts. Changes to the source take effect after applying a new
-Home Manager generation. The Codex configuration, credentials, sessions, and
-other files under `~/.codex` remain local.
+Codex, Claude Code and OpenCode share their instructions and skills on both hosts.
+Changes take effect after applying a new Home Manager generation.
+
+| Live path | Source | Method |
+| --- | --- | --- |
+| `~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md` | `configs/agents/AGENTS.md` | Read-only link |
+| `~/.agents/skills/*`, `~/.claude/skills/*` | See [shared skills](shared-skills.md) | Read-only link |
+| `~/.codex/rules/shared.rules` | `configs/codex/.codex/rules/shared.rules` | Read-only link |
+| `~/.codex/config.toml` | `configs/codex/shared-config.toml` | Merged on activation |
+| `~/.claude/settings.json` | `configs/claude/shared-settings.json` | Merged on activation |
+
+Codex and Claude Code write to their own settings files, and a link into the Nix
+store makes those writes fail. Home Manager instead sets the declared keys and
+leaves every other key alone. A declared key changed in the agent, such as the
+Codex model, returns to the repository value on the next activation. Change it
+in the repository to keep it. Removing a key from the repository leaves its last
+value in the live file. If a live file is a symlink or cannot be parsed,
+activation prints a warning and leaves it unchanged.
+
+Codex saves commands approved with "always allow" to `~/.codex/rules/default.rules`.
+That file stays local. Move a rule to `shared.rules` to use it on both hosts.
+
+Credentials, sessions, history, trusted projects and hook approvals stay local.
+Never add them to this public repository.
+
+Some parts are installed by their own tools:
+
+- Herdr installs and updates its session hooks. Run
+  `herdr integration install claude` and `herdr integration install codex` on a
+  new machine, and again when `herdr integration status` reports them as outdated.
+  Codex asks to review a new hook before running it.
+- Run `codex plugin marketplace upgrade` once on a new machine to download the
+  WakaTime plugin. `codex plugin list` fails until then. The ChatGPT desktop app
+  supplies the `openai-*` plugins.
+- `openspec init` generates the `opsx-*` prompts in `~/.codex/prompts`.
 
 Before the first activation on each machine:
 
-1. Check whether `~/.codex` itself is a symlink and inspect the existing
-   `~/.codex/AGENTS.md`. Preserve any existing file or link and its contents;
-   do not replace the entire `.codex` directory.
-2. Ensure no Stow-based installer still manages `~/.codex/AGENTS.md`. The
-   repository no longer ships one; an old checkout may keep a retired local
-   `gkdots/config.py` on disk — leave it unused. Do not run Stow for Codex
-   against the same target after the handoff.
-3. After preserving any existing target, make `~/.codex/AGENTS.md` available for
-   Home Manager. If `.codex` is a directory symlink, unfold it carefully while
-   preserving its contents and other links. Home Manager's pre-activation check
-   refuses an occupied target or a symlinked `.codex` directory.
-4. Apply the appropriate Home Manager configuration when ready, then verify that
-   `~/.codex/AGENTS.md` points to the Home Manager generation and that the local
-   `config.toml` and other Codex data are intact. Inspect the laptop separately;
-   its existing files have not been checked here.
-
-The old `~/.codex/instructions.md` or `agents` links, if present, are separate
-paths. Inspect them before deciding what to do with them; this handoff does not
-remove them.
+1. Check whether `~/.codex`, `~/.claude`, `~/.claude/skills` or `~/.config/opencode`
+   is a symlink. If so, unfold it into a real directory while preserving its
+   contents and other links.
+2. Inspect the linked paths from the table. Move an existing file or link that
+   does not come from Home Manager to a backup. The pre-activation check refuses
+   occupied targets, except for the OpenCode file on the laptop, where Home
+   Manager makes its usual backup.
+3. Keep Stow away from these paths. The repository no longer ships a Stow-based
+   installer. An old checkout may keep a retired local `gkdots/config.py`; leave
+   it unused.
+4. Apply the Home Manager configuration, then verify the links and check that the
+   local keys in `config.toml` and `settings.json` are intact. Inspect the laptop
+   separately; its existing files have not been checked here.
 
 ## Default applications on Arch and the laptop
 
