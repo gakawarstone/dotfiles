@@ -16,6 +16,19 @@ let
       touch "$out"
     '';
 
+    fish-config =
+      pkgs.runCommand "fish-config"
+        {
+          nativeBuildInputs = [
+            pkgs.fish
+            pkgs.python3
+          ];
+        }
+        ''
+          python3 -B ${source}/tests/check_fish.py ${source}/configs/fish/.config/fish ${pkgs.fish}/bin/fish
+          touch "$out"
+        '';
+
     mutable-config-targets =
       pkgs.runCommand "mutable-config-targets"
         {

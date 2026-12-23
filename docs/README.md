@@ -14,6 +14,10 @@ and the [tests](../nix/README.md#tests).
   For paths that may still belong to Stow, declare home-relative
   `dotfiles.protectedFiles` alongside the file definitions. Preserve custom
   migration checks for applications with writable state.
+- [config.fish](../configs/fish/.config/fish/config.fish) holds the whole fish startup
+  for both machines and is the only place that orders `PATH`: `~/.local/bin`, Nix,
+  then npm, Bun, .NET, Cargo, Android and Swift. [fish.nix](../nix/home/gws/fish.nix)
+  installs fish, Starship, zoxide and the Catppuccin themes.
 - The [desktop module](../nix/home/gws/desktop/) selects editable links on Arch
   and generation snapshots on the laptop. Both use [one theme selector](../nix/home/gws/desktop/theme.nix).
   See [laptop setup and rollback](../nix/docs/dotfiles.md).

@@ -47,6 +47,8 @@ localPackages
   zapfast = withHostNvidia unstable.zapfast;
   rar = final.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/ra/rar/package.nix" { };
   lazygit = unstable.lazygit;
+  # Stable 0.9 cannot read the db.txt history that zoxide 0.11 keeps.
+  zoxide = unstable.zoxide;
   jdk24 = java24Packages.temurin-bin-24;
   jetbrains = prev.jetbrains // {
     idea = prev.jetbrains.idea.overrideAttrs (old: {

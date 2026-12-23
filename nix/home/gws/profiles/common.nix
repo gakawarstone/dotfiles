@@ -19,6 +19,7 @@ in
     ../stay.nix
     ../apps/ideavim.nix
     ../desktop/web-apps.nix
+    ../fish.nix
   ];
 
   home.packages = [

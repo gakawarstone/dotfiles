@@ -1,8 +1,36 @@
-set -x PATH $HOME/.local/bin $PATH
-set -x PATH $HOME/.cargo/bin $PATH
-set -x PATH $HOME/.npm-global/bin $PATH
-set -x PATH $HOME/.bun/bin $PATH
-set -x PATH $HOME/.dotnet/tools $PATH
+# PATH is ordered only here: wrappers in ~/.local/bin, then Nix, then tools with
+# their own installers, then the system. Directories that `nix shell` or a
+# virtualenv put before the Nix profile keep their place.
+set -l wrappers $HOME/.local/bin
+set -l nix_bins $HOME/.nix-profile/bin /etc/profiles/per-user/$USER/bin \
+    /nix/var/nix/profiles/default/bin /run/current-system/sw/bin
+set -l tools $HOME/.npm-global/bin $HOME/.bun/bin $HOME/.dotnet/tools $HOME/.cargo/bin
+if test -d $HOME/.local/share/android-sdk
+    set -gx ANDROID_HOME $HOME/.local/share/android-sdk
+    set -a tools $ANDROID_HOME/{platform-tools,emulator,cmdline-tools/latest/bin}
+end
+if test -f $HOME/.local/share/swiftly/env.fish
+    source $HOME/.local/share/swiftly/env.fish
+    set -a tools $SWIFTLY_BIN_DIR
+end
+# Vendor scripts on Arch (pnpm, ROCm) add theirs through fish_user_paths.
+for dir in $fish_user_paths
+    contains -- $dir $wrappers $nix_bins $tools; or set -a tools $dir
+end
+set -l first
+set -l last
+for dir in $PATH
+    contains -- $dir $wrappers $tools $first $last; and continue
+    set -a last $dir
+    if contains -- $dir $nix_bins
+        set -a first $last
+        set last
+    end
+end
+for dir in $nix_bins
+    test -d $dir; and not contains -- $dir $first; and set -a first $dir
+end
+set -gx PATH $wrappers $first $tools $last
 
 set fish_greeting
 
@@ -38,8 +66,6 @@ zoxide init fish | source
 
 # bun
 set --export BUN_INSTALL "$HOME/.bun"
-set --export PATH $BUN_INSTALL/bin $PATH
 
 # starship
 starship init fish | source
-set -gx PATH $HOME/.npm-global/bin $PATH
