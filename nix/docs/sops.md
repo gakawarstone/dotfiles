@@ -66,9 +66,13 @@ clipboard. Its public part must match `user_gws` in `.sops.yaml`:
 
     nix shell nixpkgs#age -c age-keygen -y ~/.config/sops/age/keys.txt
 
-Activation stops while the key is missing, or while `~/.wakatime.cfg` or
-`~/.config/tgsend/.env` is a regular file, because sops-nix would delete that
-file. Compare it with the secret first; `cmp -s` prints nothing:
+On a new machine the profile can be activated before the key is restored. The
+secrets then stay unavailable, and `make switch` decrypts them once the key is
+there. Activation stops when the key is missing although `~/.wakatime.cfg` or
+`~/.config/tgsend/.env` exists.
+
+It also stops while one of them is a regular file, because sops-nix would delete
+that file. Compare it with the secret first; `cmp -s` prints nothing:
 
     nix shell nixpkgs#sops -c sops -d --input-type binary --output-type binary \
       secrets/wakatime.cfg | cmp -s - ~/.wakatime.cfg && echo same

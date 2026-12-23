@@ -46,7 +46,9 @@ begin "Bootstrap finishes after the file is moved"
 passes make bootstrap YES=1
 logged "First generation"
 logged "SOPS key ~/.config/sops/age/keys.txt is missing"
-pacman -Q nix base-devel jq uv
+pacman -Q nix base-devel python-pillow swaylock
+systemctl --user is-enabled --quiet sops-nix.service
+! systemctl --user is-failed --quiet sops-nix.service || fail "sops-nix fails without a key"
 systemctl is-enabled --quiet nix-daemon.service
 systemctl is-active --quiet nix-daemon.service
 systemctl --user is-active --quiet nix-gc.timer

@@ -21,6 +21,7 @@ let
     };
   };
   gitlab = "gitlab.hs-flensburg.de";
+  systemctl = config.systemd.user.systemctlPath;
 in
 {
   # The laptop declares the same secrets through NixOS in secrets.nix.
@@ -56,6 +57,22 @@ in
         "ssh://git@${gitlab}/**"
         "ssh://git@${gitlab}:*/**"
       ];
+
+  # Without the key, skip the service instead of leaving it failed.
+  systemd.user.services.sops-nix.Unit.ConditionPathExists = config.sops.age.keyFile;
+
+  # The original step ignores DRY_RUN and may run before the unit is known.
+  home.activation.sops-nix = lib.mkForce (
+    lib.hm.dag.entryAfter [ "reloadSystemd" ] ''
+      systemdStatus=$(${systemctl} --user is-system-running 2>&1 || true)
+      if [[ $systemdStatus == running || $systemdStatus == degraded ]]; then
+        run ${systemctl} --user restart sops-nix.service
+      else
+        echo "The secrets are decrypted at the next login"
+      fi
+      unset systemdStatus
+    ''
+  );
 
   # sops-nix deletes an existing file before it creates its link.
   home.activation.checkSecretTargets = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
