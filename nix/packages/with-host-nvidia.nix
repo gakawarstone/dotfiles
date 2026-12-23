@@ -34,5 +34,12 @@ symlinkJoin {
           }''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
         fi
       fi'
+
+    # D-Bus activation names the original program, which would skip the wrapper.
+    for service in "$out"/share/dbus-1/services/*.service; do
+      [[ -e "$service" ]] || continue
+      substitute "$service" "$service.wrapped" --replace-quiet "${package}/bin/" "$out/bin/"
+      mv -f "$service.wrapped" "$service"
+    done
   '';
 }

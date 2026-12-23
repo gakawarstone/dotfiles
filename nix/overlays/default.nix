@@ -40,6 +40,7 @@ localPackages
     inputs.nixpkgs-localsend.legacyPackages.${final.stdenv.hostPlatform.system}.callPackage
       ../packages/localsend.nix
       { };
+  gapless = withHostNvidia unstable.gapless;
   legcord = withHostNvidia prev.legcord;
   opencode = unstable.opencode;
   zapfast = withHostNvidia unstable.zapfast;

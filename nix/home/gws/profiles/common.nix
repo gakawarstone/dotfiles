@@ -24,6 +24,7 @@ in
   home.packages = [
     pkgs.claude-code
     pkgs.figcraft
+    pkgs.gapless
     pkgs.helium
     pkgs.legcord
     pkgs.mailcraft
@@ -32,6 +33,9 @@ in
     pkgs.zapfast
     localsend
   ];
+
+  # The session bus on Arch does not search the Nix profile for services.
+  dbus.packages = [ pkgs.gapless ];
 
   xdg.dataFile."applications/localsend.desktop".source =
     "${localsend}/share/applications/localsend.desktop";
