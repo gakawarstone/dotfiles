@@ -19,6 +19,7 @@ in
     ../stay.nix
     ../apps/ideavim.nix
     ../desktop/web-apps.nix
+    ../services/docker-image-cleanup.nix
   ];
 
   home.packages = [

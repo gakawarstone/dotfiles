@@ -6,6 +6,7 @@
 | System generations older than 30 days, then unused store paths | NixOS | Weekly system timer `nix-gc` | [base.nix](../nix/modules/system/base.nix) |
 | Duplicate files in new store paths | NixOS | On every store write | [base.nix](../nix/modules/system/base.nix) |
 | Duplicate files in new store paths | Arch | On every store write | `/etc/nix/nix.conf`, [by hand](#arch-setup) |
+| Docker images without a container for 30 days | Both | Weekly user timer `docker-image-cleanup` | [docker-image-cleanup.nix](../nix/home/gws/services/docker-image-cleanup.nix) |
 | Old packages in the pacman cache | Arch | Weekly system timer `paccache` | [By hand](#arch-setup) |
 
 Timers catch up after the machine was off. The current generation always stays,
@@ -18,6 +19,22 @@ On the laptop, the boot menu can list a deleted system generation until the next
 
 Home Manager only installs the timer. It does not write
 `~/.config/nix/nix.conf`, because `nix.settings` stays empty there.
+
+## Docker images
+
+Docker does not record when an image was last used, and `docker image prune
+--filter until=` goes by the creation date. The hourly `docker-image-usage` timer
+therefore notes which images have a container, running or stopped, in
+`~/.local/state/docker-image-cleanup/last-used.json`. The weekly timer removes
+images without one for 30 days, including local builds that cannot be pulled again.
+Volumes are never touched.
+
+- An image starts its 30 days when it is first seen, so nothing is removed in the
+  first month.
+- Two uses go unnoticed: a container that starts and disappears between two hourly
+  checks, and an image used only as a base for builds.
+- To keep an image, leave a stopped container: `docker create --name keep-<name> <image>`.
+- If tracking stops for more than two days, that time does not count.
 
 ## Arch setup
 
@@ -56,5 +73,12 @@ systemctl --user start nix-gc.service
 journalctl --user -u nix-gc.service
 ```
 
-The dry run lists generations without deleting anything. For the system timers,
+The dry run lists generations without deleting anything. To see which Docker
+images would go now, run this from the repository root:
+
+```sh
+python3 nix/home/gws/services/docker-image-cleanup.py clean --dry-run
+```
+
+For the system timers,
 use `systemctl` and `journalctl` without `--user`.
