@@ -111,7 +111,9 @@ In the list of changes, `*` marks packages that the configuration installs
 directly and `.` marks their dependencies. Repeating `make rollback` goes back
 one more generation each time. It does not evaluate the configuration, so it
 also works when the configuration is broken. The weekly
-[cleanup](../docs/automatic-cleanup.md) limits it to 30 days.
+[cleanup](../docs/automatic-cleanup.md) limits it to 30 days. Files that programs
+write themselves stay as they are, including keys merged into the settings of
+Claude Code and Codex.
 
 After `make -C nix update`, review the lockfile
 change, run `make check`, then build and apply the selected host. Evaluation
@@ -177,7 +179,7 @@ shortcuts. Without the catalogue it falls back to automatic discovery.
 
 ## Tests
 
-Run `make check-tests` from the repository root to run the eight behavioral
+Run `make check-tests` from the repository root to run the behavioral
 checks below. `make check` checks formatting and evaluates the flake.
 `make -C nix check-build` runs the full flake checks and builds local packages.
 

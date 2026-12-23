@@ -58,9 +58,10 @@ files in `~/dotfiles`.
    present. The setup then enables flakes in `/etc/nix/nix.conf` and applies the
    profile. Running it again only does what is missing.
 
-   Existing files are never overwritten. If one is in the way, activation stops
+   Existing files are never replaced. If one is in the way, activation stops
    before changing anything and names it. Move the file aside and run the
-   command again.
+   command again. The only files it edits are the settings of Claude Code and
+   Codex, where it [sets the shared keys](nix/docs/dotfiles.md) and keeps the rest.
 
    No secrets are needed. If the SOPS key is missing, the setup says how to
    restore it.
