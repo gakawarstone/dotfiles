@@ -10,6 +10,11 @@ base=${1:?usage: affected-packages.sh <base-commit>}
 root=$(git rev-parse --show-toplevel)
 base=$(git -C "$root" rev-parse --verify "$base^{commit}")
 
+# Packages CI cannot build, with the reason. They are reported, not hidden.
+declare -A excluded=(
+  [helvetica-255]="font.download answers automated downloads with a browser challenge"
+)
+
 derivations() {
   # home-manager and nixos-rebuild are upstream packages re-exported by flake.nix.
   nix eval --json --no-update-lock-file "$1#packages.x86_64-linux" --apply '
@@ -23,7 +28,16 @@ if ! base_drvs=$(derivations "git+file://$root?rev=$base"); then
   base_drvs='{}'
 fi
 
-jq --compact-output --null-input \
+affected=$(jq --compact-output --null-input \
   --argjson base "$base_drvs" --argjson head "$head_drvs" '
   [ $head | to_entries[] | select(.value != $base[.key])
-    | { package: .key, drv: (.value | ltrimstr("/nix/store/")) } ]'
+    | { package: .key, drv: (.value | ltrimstr("/nix/store/")) } ]')
+
+for package in "${!excluded[@]}"; do
+  if jq --exit-status --arg name "$package" 'any(.package == $name)' <<< "$affected" > /dev/null; then
+    echo "::warning::$package changed but is not built: ${excluded[$package]}." >&2
+    affected=$(jq --compact-output --arg name "$package" 'map(select(.package != $name))' <<< "$affected")
+  fi
+done
+
+echo "$affected"

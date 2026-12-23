@@ -224,10 +224,12 @@ all flake inputs are public.
 | CI | Combines the results above. Branch protection should require only this check |
 
 [`affected-packages.sh`](scripts/affected-packages.sh) compares derivations, so a
-change in `flake.lock`, the overlay or a shared helper counts too. No package is
-excluded: unfree packages are allowed by the flake, and the largest one fits on
-the runner. Built results are not published anywhere. CI never builds whole
-systems, nor upstream packages adjusted in the overlay, such as `legcord`.
+change in `flake.lock`, the overlay or a shared helper counts too. Unfree
+packages are built as well, and their results are not published anywhere. The
+only exception is `helvetica-255`: its download site blocks automated clients.
+CI shows a warning when that package changes. Exceptions are listed in the
+script. CI never builds whole systems, nor upstream packages adjusted in the
+overlay, such as `legcord`.
 
 [`update-flake-lock.yml`](../.github/workflows/update-flake-lock.yml) updates
 `flake.lock` every Monday, runs the same checks and opens a pull request from
