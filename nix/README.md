@@ -58,6 +58,7 @@ nix develop
    the host key as described in [SOPS setup](docs/sops.md). The laptop expects the
    SSH host key corresponding to the recipient in `nix/.sops.yaml`. A reinstall with
    a new host key requires adding that recipient and updating the encrypted files.
+   The Arch PC decrypts with the personal key, see [Arch PC](docs/sops.md#arch-pc).
 3. Set up the laptop's dotfiles using [the dotfiles guide](docs/dotfiles.md).
    Restore personal SSH and GPG keys as needed; they are not part of this
    repository.
