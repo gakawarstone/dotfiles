@@ -12,6 +12,7 @@
 package:
 symlinkJoin {
   inherit (package) name version meta;
+  passthru = package.passthru or { };
   paths = [ package ];
   nativeBuildInputs = [ makeWrapper ];
   postBuild = ''

@@ -17,8 +17,42 @@ let
     system = final.stdenv.hostPlatform.system;
   };
   withHostNvidia = final.callPackage ../packages/with-host-nvidia.nix { };
+  # Telegram skips data written by a newer version, so an older build looks logged
+  # out. The PC's data comes from 7.5.4: build that until nixpkgs provides it.
+  telegram-desktop =
+    let
+      upstream = unstable.telegram-desktop;
+    in
+    if final.lib.versionAtLeast upstream.version "7.5.4" then
+      upstream
+    else
+      upstream.override {
+        unwrapped = upstream.unwrapped.overrideAttrs (
+          finalAttrs: old: {
+            version = "7.5.4";
+            src = unstable.fetchFromGitHub {
+              owner = "telegramdesktop";
+              repo = "tdesktop";
+              tag = "v${finalAttrs.version}";
+              fetchSubmodules = true;
+              hash = "sha256-vOXTihFfhmasCY24KZi+3meZ2Y278gE2X8MeW0LdU/I=";
+            };
+            cargoDeps = unstable.rustPlatform.fetchCargoVendor {
+              inherit (finalAttrs)
+                pname
+                version
+                src
+                cargoRoot
+                ;
+              hash = "sha256-LTUfEx0W4Zse7n8Yuvo6M8xz1qaw138JEifl5MsBbfI=";
+            };
+          }
+        );
+      };
   localPackages = {
+    ardia = withHostNvidia (final.callPackage ../packages/ardia.nix { });
     chatgpt-linux = final.callPackage ../packages/chatgpt-linux.nix { };
+    chiller = withHostNvidia (final.callPackage ../packages/chiller { });
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
     deckcraft = withHostNvidia (final.callPackage ../packages/deckcraft.nix { });
     figcraft = final.callPackage ../packages/figcraft.nix { };
@@ -27,6 +61,7 @@ let
     helium = final.callPackage ../packages/helium.nix { };
     helvetica-255 = final.callPackage ../packages/helvetica-255.nix { };
     herdr = final.callPackage ../packages/herdr.nix { };
+    herdr-app = withHostNvidia (final.callPackage ../packages/herdr-app.nix { });
     klartext = final.callPackage ../packages/klartext.nix { };
     kotlin-lsp = final.callPackage ../packages/kotlin-lsp.nix { };
     localsend-catppuccin =
@@ -54,6 +89,7 @@ localPackages
   );
   gapless = withHostNvidia unstable.gapless;
   legcord = withHostNvidia prev.legcord;
+  telegram-desktop = withHostNvidia telegram-desktop;
   mistral-vibe = unstable.mistral-vibe;
   # The stable release is too old for Qwen4.
   llama-cpp-cuda = withHostNvidia (
