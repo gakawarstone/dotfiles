@@ -22,6 +22,7 @@ in
     ../apps/ideavim.nix
     ../desktop/web-apps.nix
     ../fish.nix
+    ../services/docker-image-cleanup.nix
   ];
 
   home.packages = [
@@ -37,6 +38,14 @@ in
     pkgs.zapfast
     localsend
   ];
+
+  # Collects user generations on both machines. On NixOS, the system service in
+  # modules/system/base.nix handles system generations.
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 30d";
+  };
 
   # The session bus on Arch does not search the Nix profile for services.
   dbus.packages = [ pkgs.gapless ];
