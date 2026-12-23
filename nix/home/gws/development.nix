@@ -19,7 +19,6 @@
     python314
     uv
     postgresql
-    typst
     elmPackages.elm
     elmPackages.elm-format
     elmPackages.elm-language-server
@@ -27,7 +26,6 @@
     jetbrains.idea
     opencode
     wakatime-cli
-    codex-bin
     herdr
     lazygit
     t3code

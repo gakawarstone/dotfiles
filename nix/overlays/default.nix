@@ -43,7 +43,9 @@ localPackages
       { };
   gapless = withHostNvidia unstable.gapless;
   legcord = withHostNvidia prev.legcord;
+  mistral-vibe = unstable.mistral-vibe;
   opencode = unstable.opencode;
+  pi-coding-agent = unstable.pi-coding-agent;
   zapfast = withHostNvidia unstable.zapfast;
   rar = final.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/ra/rar/package.nix" { };
   lazygit = unstable.lazygit;

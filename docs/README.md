@@ -26,6 +26,9 @@ and the [tests](../nix/README.md#tests).
 - The `nvim` flake input pins the editor configuration. The laptop applies
   [its Kotlin patch](../nix/home/gws/editor.nix). The Arch profile leaves an
   existing editable Neovim checkout and its plugin lockfile under local control.
+- Add command-line tools to [the shared list](../nix/home/gws/cli-tools.nix). On
+  Arch, copies in `~/.npm-global`, `~/.bun`, `~/.cargo` and `~/.local/bin` come
+  first in `PATH` and hide the Nix versions until they are removed.
 
 ## Setup and maintenance
 
