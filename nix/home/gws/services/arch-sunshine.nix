@@ -19,7 +19,9 @@ let
         pkey = ${configDir}/credentials/cakey.pem
         cert = ${configDir}/credentials/cacert.pem
       '';
-      apps = source + /apps.json;
+      # Interpolation makes the generation depend on the file. With toString, a
+      # current Nix leaves it out, and activation fails.
+      apps = "${source + /apps.json}";
       template = "sunshine-managed/${device}";
       previousTemplate = "${lib.removePrefix "${config.home.homeDirectory}/" config.xdg.dataHome}/${template}";
       command = mode: ''
@@ -32,8 +34,8 @@ let
           ]
         }:$PATH \
           ${pkgs.bash}/bin/bash ${../sync-sunshine-config.sh} ${mode} ${device} \
-          ${lib.escapeShellArg configDir} ${lib.escapeShellArg (toString conf)} \
-          ${lib.escapeShellArg (toString apps)} "''${oldGenPath:+$oldGenPath/home-files/$sunshineTemplate}" /usr/bin/systemctl
+          ${lib.escapeShellArg configDir} ${lib.escapeShellArg conf} \
+          ${lib.escapeShellArg apps} "''${oldGenPath:+$oldGenPath/home-files/$sunshineTemplate}" /usr/bin/systemctl
       '';
     in
     {
