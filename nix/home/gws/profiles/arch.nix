@@ -2,7 +2,7 @@
   imports = [
     ./common.nix
     ../desktop/arch-commands.nix
-    ../apps/arch-local-qwen.nix
+    ../apps/local-models
     ../arch-fonts.nix
     ../arch-mobile-screen.nix
     ../arch-ps5.nix
