@@ -28,6 +28,7 @@ in
     pkgs.legcord
     pkgs.mailcraft
     pkgs.rar
+    pkgs.zapfast
     localsend
   ];
 

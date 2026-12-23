@@ -8,6 +8,7 @@ let
   java24Packages = import inputs.nixpkgs-java24 {
     system = final.stdenv.hostPlatform.system;
   };
+  withHostNvidia = final.callPackage ../packages/with-host-nvidia.nix { };
   localPackages = {
     chatgpt-linux = final.callPackage ../packages/chatgpt-linux.nix { };
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
@@ -38,8 +39,9 @@ localPackages
     inputs.nixpkgs-localsend.legacyPackages.${final.stdenv.hostPlatform.system}.callPackage
       ../packages/localsend.nix
       { };
-  legcord = final.callPackage ../packages/legcord.nix { inherit (prev) legcord; };
+  legcord = withHostNvidia prev.legcord;
   opencode = unstable.opencode;
+  zapfast = withHostNvidia unstable.zapfast;
   rar = final.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/ra/rar/package.nix" { };
   lazygit = unstable.lazygit;
   jdk24 = java24Packages.temurin-bin-24;
