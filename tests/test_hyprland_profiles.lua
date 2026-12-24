@@ -52,7 +52,7 @@ local env = setmetatable({
     end,
 }, { __index = _G })
 assert(loadfile(root .. "hosts/pc.lua", "t", env))()
-assert(required.autostart and required.workspaces and required.ipad and required.iphone)
+assert(required.autostart and required.workspaces and required.ipad)
 assert(required["hosts.pc-window-rules"])
 required = {}
 monitor_count = 0

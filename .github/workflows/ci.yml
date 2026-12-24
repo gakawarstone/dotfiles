@@ -45,6 +45,19 @@ jobs:
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - run: make check-tests
 
+  # Arch Linux is a rolling release, so this also notices when it breaks the setup.
+  bootstrap:
+    name: Bootstrap Arch Linux
+    if: github.event_name != 'push'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - run: bash tests/bootstrap/run.sh
+
   affected:
     name: Find affected packages
     if: github.event_name != 'push'
@@ -104,7 +117,7 @@ jobs:
   # also when there is nothing to build or an earlier job fails.
   ci:
     name: CI
-    needs: [evaluate, tests, affected, build]
+    needs: [evaluate, tests, bootstrap, affected, build]
     if: always()
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -112,14 +125,16 @@ jobs:
       - env:
           EVALUATE: ${{ needs.evaluate.result }}
           TESTS: ${{ needs.tests.result }}
+          BOOTSTRAP: ${{ needs.bootstrap.result }}
           AFFECTED: ${{ needs.affected.result }}
           BUILD: ${{ needs.build.result }}
           PACKAGES: ${{ needs.affected.outputs.packages }}
           EVENT: ${{ github.event_name }}
         run: |
-          echo "evaluate=$EVALUATE tests=$TESTS affected=$AFFECTED build=$BUILD packages=$PACKAGES"
+          echo "evaluate=$EVALUATE tests=$TESTS bootstrap=$BOOTSTRAP affected=$AFFECTED build=$BUILD packages=$PACKAGES"
           [[ $EVALUATE == success && $TESTS == success ]] || exit 1
-          # Packages are built for pull requests only.
+          # The setup is tested and packages are built for pull requests only.
           [[ $EVENT == push ]] && exit 0
+          [[ $BOOTSTRAP == success ]] || exit 1
           [[ $AFFECTED == success ]] || exit 1
           [[ $BUILD == success || ( $BUILD == skipped && $PACKAGES == '[]' ) ]]

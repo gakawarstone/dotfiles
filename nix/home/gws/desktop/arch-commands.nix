@@ -11,7 +11,16 @@ let
 in
 {
   home.file = files;
-  # Freezes the screen for bins/screen.
-  home.packages = [ pkgs.hyprpicker ];
+  # The laptop gets these from modules/desktop/hyprland.nix. Add a program here only
+  # if it neither needs the host's PAM nor passes Nix library paths to its children.
+  home.packages = with pkgs; [
+    foot
+    grim
+    hyprpicker
+    libnotify
+    playerctl
+    slurp
+    wl-clipboard
+  ];
   dotfiles.protectedFiles = builtins.attrNames files;
 }

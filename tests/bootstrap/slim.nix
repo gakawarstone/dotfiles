@@ -1,0 +1,23 @@
+# Used only by tests/bootstrap/run.sh. Keeps every file, link, check and
+# activation step of the Arch profile, and drops the large packages.
+{ lib, pkgs, ... }:
+let
+  stub = name: pkgs.writeShellScriptBin name "exit 0";
+in
+{
+  home.packages = lib.mkForce [
+    pkgs.fish
+    pkgs.starship
+    pkgs.zoxide
+  ];
+  dbus.packages = lib.mkForce [ ];
+  dotfiles.webApps.heliumCommand = lib.getExe (stub "helium");
+  # These are compiled from source, which would take CI most of its time.
+  programs.mpv.enable = lib.mkForce false;
+  xdg.configFile."mpv/scripts/sponsorblock.so".source = lib.mkForce (
+    lib.getExe (stub "sponsorblock")
+  );
+  xdg.dataFile."applications/localsend.desktop".source = lib.mkForce (lib.getExe (stub "localsend"));
+  home.file.".local/bin/nvim".source = lib.mkForce (lib.getExe (stub "nvim"));
+  systemd.user.services.local-qwen.Service.ExecStart = lib.mkForce (lib.getExe (stub "llama-server"));
+}

@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Builds, applies or rolls back one configuration. Called by nix/Makefile.
+# A name with @ is a standalone Home Manager profile, any other a NixOS host.
+set -euo pipefail
+
+usage() {
+    printf 'Usage: %s {build|switch|rollback} CONFIGURATION [nix build options]\n' "$0" >&2
+    exit 2
+}
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+
+(( $# >= 2 )) || usage
+action=$1
+configuration=$2
+shift 2
+case $action in build|switch|rollback) ;; *) usage ;; esac
+root=${DOTFILES_TEST_ROOT:-}
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+
+if [[ $configuration == *@* ]]; then
+    kind=home
+    attribute=".#homeConfigurations.\"$configuration\".activationPackage"
+    # The same choice of directory as in Home Manager's activation script.
+    profile=${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles
+    [[ -d $profile ]] || profile=/nix/var/nix/profiles/per-user/$(id -un)
+    profile+=/home-manager
+    current=$profile
+else
+    kind=nixos
+    attribute=".#nixosConfigurations.$configuration.config.system.build.toplevel"
+    profile=$root/nix/var/nix/profiles/system
+    current=$root/run/current-system
+fi
+
+check_machine() {
+    if [[ $kind == nixos ]]; then
+        [[ -e $root/etc/NIXOS ]] ||
+            fail "$configuration is a NixOS host, and this machine does not run NixOS. Use 'make build' to only build it."
+    else
+        [[ ! -e $root/etc/NIXOS ]] ||
+            fail "$configuration is a standalone Home Manager profile. On NixOS, the host configuration includes Home Manager."
+        (( EUID != 0 )) || fail "Run as your own user, without sudo."
+    fi
+}
+
+show_changes() {
+    local old=$1 new=$2
+    if [[ ! -e $old ]]; then
+        printf 'First generation: every package is new.\n'
+    elif [[ $(readlink -f -- "$old") == "$(readlink -f -- "$new")" ]]; then
+        printf 'No changes.\n'
+    else
+        nix run --no-update-lock-file --inputs-from . nixpkgs#nvd -- diff "$old" "$new" ||
+            nix store diff-closures "$old" "$new"
+    fi
+}
+
+# The generation that nix-env --rollback selects: the newest one before the current.
+previous_generation() {
+    local name=${profile##*/} active link number best=
+    active=$(readlink -- "$profile") || return 0
+    active=${active#"$name-"}
+    active=${active%-link}
+    for link in "$profile"-*-link; do
+        number=${link#"$profile-"}
+        number=${number%-link}
+        [[ $number =~ ^[0-9]+$ ]] && (( number < active && number > ${best:-0} )) && best=$number
+    done
+    printf '%s' "$best"
+}
+
+reload_quickshell() {
+    if [[ -n ${WAYLAND_DISPLAY:-} ]] && qs list --json | grep -q '"pid"'; then
+        qs kill && qs --daemonize
+    fi
+}
+
+# Home Manager would list every link it creates, so keep only the outcome of its
+# checks for files that are in the way.
+rehearse_home() {
+    local output
+    output=$("$new/activate" 2>&1) || fail "$output"
+    printf 'No existing files are in the way.\n'
+}
+
+if [[ $action == build ]]; then
+    exec nix build --no-update-lock-file "$attribute" "$@"
+fi
+
+finish_dry_run() {
+    [[ $kind != home ]] || rehearse_home
+    printf 'Dry run: nothing was applied.\n'
+    exit 0
+}
+
+check_machine
+# Home Manager treats even an empty DRY_RUN as a dry run.
+[[ -n ${DRY_RUN:-} ]] || unset DRY_RUN
+
+if [[ $action == switch ]]; then
+    work_dir=$(mktemp -d)
+    trap 'rm -rf -- "$work_dir"' EXIT
+    # The link keeps the result from being garbage collected before activation.
+    nix build --no-update-lock-file --out-link "$work_dir/generation" "$attribute" "$@"
+    new=$(readlink -f -- "$work_dir/generation")
+    show_changes "$current" "$new"
+    [[ ! -v DRY_RUN ]] || finish_dry_run
+    if [[ $kind == home ]]; then
+        # Checks for conflicting files first, and only then adds the generation.
+        "$new/activate"
+    else
+        sudo nixos-rebuild switch --flake ".#$configuration" "$@"
+        reload_quickshell
+    fi
+else
+    number=$(previous_generation)
+    [[ -n $number ]] || fail "There is no earlier generation of $profile to return to."
+    new=$(readlink -f -- "$profile-$number-link")
+    printf 'Returning to generation %s.\n' "$number"
+    show_changes "$current" "$new"
+    [[ ! -v DRY_RUN ]] || finish_dry_run
+    if [[ $kind == home ]]; then
+        # Move the profile only after the older generation is active.
+        "$new/activate" --driver-version 1
+        nix-env --profile "$profile" --switch-generation "$number"
+    else
+        # Without --no-reexec it evaluates a configuration first, which may be
+        # the very thing that is broken.
+        sudo nixos-rebuild switch --rollback --no-reexec
+        reload_quickshell
+    fi
+fi
