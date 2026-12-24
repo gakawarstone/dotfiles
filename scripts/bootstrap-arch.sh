@@ -23,16 +23,16 @@ desktop_packages=(
 
 # Optional installers in the order they run. Each needs sudo, a device or a
 # manual step, so none of them runs unless it is named.
-installers=(desktop orbit thunderbird-policy ps5-pro ps5-framegen ps5-games ipad-screen iphone-screen)
+installers=(desktop orbit thunderbird-policy zen-policy ps5-pro ps5-framegen ps5-games ipad-screen)
 declare -A about=(
     [desktop]="Hyprland, Quickshell and other parts of the session (sudo)"
     [orbit]="SDDM login screen, enabled at boot (sudo, after desktop)"
     [thunderbird-policy]="Catppuccin theme for Thunderbird (sudo)"
-    [ps5-pro]="Chiaki-ng from Flatpak, then pair the PS5"
+    [zen-policy]="Extensions and settings for Zen (sudo)"
+    [ps5-pro]="Chiaki-ng from Flatpak, then pair the PS5 (sudo for ddcutil)"
     [ps5-framegen]="Chiaki-ng with frame generation, built from source"
     [ps5-games]="PS5 game shortcuts, need ps5-framegen (sudo for ImageMagick)"
     [ipad-screen]="Sunshine for the iPad, then pair it, inside Hyprland (sudo)"
-    [iphone-screen]="Sunshine for the iPhone, then pair it, inside Hyprland (sudo)"
 )
 
 is_installed() {
@@ -40,10 +40,11 @@ is_installed() {
         desktop) pacman -T "${desktop_packages[@]}" > /dev/null ;;
         orbit) [[ -e /etc/sddm.conf.d/90-orbit.conf ]] ;;
         thunderbird-policy) [[ -e /etc/thunderbird/policies/policies.json ]] ;;
-        ps5-pro) flatpak info --user io.github.streetpea.Chiaki4deck &> /dev/null ;;
+        zen-policy) [[ -e /etc/zen/policies/policies.json ]] ;;
+        ps5-pro) flatpak info --user io.github.streetpea.Chiaki4deck &> /dev/null && pacman -Q ddcutil &> /dev/null ;;
         ps5-framegen) [[ -x $HOME/.local/opt/chiaki-ng-framegen/chiaki ]] ;;
         ps5-games) [[ -e $HOME/.local/bin/ps5-game ]] ;;
-        ipad-screen | iphone-screen) pacman -Q sunshine &> /dev/null ;;
+        ipad-screen) pacman -Q sunshine &> /dev/null ;;
     esac
 }
 
@@ -56,14 +57,19 @@ run_installer() {
             sudo bash scripts/install_thunderbird_policy.sh \
                 "$HOME/.local/share/thunderbird-dotfiles/policies.json"
             ;;
-        ps5-pro) bash scripts/install_ps5_pro.sh ;;
+        zen-policy)
+            sudo bash scripts/install_zen_policy.sh "$HOME/.local/share/zen-dotfiles/policies.json"
+            ;;
+        ps5-pro)
+            # ddcutil switches the monitor to the console for PS5 PRO HDMI.
+            install_packages ddcutil && bash scripts/install_ps5_pro.sh
+            ;;
         ps5-framegen) bash scripts/install_ps5_pro_framegen.sh ;;
         ps5-games)
             install_packages imagemagick libsecret &&
                 bash scripts/install_ps5_game_shortcuts.sh
             ;;
         ipad-screen) bash scripts/install_ipad_screen.sh ;;
-        iphone-screen) bash scripts/install_iphone_screen.sh ;;
     esac
 }
 
@@ -158,6 +164,7 @@ if [[ $(getent passwd gws) != */fish ]]; then
     printf '%s\n' '- Make fish the login shell: sudo pacman -S --needed fish && chsh -s /usr/bin/fish'
 fi
 printf '%s\n' '- Install Zen, Thunderbird, Telegram and other desktop apps, see readme.md.' \
+    '- Download the local language models with make models if you want them.' \
     '- Log in again so that the session finds the Nix profile.'
 
 (( ${#failed[@]} == 0 )) || fail "

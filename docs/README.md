@@ -44,5 +44,5 @@ and the [tests](../nix/README.md#tests).
 - [Automatic cleanup](automatic-cleanup.md) of Nix generations, Docker images and the pacman cache
 - [Local models](local-models.md) for llama.cpp on the PC
 - [Energy Meter](../nix/docs/energy-meter.md), [Screen Time](../packages/screen-time/README.md)
-- [PS5 Pro](../configs/ps5-pro/README.md), [frame generation](../configs/ps5-pro-framegen/README.md), [iPad](../configs/sunshine-ipad/README.md), [iPhone](../configs/sunshine-iphone/README.md)
+- [PS5 Pro](../configs/ps5-pro/README.md), [frame generation](../configs/ps5-pro-framegen/README.md), [iPad](../configs/sunshine-ipad/README.md)
 - [Arch audit notes](arch-host-config-audit.md), [audio report](audio_fix_report.md), [VA-API notes](readme-vaapi.md)

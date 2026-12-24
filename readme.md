@@ -80,8 +80,9 @@ files in `~/dotfiles`.
    | `desktop` | Hyprland, Quickshell and other parts of the session |
    | `orbit` | SDDM with the Orbit login screen, after `desktop` |
    | `thunderbird-policy` | Catppuccin theme for Thunderbird |
+   | `zen-policy` | [Extensions and settings for Zen](configs/zen/readme.md) |
    | `ps5-pro`, `ps5-framegen`, `ps5-games` | [PS5 streaming](configs/ps5-pro/README.md) |
-   | `ipad-screen`, `iphone-screen` | [iPad](configs/sunshine-ipad/README.md) or [iPhone](configs/sunshine-iphone/README.md) as a screen, from inside Hyprland |
+   | `ipad-screen` | [iPad as a screen](configs/sunshine-ipad/README.md), from inside Hyprland |
 
 4. **Install the remaining apps.** The profile expects Zen, Thunderbird, and
    Telegram in `~/.local/opt/Telegram`, but does not install them. Then log in

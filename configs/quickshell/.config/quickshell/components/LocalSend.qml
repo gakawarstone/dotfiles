@@ -29,7 +29,7 @@ MouseArea {
 
     onRequestIdChanged: {
         if (!requestId) return;
-        const screens = Quickshell.screens.filter(s => s.name !== "IPAD" && s.name !== "IPHONE");
+        const screens = Quickshell.screens.filter(s => s.name !== "IPAD");
         const focused = Hyprland.focusedMonitor?.name;
         const target = screens.find(s => s.name === focused) ?? screens[0];
         popup.automatic = visible && screenName === target?.name;
