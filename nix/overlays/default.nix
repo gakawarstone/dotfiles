@@ -101,6 +101,7 @@ localPackages
           assert prev.lib.hasInfix smbd old.postPatch;
           prev.lib.replaceStrings [ smbd ] [ "" ] old.postPatch;
       });
+  uxplay = withHostNvidia unstable.uxplay;
   zapfast = withHostNvidia unstable.zapfast;
   rar = final.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/ra/rar/package.nix" { };
   lazygit = unstable.lazygit;

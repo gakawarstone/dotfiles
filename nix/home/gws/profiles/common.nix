@@ -41,6 +41,7 @@ in
     pkgs.spotifast
     pkgs.stud-gk
     pkgs.telegram-desktop
+    pkgs.uxplay
     pkgs.zapfast
     localsend
   ];
