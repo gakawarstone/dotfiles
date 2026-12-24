@@ -1,0 +1,77 @@
+--- a/src/components/ui/Button.tsx
++++ b/src/components/ui/Button.tsx
+@@ -25,7 +25,7 @@
+ 
+   const variantClasses = {
+     primary:
+-      "text-white bg-background-ui border-background-ui hover:bg-background-ui/80 hover:border-background-ui/80 focus:ring-1 focus:ring-background-ui",
++      "text-background bg-background-ui border-background-ui hover:bg-background-ui/80 hover:border-background-ui/80 focus:ring-1 focus:ring-background-ui",
+     "primary-soft":
+       "text-text bg-logo-primary/20 border-transparent hover:bg-logo-primary/20 focus:ring-1 focus:ring-logo-primary",
+     secondary:
+--- a/src/components/ui/Radio.tsx
++++ b/src/components/ui/Radio.tsx
+@@ -9,7 +9,7 @@
+ export const Radio: React.FC<RadioProps> = ({ checked, className = "" }) => (
+   <span
+     aria-hidden="true"
+-    className={`grid place-items-center shrink-0 size-[18px] rounded-full border-[1.5px] text-white ${
++    className={`grid place-items-center shrink-0 size-[18px] rounded-full border-[1.5px] text-background ${
+       checked ? "border-background-ui bg-background-ui" : "border-line-strong"
+     } ${className}`}
+   >
+--- a/src/styles/theme.css
++++ b/src/styles/theme.css
+@@ -17,19 +17,19 @@
+   --light-color-logo-primary: #faa2ca;
+   --light-color-logo-stroke: #382731;
+ 
+-  --dark-color-text: #fbfbfb;
+-  --dark-color-background: #2c2b29;
+-  --dark-color-logo-primary: #f28cbb;
++  --dark-color-text: #cdd6f4;
++  --dark-color-background: #1e1e2e;
++  --dark-color-logo-primary: #cba6f7;
+ 
+   /* Status colors. Each has a -wash tint below. */
+   --light-color-warning: #d97706;
+   --light-color-error: #dc2626;
+-  --dark-color-warning: #fbbf24;
+-  --dark-color-error: #f87171;
++  --dark-color-warning: #f9e2af;
++  --dark-color-error: #f38ba8;
+ 
+   /* Success. Pink already means "recording", so it gets its own hue. */
+   --light-color-moss: #2f7d5b;
+-  --dark-color-moss: #86c9a4;
++  --dark-color-moss: #a6e3a1;
+ 
+   /* Plum: the ink for keycaps and picked items. */
+   --light-color-plum: var(--light-color-logo-stroke);
+@@ -170,6 +170,8 @@
+ 
+ @media (prefers-color-scheme: dark) {
+   :root {
++    --color-background-ui: var(--dark-color-logo-primary);
++    --color-mid-gray: #7f849c;
+     --color-text: var(--dark-color-text);
+     --color-background: var(--dark-color-background);
+     --color-logo-primary: var(--dark-color-logo-primary);
+@@ -203,6 +205,8 @@
+  * the settings window and the recording overlay alike — honours the override.
+  */
+ :root[data-theme="light"] {
++  --color-background-ui: #da5893;
++  --color-mid-gray: #808080;
+   --color-text: var(--light-color-text);
+   --color-background: var(--light-color-background);
+   --color-logo-primary: var(--light-color-logo-primary);
+@@ -225,6 +229,8 @@
+ }
+ 
+ :root[data-theme="dark"] {
++  --color-background-ui: var(--dark-color-logo-primary);
++  --color-mid-gray: #7f849c;
+   --color-text: var(--dark-color-text);
+   --color-background: var(--dark-color-background);
+   --color-logo-primary: var(--dark-color-logo-primary);

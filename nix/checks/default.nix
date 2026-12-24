@@ -105,6 +105,7 @@ let
           python3 -B configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py
           python3 -B configs/quickshell/.config/quickshell/scripts/test_claude_usage.py
           python3 -B tests/test_hyprland_autostart.py
+          python3 -B tests/test_dictation_engine.py
           python3 -B tests/test_docker_image_cleanup.py
           python3 -B tests/test_screen.py
           python3 -B tests/test_toggle_theme.py

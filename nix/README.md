@@ -148,6 +148,18 @@ $(nix build --no-link --print-out-paths .#chiller.updateDeps)
 ignores data written by a newer version and then looks logged out, so never
 lower its version.
 
+### Dictation
+
+Handy types what you say. `Super+D` starts and stops a recording, and
+`Super+Shift+D` cancels it. It is built from source with a
+[patch](packages/handy-mocha.patch) that makes its dark theme Catppuccin Mocha.
+Activation resets the keys in `configs/handy/shared-settings.json`, including the
+model, and leaves the other settings alone.
+
+`Super+Alt+D` switches between the local model and OpenAI. With OpenAI, a hook
+sends each recording to ChatGPT with the login of Codex, over the undocumented
+endpoint that Codex uses. If that fails, the local text is pasted.
+
 ### Claude Code, Codex and T3 Code
 
 `claude`, `codex` and, on the laptop, `t3code` install their newest release when

@@ -25,6 +25,8 @@ let
     figcraft = withHostNvidia (final.callPackage ../packages/figcraft.nix { });
     gkpager = final.callPackage ../packages/gkpager { };
     gridcraft = withHostNvidia (final.callPackage ../packages/gridcraft.nix { });
+    # Transcribes on the GPU through Vulkan.
+    handy = withHostNvidia (unstable.callPackage ../packages/handy.nix { });
     helium = final.callPackage ../packages/helium.nix { };
     helvetica-255 = final.callPackage ../packages/helvetica-255.nix { };
     herdr = final.callPackage ../packages/herdr.nix { };
