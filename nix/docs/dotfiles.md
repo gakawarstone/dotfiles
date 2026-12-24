@@ -184,7 +184,8 @@ profile defaults there. Yazi keeps its own opening rules.
 | Type | Arch | NixOS laptop |
 | --- | --- | --- |
 | Web | Zen, Vivaldi for about and unknown | Helium |
-| Mail and message links | Thunderbird | Thunderbird |
+| Mail links and `.eml` files | MailCraft | MailCraft |
+| Message links (`mid:`) | Thunderbird | Thunderbird |
 | Plain text | Existing Neovim launcher | Neovim in Foot |
 | PDF | Okular | Zathura |
 | JPEG and PNG | OmaPhoto | feh |

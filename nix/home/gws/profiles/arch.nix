@@ -2,10 +2,11 @@
   imports = [
     ./common.nix
     ../desktop/arch-commands.nix
-    ../apps/arch-local-qwen.nix
+    ../apps/local-models
     ../arch-fonts.nix
     ../arch-mobile-screen.nix
     ../arch-ps5.nix
+    ../arch-secrets.nix
     ../arch-xdg-links.nix
     ../apps/arch-thunderbird-theme.nix
     ../services/arch-sunshine.nix

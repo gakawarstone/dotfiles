@@ -67,7 +67,7 @@ printf '%s' "$n" > "$TEST_COUNT"
 
     def test_legcord_waits_for_both_windows(self):
         self.clients(1, {'class': 'legcord', 'title': 'Discord - Legcord', 'address': '0x3'})
-        self.clients(2, {'class': 'org.mozilla.Thunderbird'},
+        self.clients(2, {'class': 'io.github.billsecond.mailcraft'},
                      {'class': 'legcord', 'title': 'Discord - Legcord', 'address': '0x3'})
         result, log = self.run_script('autostart-legcord')
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -82,7 +82,7 @@ printf '%s' "$n" > "$TEST_COUNT"
         self.assertIn('t3code-nightly ', log)
 
     def test_missing_windows_time_out(self):
-        self.clients('default', {'class': 'org.mozilla.Thunderbird'},
+        self.clients('default', {'class': 'io.github.billsecond.mailcraft'},
                      {'class': 'legcord', 'title': 'Loading', 'address': '0x3'},
                      {'class': 'other'})
         for script in ('autostart-zen', 'autostart-legcord', 'autostart-t3code'):

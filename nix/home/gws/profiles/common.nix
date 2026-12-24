@@ -24,6 +24,7 @@ in
     ../apps/ideavim.nix
     ../desktop/web-apps.nix
     ../fish.nix
+    ../git.nix
     ../services/docker-image-cleanup.nix
   ];
 

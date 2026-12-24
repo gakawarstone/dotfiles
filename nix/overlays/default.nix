@@ -22,7 +22,7 @@ let
     chiller = withHostNvidia (final.callPackage ../packages/chiller { });
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
     deckcraft = withHostNvidia (final.callPackage ../packages/deckcraft.nix { });
-    figcraft = final.callPackage ../packages/figcraft.nix { };
+    figcraft = withHostNvidia (final.callPackage ../packages/figcraft.nix { });
     gkpager = final.callPackage ../packages/gkpager { };
     gridcraft = withHostNvidia (final.callPackage ../packages/gridcraft.nix { });
     helium = final.callPackage ../packages/helium.nix { };
@@ -35,7 +35,7 @@ let
       inputs.nixpkgs-localsend.legacyPackages.${final.stdenv.hostPlatform.system}.callPackage
         ../packages/localsend.nix
         { };
-    mailcraft = final.callPackage ../packages/mailcraft.nix { };
+    mailcraft = withHostNvidia (final.callPackage ../packages/mailcraft.nix { });
     omaenergy = final.callPackage ../packages/omaenergy.nix { };
     spotifast = withHostNvidia (final.callPackage ../packages/spotifast.nix { });
     stud-gk = final.callPackage ../packages/stud-gk.nix { };

@@ -11,6 +11,8 @@ let
   tests = {
     desktop-config = import ./desktop-config.nix { inherit pkgs hosts homes; };
 
+    git-config = import ./git-config.nix { inherit pkgs hosts homes; };
+
     agent-settings = import ./agent-settings.nix {
       inherit
         pkgs
@@ -90,6 +92,23 @@ let
           python3 -B tests/test_docker_image_cleanup.py
           python3 -B tests/test_screen.py
           python3 -B tests/test_toggle_theme.py
+          touch "$out"
+        '';
+
+    local-models =
+      pkgs.runCommand "local-models"
+        {
+          nativeBuildInputs = [
+            pkgs.bash
+            pkgs.coreutils
+            pkgs.curl
+            pkgs.jq
+            pkgs.python3
+            pkgs.util-linux
+          ];
+        }
+        ''
+          python3 -B ${source}/tests/test_download_models.py
           touch "$out"
         '';
 
