@@ -15,11 +15,13 @@
     ../idea-plugins.nix
   ];
 
-  # Built from source, which takes too long on the laptop.
   home.packages = [
+    # Built from source, which takes too long on the laptop.
     pkgs.deckcraft
     pkgs.gridcraft
     pkgs.wordcraft
+    # Needs QEMU from the Arch repositories.
+    pkgs.quickemu
   ];
 
   dotfiles.protectStowFiles = true;

@@ -80,6 +80,27 @@ localPackages
   autoUpdating = final.callPackage ../packages/auto-update { inherit (inputs) nixpkgs; };
   opencode = unstable.opencode;
   pi-coding-agent = unstable.pi-coding-agent;
+  # Runs the QEMU and glxinfo from Arch, which can use the NVIDIA driver. The links
+  # keep the old qemu-img in the Android SDK from coming first in PATH.
+  quickemu =
+    (unstable.quickemu.override {
+      qemu.override =
+        _:
+        final.runCommand "arch-qemu" { } ''
+          mkdir -p "$out/bin"
+          ln -s /usr/bin/qemu-{img,system-aarch64,system-x86_64} "$out/bin"
+        '';
+      mesa-demos = final.emptyDirectory;
+    }).overrideAttrs
+      (old: {
+        # Upstream assumes that Nix's QEMU brings its own smbd.
+        postPatch =
+          let
+            smbd = "-e 's,\\[ -x \"\\$(command -v smbd)\" \\],true,'";
+          in
+          assert prev.lib.hasInfix smbd old.postPatch;
+          prev.lib.replaceStrings [ smbd ] [ "" ] old.postPatch;
+      });
   zapfast = withHostNvidia unstable.zapfast;
   rar = final.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/ra/rar/package.nix" { };
   lazygit = unstable.lazygit;
