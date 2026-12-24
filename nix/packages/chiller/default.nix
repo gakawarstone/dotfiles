@@ -1,5 +1,6 @@
 {
   autoPatchelfHook,
+  dbus,
   fetchFromGitHub,
   fontconfig,
   gradle_9,
@@ -66,6 +67,8 @@ stdenv.mkDerivation (finalAttrs: {
     libx11
     stdenv.cc.cc.lib
   ];
+  # Skiko loads libdbus at run time to follow the desktop's light or dark theme.
+  appendRunpaths = [ "${lib.getLib dbus}/lib" ];
 
   # Refresh deps.json after an update:
   #   $(nix build --no-link --print-out-paths .#chiller.updateDeps)
