@@ -50,7 +50,7 @@ hl.window_rule({
 -- Hide the annoying close and minimize buttons in T3 Code.
 hl.window_rule({
     name = "t3code-hide-window-controls",
-    match = { class = "^t3code$" },
+    match = { class = "^(t3code|com\\.t3tools\\.T3Code)$" },
     fullscreen_state = "0 2",
 })
 
@@ -72,7 +72,7 @@ hl.window_rule({
 
 hl.window_rule({
     name = "full-width-agent-apps",
-    match = { class = "^(herdr|t3code)$" },
+    match = { class = "^(herdr|t3code|com\\.t3tools\\.T3Code)$" },
     scrolling_width = 1.0,
 })
 
