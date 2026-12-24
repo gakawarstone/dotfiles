@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 
 model=qwen/qwen4-35b-a3b
-# Must match --ctx-size in nix/home/gws/apps/arch-local-qwen.nix.
+# Must match --ctx-size in nix/home/gws/apps/local-models/models.nix.
 context_length=32768
 
 fail() {

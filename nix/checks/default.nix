@@ -111,6 +111,23 @@ let
           touch "$out"
         '';
 
+    local-models =
+      pkgs.runCommand "local-models"
+        {
+          nativeBuildInputs = [
+            pkgs.bash
+            pkgs.coreutils
+            pkgs.curl
+            pkgs.jq
+            pkgs.python3
+            pkgs.util-linux
+          ];
+        }
+        ''
+          python3 -B ${source}/tests/test_download_models.py
+          touch "$out"
+        '';
+
     sunshine-config-sync =
       pkgs.runCommand "sunshine-config-sync"
         {
