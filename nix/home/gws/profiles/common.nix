@@ -31,10 +31,8 @@ in
   home.packages = [
     pkgs.chiller
     pkgs.claude-code
-    pkgs.deckcraft
     pkgs.figcraft
     pkgs.gapless
-    pkgs.gridcraft
     pkgs.helium
     pkgs.herdr-app
     pkgs.legcord
@@ -43,7 +41,6 @@ in
     pkgs.spotifast
     pkgs.stud-gk
     pkgs.telegram-desktop
-    pkgs.wordcraft
     pkgs.zapfast
     localsend
   ];

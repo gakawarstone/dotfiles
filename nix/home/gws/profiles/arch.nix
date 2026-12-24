@@ -1,3 +1,4 @@
+{ pkgs, ... }:
 {
   imports = [
     ./common.nix
@@ -12,6 +13,13 @@
     ../services/arch-sunshine.nix
     ../apps/arch-zen.nix
     ../idea-plugins.nix
+  ];
+
+  # Built from source, which takes too long on the laptop.
+  home.packages = [
+    pkgs.deckcraft
+    pkgs.gridcraft
+    pkgs.wordcraft
   ];
 
   dotfiles.protectStowFiles = true;

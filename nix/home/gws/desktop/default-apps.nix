@@ -36,15 +36,7 @@ let
       "video/x-msvideo"
       "video/quicktime"
       "video/x-ms-wmv"
-    ]
-    // {
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document" =
-        "ai.storyteller.wordcraft.desktop";
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" =
-        "ai.storyteller.gridcraft.desktop";
-      "application/vnd.openxmlformats-officedocument.presentationml.presentation" =
-        "ai.storyteller.deckcraft.desktop";
-    };
+    ];
   archDefaults =
     forTypes browser [
       "x-scheme-handler/chrome"
@@ -73,6 +65,12 @@ let
       "image/avif"
     ]
     // {
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document" =
+        "ai.storyteller.wordcraft.desktop";
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" =
+        "ai.storyteller.gridcraft.desktop";
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation" =
+        "ai.storyteller.deckcraft.desktop";
       "video/webm" = "firefox.desktop";
       "image/svg+xml" = "firefox.desktop";
       "text/plain" = "nvim.desktop";
