@@ -127,6 +127,10 @@ Rectangle {
             service: root.localSend
             screenName: root.screen.name
         }
+        IpadScreen {
+            Layout.column: root.order.indexOf("showIpadScreen")
+            visible: root.widgetSettings.isShown("showIpadScreen") && IpadScreenStatus.installed
+        }
         Battery {
             Layout.column: root.order.indexOf("showBattery")
             visible: root.widgetSettings.isShown("showBattery") && UPower.displayDevice && UPower.displayDevice.isLaptopBattery
