@@ -111,6 +111,22 @@ let
           touch "$out"
         '';
 
+    auto-update =
+      pkgs.runCommand "auto-update"
+        {
+          nativeBuildInputs = [
+            pkgs.bash
+            pkgs.coreutils
+            pkgs.findutils
+            pkgs.python3
+            pkgs.util-linux
+          ];
+        }
+        ''
+          python3 -B ${source}/tests/test_auto_update.py
+          touch "$out"
+        '';
+
     local-models =
       pkgs.runCommand "local-models"
         {

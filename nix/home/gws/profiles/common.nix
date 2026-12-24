@@ -30,7 +30,7 @@ in
 
   home.packages = [
     pkgs.chiller
-    pkgs.claude-code
+    pkgs.autoUpdating.claude-code
     pkgs.figcraft
     pkgs.gapless
     pkgs.helium

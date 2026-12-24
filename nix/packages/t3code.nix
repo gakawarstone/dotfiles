@@ -40,11 +40,12 @@
   systemdLibs,
   vulkan-loader,
   xdg-utils,
+  version ? "0.1.18-nightly.20261220.6504",
+  hash ? "sha256-gjEZdo9baFeOLJqTDTf/Za/IIP+vhasQzLhPNZIiYuU=",
 }:
 
 let
   pname = "t3code";
-  version = "0.1.18-nightly.20261220.6504";
 
   desktopItem = makeDesktopItem {
     name = pname;
@@ -70,7 +71,7 @@ stdenv.mkDerivation {
     inherit pname version;
     src = fetchurl {
       url = "https://github.com/pingdotgg/t3code/releases/download/v${version}/T3-Code-Nightly-x86_64.AppImage";
-      hash = "sha256-gjEZdo9baFeOLJqTDTf/Za/IIP+vhasQzLhPNZIiYuU=";
+      inherit hash;
     };
   };
 
@@ -139,7 +140,7 @@ stdenv.mkDerivation {
     ln -s "${lib.getLib vulkan-loader}/lib/libvulkan.so.1" "$out/lib/t3code/"
 
     makeWrapper "$out/lib/t3code/t3code" "$out/bin/t3code" \
-      --set T3CODE_DESKTOP_LAUNCHER_PATH "$out/bin/t3code" \
+      --set-default T3CODE_DESKTOP_LAUNCHER_PATH "$out/bin/t3code" \
       --prefix XDG_DATA_DIRS : "$GSETTINGS_SCHEMAS_PATH" \
       --suffix PATH : "${
         lib.makeBinPath [
