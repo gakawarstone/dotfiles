@@ -136,7 +136,17 @@ nixpkgs. `lazygit`, `opencode`, `pi-coding-agent`, `mistral-vibe`, `uv` and the
 Elm 0.19.2 compiler come directly from unstable. These choices are defined once in
 `nix/overlays/default.nix`. Other local packages use stable nixpkgs.
 
-`stud-gk` automatically downloads a hash-pinned AppImage from its public upstream.
+`stud-gk` and `herdr-app` automatically download hash-pinned releases from
+their public upstreams. `chiller` has no Linux release and is built from source.
+After changing its version, refresh the Gradle dependency list:
+
+```sh
+$(nix build --no-link --print-out-paths .#chiller.updateDeps)
+```
+
+`telegram-desktop` is the official build with self-updates turned off. Telegram
+ignores data written by a newer version and then looks logged out, so never
+lower its version.
 
 ## Game library
 

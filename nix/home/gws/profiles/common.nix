@@ -29,16 +29,20 @@ in
   ];
 
   home.packages = [
+    pkgs.chiller
     pkgs.claude-code
     pkgs.deckcraft
     pkgs.figcraft
     pkgs.gapless
     pkgs.gridcraft
     pkgs.helium
+    pkgs.herdr-app
     pkgs.legcord
     pkgs.mailcraft
     pkgs.rar
     pkgs.spotifast
+    pkgs.stud-gk
+    pkgs.telegram-desktop
     pkgs.wordcraft
     pkgs.zapfast
     localsend
@@ -53,7 +57,10 @@ in
   };
 
   # The session bus on Arch does not search the Nix profile for services.
-  dbus.packages = [ pkgs.gapless ];
+  dbus.packages = [
+    pkgs.gapless
+    pkgs.telegram-desktop
+  ];
 
   xdg.dataFile."applications/localsend.desktop".source =
     "${localsend}/share/applications/localsend.desktop";

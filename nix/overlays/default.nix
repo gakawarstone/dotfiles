@@ -19,6 +19,7 @@ let
   withHostNvidia = final.callPackage ../packages/with-host-nvidia.nix { };
   localPackages = {
     chatgpt-linux = final.callPackage ../packages/chatgpt-linux.nix { };
+    chiller = withHostNvidia (final.callPackage ../packages/chiller { });
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
     deckcraft = withHostNvidia (final.callPackage ../packages/deckcraft.nix { });
     figcraft = withHostNvidia (final.callPackage ../packages/figcraft.nix { });
@@ -27,6 +28,7 @@ let
     helium = final.callPackage ../packages/helium.nix { };
     helvetica-255 = final.callPackage ../packages/helvetica-255.nix { };
     herdr = final.callPackage ../packages/herdr.nix { };
+    herdr-app = withHostNvidia (final.callPackage ../packages/herdr-app.nix { });
     klartext = final.callPackage ../packages/klartext.nix { };
     kotlin-lsp = final.callPackage ../packages/kotlin-lsp.nix { };
     localsend-catppuccin =
@@ -38,6 +40,7 @@ let
     spotifast = withHostNvidia (final.callPackage ../packages/spotifast.nix { });
     stud-gk = final.callPackage ../packages/stud-gk.nix { };
     t3code = final.callPackage ../packages/t3code.nix { };
+    telegram-desktop = withHostNvidia (final.callPackage ../packages/telegram-desktop.nix { });
     testgram = final.callPackage ../packages/testgram.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
     wordcraft = withHostNvidia (final.callPackage ../packages/wordcraft.nix { });
