@@ -90,6 +90,14 @@ session to use another address.
 Change the default in the `showPs5` entry in `BarWidgetSettings.qml` to display the
 indicator on another host.
 
+# iPad screen
+
+Click the tablet icon for a live preview of the IPAD output and a switch that runs
+`ipad-screen on` or `ipad-screen off`. The icon is green when the screen is on, gray
+when it is off and red after an error or when Sunshine is not running. The widget is
+hidden on computers without `ipad-screen`. See
+[iPad screen](../../../sunshine-ipad/README.md) for the setup.
+
 # Parcel Tracker
 
 Откройте **Parcel Tracker** в лаунчере Quickshell или запустите
