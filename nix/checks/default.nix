@@ -69,6 +69,22 @@ let
           touch "$out"
         '';
 
+    machine-commands =
+      pkgs.runCommand "machine-commands"
+        {
+          nativeBuildInputs = [
+            pkgs.bash
+            pkgs.coreutils
+            pkgs.gnumake
+            pkgs.python3
+            pkgs.ripgrep
+          ];
+        }
+        ''
+          python3 -B ${source}/tests/test_machine_commands.py
+          touch "$out"
+        '';
+
     desktop-scripts =
       pkgs.runCommand "desktop-scripts"
         {

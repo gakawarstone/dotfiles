@@ -8,7 +8,7 @@ desired_conf=$4
 desired_apps=$5
 previous_dir=$6
 systemctl=$7
-case "$device" in iphone|ipad) ;; *) echo "sunshine: invalid device" >&2; exit 2 ;; esac
+case "$device" in ipad) ;; *) echo "sunshine: invalid device" >&2; exit 2 ;; esac
 case "$mode" in check|apply) ;; *) echo "sunshine-$device: invalid mode" >&2; exit 2 ;; esac
 if [ -L "$config_dir" ] || { [ -e "$config_dir" ] && [ ! -d "$config_dir" ]; }; then
     echo "sunshine-$device: configuration directory must be a real directory" >&2

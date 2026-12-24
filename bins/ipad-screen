@@ -3,22 +3,19 @@ set -euo pipefail
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 
-device="${MOBILE_SCREEN_DEVICE:-ipad}"
-case "$device" in
-    ipad) output=IPAD; workspace=5; label=iPad; port=47989 ;;
-    iphone) output=IPHONE; workspace=6; label=iPhone; port=48089 ;;
-    *) fail "Unknown mobile screen: $device" ;;
-esac
-config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/sunshine-$device"
-lua_config="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/$device.lua"
-unit="$device-screen.service"
+output=IPAD
+workspace=5
+port=47989
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/sunshine-ipad"
+lua_config="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/ipad.lua"
+unit=ipad-screen.service
 has_screen() { hyprctl monitors -j | jq -e --arg output "$output" 'any(.[]; .name == $output)' >/dev/null; }
 
 remove_screen() {
     has_screen || return 0
     local fallback fallback_lua workspace
     fallback=$(hyprctl monitors -j | jq -r '
-        [.[] | select(.name != "IPAD" and .name != "IPHONE")]
+        [.[] | select(.name != "IPAD")]
         | (map(select(.name == "HDMI-A-1"))[0] // .[0]).name // empty')
     [[ -n "$fallback" ]] || fail "No physical monitor available; keeping $output."
     fallback_lua=$(jq -nr --arg name "$fallback" '$name | @json')
@@ -32,26 +29,16 @@ remove_screen() {
 
 case "${1:-status}" in
     on)
-        command -v sunshine >/dev/null || fail "Install first: bash ~/dotfiles/scripts/install_${device}_screen.sh"
-        [[ -r "$config_dir/sunshine.conf" && -r "$lua_config" ]] || fail "Run install_${device}_screen.sh first."
+        command -v sunshine >/dev/null || fail "Install first: bash ~/dotfiles/scripts/install_ipad_screen.sh"
+        [[ -r "$config_dir/sunshine.conf" && -r "$lua_config" ]] || fail "Run install_ipad_screen.sh first."
         [[ -n "${WAYLAND_DISPLAY:-}" ]] || fail "Run this command inside your Hyprland session."
-        if [[ "$device" == iphone ]]; then
-            orientation="${2:-sideways}"
-            case "$orientation" in portrait|landscape|sideways) ;; *) fail "Usage: iphone-screen on [portrait|landscape|sideways]" ;; esac
-            printf '%s\n' "$orientation" > "${XDG_RUNTIME_DIR:?}/iphone-screen.orientation"
-        fi
         lua_path=$(jq -nr --arg path "$lua_config" '$path | @json')
         if systemctl --user is-active --quiet "$unit" && has_screen; then
-            if [[ "$device" == iphone ]]; then
-                hyprctl eval "dofile($lua_path)" >/dev/null
-                printf 'iPhone screen: %s. Reconnect Moonlight with the matching resolution.\n' "$orientation"
-            else
-                printf 'iPad screen is already on.\n'
-            fi
+            printf 'iPad screen is already on.\n'
             exit 0
         fi
         if [[ -n $(ss -H -ltn "( sport = :$port or sport = :$((port + 1)) or sport = :$((port - 5)) or sport = :$((port + 21)) )") ]]; then
-            fail "Sunshine ports for $label are already in use. Check existing Sunshine instances."
+            fail "Sunshine ports for iPad are already in use. Check existing Sunshine instances."
         fi
         hyprctl eval "dofile($lua_path)" >/dev/null
         created=false
@@ -88,7 +75,7 @@ case "${1:-status}" in
             systemctl --user stop "$unit"
         fi
         remove_screen
-        printf '%s screen is off.\n' "$label"
+        printf 'iPad screen is off.\n'
         ;;
     status)
         if has_screen; then
@@ -103,5 +90,5 @@ case "${1:-status}" in
         fi
         ;;
     logs) journalctl --user -u "$unit" -n 80 --no-pager ;;
-    *) fail "Usage: $device-screen [on|off|status|logs]" ;;
+    *) fail "Usage: ipad-screen [on|off|status|logs]" ;;
 esac

@@ -93,15 +93,30 @@ Run these commands from the repository root, `~/dotfiles`.
 | `make check-tests` | Run the behavioral flake checks |
 | `make -C nix check-build` | Build local packages and run the flake checks |
 | `make -C nix update` | Update `flake.lock` without activating the system |
-| `make build CONFIGURATION=<host>` | Build a host and create a `result` link in the repository root |
+| `make build` | Build this machine's configuration and create a `result` link in the repository root |
 | `make -C nix test CONFIGURATION=<host>` | Activate a host for the running system |
-| `make switch CONFIGURATION=<host>` | Activate a host and update its boot default |
+| `make switch` | Show the package changes, activate the configuration and, on NixOS, update the boot default |
+| `make rollback` | Show the package changes and activate the previous generation |
 | `make -C nix switch-install-bootloader CONFIGURATION=<host>` | Activate a host, explicitly install the bootloader, and update its boot default |
 | `make clean` | Clear Gradle, IntelliJ IDEA, npm, uv and Yarn caches for idle apps, delete old generations and optimize the Nix store |
 
 Old generations and unused Docker images also expire weekly, see [automatic cleanup](../docs/automatic-cleanup.md).
 
-The default host is `gklaptop`. After `make -C nix update`, review the lockfile
+`build`, `switch` and `rollback` work on both machines and
+[choose the configuration](../scripts/detect-configuration.sh) themselves.
+`CONFIGURATION=<host>` overrides the choice, for example to build another host.
+`test` and `switch-install-bootloader` exist only for NixOS. With `DRY_RUN=1`,
+`switch` and `rollback` only show the changes.
+
+In the list of changes, `*` marks packages that the configuration installs
+directly and `.` marks their dependencies. Repeating `make rollback` goes back
+one more generation each time. It does not evaluate the configuration, so it
+also works when the configuration is broken. The weekly
+[cleanup](../docs/automatic-cleanup.md) limits it to 30 days. Files that programs
+write themselves stay as they are, including keys merged into the settings of
+Claude Code and Codex.
+
+After `make -C nix update`, review the lockfile
 change, run `make check`, then build and apply the selected host. Evaluation
 does not verify that downloads or compilation succeed; use `make -C nix check-build`
 for local packages or `make build` for the full host. Package checks do not
@@ -117,8 +132,8 @@ nix build .#stud-gk
 ```
 
 `codex-bin` uses the local binary derivation with dependencies from unstable
-nixpkgs. `lazygit`, `opencode`, `pi-coding-agent`, `mistral-vibe` and the Elm
-0.19.2 compiler come directly from unstable. These choices are defined once in
+nixpkgs. `lazygit`, `opencode`, `pi-coding-agent`, `mistral-vibe`, `uv` and the
+Elm 0.19.2 compiler come directly from unstable. These choices are defined once in
 `nix/overlays/default.nix`. Other local packages use stable nixpkgs.
 
 `stud-gk` automatically downloads a hash-pinned AppImage from its public upstream.
@@ -176,6 +191,7 @@ checks below. `make check` checks formatting and evaluates the flake.
 | `fish-config` | `tests/check_fish.py` with Fish from Nix |
 | `mutable-config-targets` | All `tests/test_*_ownership.py` |
 | `thunderbird-policy` | `tests/test_thunderbird_policy.py` |
+| `machine-commands` | `tests/test_machine_commands.py` checks how `make` chooses a configuration and what it runs on NixOS |
 | `desktop-config` | `nix/checks/desktop-config.nix` verifies both profiles, shared theme links and bundled widgets |
 | `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_docker_image_cleanup.py`, `tests/test_screen.py`, `tests/test_toggle_theme.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
 | `local-models` | `tests/test_download_models.py` |
@@ -216,6 +232,35 @@ config uses `git.diffRenderers`, which requires Lazygit 0.64 or newer.
 
 The rollback scenario runs separately in a NixOS VM on a machine with KVM.
 See the [laptop rollback guide](docs/dotfiles.md#laptop-trial-and-rollback).
+`make rollback` has its own VM test:
+
+```sh
+nix build --no-link --impure --file tests/generation-rollback.nix
+```
+
+### Arch bootstrap
+
+[`tests/bootstrap/run.sh`](../tests/bootstrap/run.sh) runs `make bootstrap`,
+`switch` and `rollback` in a fresh Arch Linux container and removes it afterwards.
+It needs Podman, downloads about 1 GB and takes one to three minutes.
+
+```sh
+bash tests/bootstrap/run.sh
+```
+
+It covers the pacman packages, Nix with its daemon under systemd, enabling
+flakes, all links, ownership checks and activation steps of the Arch profile, user
+timers, an existing file in the way, a missing SOPS key, a second run, and
+switching and rolling back.
+
+It does not cover:
+
+- The large packages. [`slim.nix`](../tests/bootstrap/slim.nix) replaces them,
+  because the full profile takes 14 GB and compiles several programs.
+- The optional installers, apart from rejecting unknown names.
+- Anything graphical, the GPU, sound, real devices, or the kernel and boot loader.
+- A real login, SDDM, and restoring secrets.
+- pacman's questions, because the test uses `YES=1`.
 
 ## Continuous integration
 
@@ -227,6 +272,7 @@ all flake inputs are public.
 | --- | --- |
 | Format and evaluate | `make check` |
 | Tests | `make check-tests` |
+| Bootstrap Arch Linux | Pull requests only. [`make bootstrap` in a container](#arch-bootstrap) |
 | Build `<package>` | Pull requests only. Builds each local package whose derivation differs from `master` |
 | CI | Combines the results above. Branch protection should require only this check |
 

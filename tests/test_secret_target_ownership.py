@@ -36,8 +36,10 @@ class SecretTargetTests(unittest.TestCase):
         self.target.symlink_to("elsewhere")
         self.assertNotEqual(self.check(), 0)
 
-    def test_missing_key_is_rejected(self):
+    def test_missing_key_is_allowed_only_on_a_new_machine(self):
         self.key.unlink()
+        self.assertEqual(self.check(), 0)
+        self.target.symlink_to(self.secrets / "wakatime")
         self.assertNotEqual(self.check(), 0)
 
 

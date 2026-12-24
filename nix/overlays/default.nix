@@ -52,6 +52,8 @@ localPackages
       elm-test = unstable.elmPackages.elm-test;
     }
   );
+  # Reads the GPU load through the host's NVIDIA library.
+  btop = withHostNvidia prev.btop;
   gapless = withHostNvidia unstable.gapless;
   legcord = withHostNvidia prev.legcord;
   mistral-vibe = unstable.mistral-vibe;
@@ -76,6 +78,7 @@ localPackages
   zapfast = withHostNvidia unstable.zapfast;
   rar = final.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/ra/rar/package.nix" { };
   lazygit = unstable.lazygit;
+  uv = unstable.uv;
   # Stable 0.9 cannot read the db.txt history that zoxide 0.11 keeps.
   zoxide = unstable.zoxide;
   jdk24 = java24Packages.temurin-bin-24;
