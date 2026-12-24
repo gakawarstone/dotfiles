@@ -1,0 +1,10 @@
+{
+  "settings": {
+    "keyboard_implementation": "none",
+    "onboarding_completed": true,
+    "overlay_style": "live",
+    "selected_model": "handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf",
+    "spoken_languages": ["ru", "de", "en"],
+    "update_checks_enabled": false
+  }
+}
