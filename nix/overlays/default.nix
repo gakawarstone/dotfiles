@@ -76,6 +76,8 @@ localPackages
       platforms.linux-x64.checksum = "556830751c7013615cc6a1effdffc6fa8b6f7e851ac618426c58cc319fff68bc";
     };
   };
+  # The versions above and in ../packages are the fallback for these.
+  autoUpdating = final.callPackage ../packages/auto-update { inherit (inputs) nixpkgs; };
   opencode = unstable.opencode;
   pi-coding-agent = unstable.pi-coding-agent;
   zapfast = withHostNvidia unstable.zapfast;

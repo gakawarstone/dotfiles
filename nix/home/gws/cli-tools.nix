@@ -4,7 +4,7 @@
   home.packages = with pkgs; [
     bat
     btop
-    codex-bin
+    autoUpdating.codex
     fd
     gkpager
     gopls
