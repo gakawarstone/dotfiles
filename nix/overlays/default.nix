@@ -63,6 +63,14 @@ localPackages
       };
     })
   );
+  # Use the upstream release until nixpkgs catches up. Take the checksum from
+  # https://downloads.claude.ai/claude-code-releases/<version>/manifest.json
+  claude-code = prev.claude-code.override {
+    manifest = {
+      version = "2.1.356";
+      platforms.linux-x64.checksum = "556830751c7013615cc6a1effdffc6fa8b6f7e851ac618426c58cc319fff68bc";
+    };
+  };
   opencode = unstable.opencode;
   pi-coding-agent = unstable.pi-coding-agent;
   zapfast = withHostNvidia unstable.zapfast;
