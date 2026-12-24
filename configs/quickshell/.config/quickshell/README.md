@@ -62,6 +62,18 @@ HSFL VPN is hidden. On `gklaptop`, HSFL VPN, Wi-Fi and CPU appear before
 Bluetooth. Media and battery appear only when a player or laptop battery is
 available.
 
+# Launcher
+
+Super+P opens the launcher. The left side lists results and the right side shows
+the selected item: its open windows, a file preview and the available keys.
+
+- **Recent** lists the last used applications, except the one in front. The list is
+  stored in `launcher-recent.json` in the Quickshell state directory.
+- Enter goes to an open window of the application, or starts the application if it
+  has none. Ctrl+Enter opens a new window and Ctrl+W closes the window.
+- For files, Ctrl+Enter shows the file in Yazi and Ctrl+C copies its path. Text and
+  images have a preview.
+
 # PS5 Pro indicator
 
 On `archlinux`, the PlayStation logo is green when the console is on, orange in

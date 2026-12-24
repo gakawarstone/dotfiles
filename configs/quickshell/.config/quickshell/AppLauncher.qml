@@ -2,10 +2,10 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
-import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 import "."
+import "./components"
 
 Scope {
     id: root
@@ -16,7 +16,13 @@ Scope {
     property var navigationStack: []
     property var fileItems: []
     property string fileSearchQuery: ""
-    readonly property int rowHeight: 68
+    // Application ids, last used first. The first recentLimit of them that are
+    // not in front when the launcher opens are listed on the first page.
+    property var usedApplications: []
+    property var recentApplications: []
+    readonly property int recentLimit: 4
+    readonly property int rowHeight: 46
+    readonly property int sectionHeight: 32
     readonly property string query: searchField.text.trim()
     readonly property var searchVariants: queryVariants(query)
     readonly property string editableConfigRoot: Quickshell.env("HOME") + "/dotfiles/configs"
@@ -99,35 +105,74 @@ Scope {
 
     readonly property var allItems: menuItems.concat(applicationItems, fileItems)
     readonly property var displayItems: {
-        let items
-
-        if (query) {
-            items = allItems.filter(item => {
-                if (!isDescendantOf(item, activeMenu))
-                    return false
-                const hay = [item.label, item.description, item.subtitle, pathFor(item)].join(" ").toLowerCase()
-                const hayTranslit = transliterate(hay, "cyr")
-                return searchVariants.some(v => hay.includes(v) || hayTranslit.includes(v))
-            })
-        } else {
-            items = allItems.filter(item => item.parent === activeMenu)
+        if (!query) {
+            const items = allItems.filter(item => item.parent === activeMenu)
+            if (activeMenu === "apps")
+                return items.sort((left, right) => left.label.localeCompare(right.label))
+            if (activeMenu !== "root")
+                return items
+            return recentApplications.map(id => applicationItems.find(item => item.application.id === id))
+                .filter(item => item)
+                .map(item => Object.assign({}, item, { section: "Recent" }))
+                .concat(items.map(item => Object.assign({}, item, { section: "Menu" })))
         }
 
-        // Prefer the Latin (transliterated) form for sorting when the query is Cyrillic,
-        // e.g. "кув" should rank items starting with "red".
-        const sortQuery = searchVariants.find(v => /^[a-z0-9]+$/i.test(v)) || query.toLowerCase()
+        // Name prefixes come first, then other name matches, then descriptions and paths.
+        const rankFor = item => {
+            const label = item.label.toLowerCase()
+            const labels = [label, transliterate(label, "cyr")]
+            if (searchVariants.some(v => labels.some(text => text.startsWith(v))))
+                return 0
+            if (searchVariants.some(v => labels.some(text => text.includes(v))))
+                return 1
+            const hay = [item.description, item.subtitle, pathFor(item)].join(" ").toLowerCase()
+            const hayTranslit = transliterate(hay, "cyr")
+            return searchVariants.some(v => hay.includes(v) || hayTranslit.includes(v)) ? 2 : -1
+        }
+        // Equal names, such as two Telegram entries, start with the last used one.
+        const usedOrder = item => {
+            const index = item.kind === "app" ? usedApplications.indexOf(item.application.id) : -1
+            return index < 0 ? usedApplications.length : index
+        }
+        const sections = { app: "Apps", file: "Files" }
+        const matches = allItems.filter(item => isDescendantOf(item, activeMenu))
+            .map(item => Object.assign({}, item, { rank: rankFor(item), section: sections[item.kind] ?? "Actions" }))
+            .filter(item => item.rank >= 0)
+            .sort((left, right) => left.rank - right.rank || usedOrder(left) - usedOrder(right)
+                || left.label.localeCompare(right.label))
 
-        return items.sort((left, right) => {
-            if (!query && activeMenu !== "apps")
-                return menuItems.indexOf(left) - menuItems.indexOf(right)
-            if ((left.kind === "file") !== (right.kind === "file"))
-                return left.kind === "file" ? 1 : -1
-            const leftStarts = left.label.toLowerCase().startsWith(sortQuery)
-            const rightStarts = right.label.toLowerCase().startsWith(sortQuery)
-            if (leftStarts !== rightStarts)
-                return leftStarts ? -1 : 1
-            return left.label.localeCompare(right.label)
-        })
+        // The section with the best match goes first. Files always go last.
+        const best = section => matches.find(item => item.section === section)?.rank ?? 3
+        const order = best("Actions") < best("Apps") ? ["Actions", "Apps", "Files"] : ["Apps", "Actions", "Files"]
+        return [].concat(...order.map(section => matches.filter(item => item.section === section)))
+    }
+    readonly property var selectedItem: displayItems[selectedIndex] ?? null
+    readonly property var selectedWindows: windowsFor(selectedItem)
+    readonly property var selectedActions: actionsFor(selectedItem)
+
+    // Application id → open windows, the last focused window first.
+    readonly property var openWindows: {
+        const result = {}
+        if (!open)
+            return result
+        for (const toplevel of Hyprland.toplevels.values) {
+            const id = applicationIdFor(toplevel)
+            if (!id)
+                continue
+            result[id] = (result[id] ?? []).concat([{
+                toplevel: toplevel,
+                title: toplevel.title,
+                workspace: (toplevel.workspace?.name ?? "").replace(/^special:/, ""),
+                focusOrder: focusOrder(toplevel)
+            }])
+        }
+        for (const id in result) {
+            result[id].sort((left, right) => left.focusOrder - right.focusOrder)
+            // Go to another window when this application is already in front.
+            if (result[id].length > 1 && result[id][0].toplevel === currentToplevel())
+                result[id].push(result[id].shift())
+        }
+        return result
     }
 
     readonly property var activeScreen: {
@@ -167,11 +212,110 @@ Scope {
     }
 
     function descriptionFor(item) {
+        if (!item)
+            return ""
         if (item.kind === "file")
-            return item.path
-        const description = item.subtitle ?? item.description
-        const path = query && activeMenu === "root" ? pathFor(item) : ""
-        return path ? path + " · " + description : description
+            return item.path.slice(0, item.path.lastIndexOf("/")).replace(Quickshell.env("HOME"), "~")
+        return item.subtitle ?? item.description
+    }
+
+    function noteFor(item) {
+        if (item.kind === "menu")
+            return "›"
+        if (item.kind === "app") {
+            const names = windowsFor(item).map(window => window.workspace).filter(name => name)
+            return names.length ? "ws " + [...new Set(names)].sort().join(", ") : ""
+        }
+        return query && item.kind === "action" ? pathFor(item) : ""
+    }
+
+    function windowsFor(item) {
+        return item?.kind === "app" ? openWindows[item.application.id] ?? [] : []
+    }
+
+    // The window class is usually the desktop file id or its StartupWMClass.
+    // T3 Code only shares the last part: t3code and com.t3tools.T3Code.
+    function applicationIdFor(toplevel) {
+        const windowClass = (toplevel?.wayland?.appId || toplevel?.lastIpcObject?.class || "").toLowerCase()
+        if (!windowClass)
+            return ""
+        const applications = applicationItems.map(item => item.application)
+        const lastPart = text => text.toLowerCase().split(".").pop()
+        const match = applications.find(app => app.id.toLowerCase() === windowClass)
+            ?? applications.find(app => app.startupClass.toLowerCase() === windowClass)
+            ?? applications.find(app => lastPart(app.id) === lastPart(windowClass))
+        return match?.id ?? ""
+    }
+
+    function focusOrder(toplevel) {
+        return toplevel.lastIpcObject?.focusHistoryID ?? 999
+    }
+
+    // Hyprland keeps the last active window on an empty workspace.
+    function currentToplevel() {
+        const toplevel = Hyprland.activeToplevel
+        return toplevel && toplevel.workspace === Hyprland.focusedWorkspace ? toplevel : null
+    }
+
+    function rememberApplication(id) {
+        if (id && id !== usedApplications[0])
+            usedApplications = [id].concat(usedApplications.filter(other => other !== id)).slice(0, 20)
+    }
+
+    function actionsFor(item) {
+        if (!item)
+            return []
+        if (item.kind === "menu")
+            return [{ label: "Open menu", shortcut: "↵", run: () => enterMenu(item.id) }]
+        if (item.kind === "file")
+            return [
+                { label: "Open", shortcut: "↵", run: () => {
+                    Qt.openUrlExternally("file://" + item.path.split("/").map(encodeURIComponent).join("/"))
+                    hide()
+                } },
+                { label: "Show in Yazi", shortcut: "Ctrl ↵", run: () => {
+                    Quickshell.execDetached(["foot", "-e", "yazi", item.path])
+                    hide()
+                } },
+                { label: "Copy path", shortcut: "Ctrl C", run: () => {
+                    Quickshell.clipboardText = item.path
+                    hide()
+                } }
+            ]
+        if (item.kind === "action")
+            return [{ label: "Run", shortcut: "↵", run: () => {
+                actionProcess.command = Array.isArray(item.command) ? item.command : ["sh", "-lc", item.command]
+                actionProcess.running = true
+                hide()
+            } }]
+
+        const window = windowsFor(item)[0]
+        if (!window)
+            return [{ label: "Launch", shortcut: "↵", run: () => launch(item.application) }]
+        return [
+            { label: "Go to window", shortcut: "↵", run: () => goToWindow(window) },
+            { label: "New window", shortcut: "Ctrl ↵", run: () => launch(item.application) },
+            { label: "Close window", shortcut: "Ctrl W", run: () => window.toplevel.wayland?.close() }
+        ]
+    }
+
+    function launch(application) {
+        const newWindow = openWindows[application.id]
+            ? application.actions.find(action => /^new-?window$/i.test(action.id)) : null
+        rememberApplication(application.id)
+        ;(newWindow ?? application).execute()
+        hide()
+    }
+
+    function goToWindow(window) {
+        hide()
+        window.toplevel.wayland?.activate()
+    }
+
+    function runAction(shortcut) {
+        const action = selectedActions.find(action => action.shortcut === shortcut)
+        action?.run()
+        return action !== undefined
     }
 
     function labelFor(label) {
@@ -219,7 +363,18 @@ Scope {
         searchField.text = ""
         activeMenu = "root"
         navigationStack = []
+        const current = applicationIdFor(currentToplevel())
+        // Open applications fill the list until the history is long enough.
+        const openApplications = [...Hyprland.toplevels.values]
+            .sort((left, right) => focusOrder(left) - focusOrder(right))
+            .map(applicationIdFor)
+        recentApplications = [...new Set(usedApplications.concat(openApplications))].filter(id => id !== current
+            && applicationItems.some(item => item.application.id === id)).slice(0, recentLimit)
         selectedIndex = 0
+        results.lastMouse = Qt.point(-1, -1)
+        // Load the workspaces and focus order of windows that changed since the last time.
+        Hyprland.refreshToplevels()
+        usedFile.setText(JSON.stringify(usedApplications))
         open = true
         Qt.callLater(() => searchField.forceActiveFocus())
     }
@@ -232,7 +387,15 @@ Scope {
         if (displayItems.length === 0)
             return
         selectedIndex = (selectedIndex + offset + displayItems.length) % displayItems.length
-        results.positionViewAtIndex(selectedIndex, ListView.Contain)
+        showSelection()
+    }
+
+    function showSelection() {
+        // Row 0 also shows its section title.
+        if (selectedIndex === 0)
+            results.positionViewAtBeginning()
+        else
+            results.positionViewAtIndex(selectedIndex, ListView.Contain)
     }
 
     function enterMenu(id) {
@@ -257,25 +420,36 @@ Scope {
         selectedIndex = 0
     }
 
-    function activate(item) {
-        if (!item)
-            return
-        if (item.kind === "menu") {
-            enterMenu(item.id)
-        } else if (item.kind === "app") {
-            item.application.execute()
-            hide()
-        } else if (item.kind === "file") {
-            Qt.openUrlExternally("file://" + item.path.split("/").map(encodeURIComponent).join("/"))
-            hide()
-        } else {
-            actionProcess.command = Array.isArray(item.command) ? item.command : ["sh", "-lc", item.command]
-            actionProcess.running = true
-            hide()
+    // Files arrive after the other results and go last, so the selection stays valid.
+    onDisplayItemsChanged: {
+        selectedIndex = Math.max(0, Math.min(selectedIndex, displayItems.length - 1))
+        Qt.callLater(showSelection)
+    }
+
+    Connections {
+        target: Hyprland
+
+        function onActiveToplevelChanged() {
+            root.rememberApplication(root.applicationIdFor(Hyprland.activeToplevel))
         }
     }
 
-    onDisplayItemsChanged: selectedIndex = 0
+    FileView {
+        id: usedFile
+        path: Quickshell.statePath("launcher-recent.json")
+        blockLoading: true
+        atomicWrites: true
+        printErrors: false
+        onSaveFailed: error => console.warn("Could not save recent applications:", error)
+    }
+
+    Component.onCompleted: {
+        try {
+            usedApplications = JSON.parse(usedFile.text() || "[]")
+        } catch (error) {
+            console.warn("Could not read recent applications:", error)
+        }
+    }
 
     Process {
         id: actionProcess
@@ -349,22 +523,18 @@ Scope {
         Rectangle {
             id: launcherPanel
 
-            readonly property int listInset: 12
-            readonly property int rowSpacing: 4
-            readonly property int chromeHeight: 4 + header.Layout.preferredHeight + footer.Layout.preferredHeight + 2 * listInset
-            readonly property int availableHeight: Math.max(0, parent.height - 32)
-            readonly property int rowsThatFit: Math.floor((availableHeight - chromeHeight + rowSpacing) / (root.rowHeight + rowSpacing))
-            readonly property int displayRows: Math.max(1, Math.min(10, rowsThatFit, root.displayItems.length))
-            readonly property color selectionFill: Qt.tint(Theme.base, Qt.rgba(Theme.mauve.r, Theme.mauve.g, Theme.mauve.b, 0.13))
-            readonly property color selectionBorder: Qt.tint(Theme.surface1, Qt.rgba(Theme.mauve.r, Theme.mauve.g, Theme.mauve.b, 0.44))
-            readonly property color iconFill: Qt.tint(Theme.mantle, Qt.rgba(Theme.mauve.r, Theme.mauve.g, Theme.mauve.b, 0.15))
+            readonly property int listInset: 10
+            readonly property bool showDetails: width >= 700
+            readonly property color selectionFill: Qt.tint(Theme.base, Qt.rgba(Theme.mauve.r, Theme.mauve.g, Theme.mauve.b, 0.16))
 
             anchors.centerIn: parent
-            width: Math.min(640, Math.max(0, parent.width - 32))
-            height: Math.min(availableHeight, chromeHeight + displayRows * root.rowHeight + (displayRows - 1) * rowSpacing)
+            width: Math.min(940, Math.max(0, parent.width - 32))
+            // Two section titles, the recent applications and the main menu fit without scrolling.
+            height: Math.min(parent.height - 32, header.Layout.preferredHeight + 3 + 2 * listInset
+                + 2 * root.sectionHeight + (root.recentLimit + root.menuItems.filter(item => item.parent === "root").length) * root.rowHeight)
             color: Theme.base
             border.color: Theme.surface1
-            radius: 26
+            radius: 22
 
             MouseArea {
                 anchors.fill: parent
@@ -381,7 +551,7 @@ Scope {
                     Layout.fillHeight: false
                     Layout.leftMargin: 20
                     Layout.rightMargin: 20
-                    Layout.preferredHeight: 80
+                    Layout.preferredHeight: 72
                     spacing: 14
 
                     LauncherKeycap {
@@ -422,6 +592,7 @@ Scope {
                         verticalAlignment: TextInput.AlignVCenter
                         Accessible.name: placeholder.text
                         onTextChanged: {
+                            root.selectedIndex = 0
                             root.fileItems = []
                             fileSearchTimer.restart()
                         }
@@ -440,14 +611,18 @@ Scope {
                         Keys.onEscapePressed: root.goBack()
                         Keys.onUpPressed: root.moveSelection(-1)
                         Keys.onDownPressed: root.moveSelection(1)
-                        Keys.onReturnPressed: root.activate(root.displayItems[root.selectedIndex])
-                        Keys.onEnterPressed: root.activate(root.displayItems[root.selectedIndex])
+                        Keys.onReturnPressed: event => root.runAction(event.modifiers & Qt.ControlModifier ? "Ctrl ↵" : "↵")
+                        Keys.onEnterPressed: event => root.runAction(event.modifiers & Qt.ControlModifier ? "Ctrl ↵" : "↵")
                         Keys.onPressed: event => {
-                            if ((event.key === Qt.Key_Backspace || event.key === Qt.Key_Left) && searchField.text.length === 0) {
+                            if (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_W) {
+                                event.accepted = root.runAction("Ctrl W")
+                            } else if (event.matches(StandardKey.Copy) && searchField.selectedText.length === 0) {
+                                event.accepted = root.runAction("Ctrl C")
+                            } else if ((event.key === Qt.Key_Backspace || event.key === Qt.Key_Left) && searchField.text.length === 0) {
                                 root.goBack()
                                 event.accepted = true
                             } else if (event.key === Qt.Key_Right && searchField.text.length === 0) {
-                                root.activate(root.displayItems[root.selectedIndex])
+                                root.runAction("↵")
                                 event.accepted = true
                             }
                         }
@@ -462,204 +637,126 @@ Scope {
                     color: Theme.surface1
                 }
 
-                ListView {
-                    id: results
+                RowLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.margins: launcherPanel.listInset
-                    model: root.displayItems
-                    spacing: launcherPanel.rowSpacing
-                    clip: true
-                    currentIndex: root.selectedIndex
+                    spacing: 0
 
-                    delegate: Rectangle {
-                        id: result
-                        required property var modelData
-                        required property int index
-                        readonly property bool selected: index === root.selectedIndex
+                    ListView {
+                        id: results
+                        property point lastMouse: Qt.point(-1, -1)
 
-                        width: results.width
-                        height: root.rowHeight
-                        color: selected ? launcherPanel.selectionFill : "transparent"
-                        border.width: selected ? 1 : 0
-                        border.color: launcherPanel.selectionBorder
-                        radius: 12
+                        Layout.fillWidth: !launcherPanel.showDetails
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: launcherPanel.width * 0.45
+                        Layout.margins: launcherPanel.listInset
+                        model: root.displayItems
+                        clip: true
+                        currentIndex: root.selectedIndex
 
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            spacing: 14
+                        delegate: Item {
+                            id: result
+                            required property var modelData
+                            required property int index
+                            readonly property bool selected: index === root.selectedIndex
+                            readonly property string sectionTitle: modelData.section
+                                && modelData.section !== root.displayItems[index - 1]?.section ? modelData.section : ""
 
-                            Rectangle {
-                                id: resultIcon
-                                readonly property bool app: result.modelData.kind === "app"
-                                readonly property bool pdfFile: result.modelData.kind === "file" && /\.pdf$/i.test(result.modelData.path)
-                                Layout.preferredWidth: 52
-                                Layout.preferredHeight: 52
-                                radius: 13
-                                color: app ? "transparent" : launcherPanel.iconFill
-
-                                ClippingRectangle {
-                                    id: appIcon
-                                    anchors.centerIn: parent
-                                    width: 48
-                                    height: 48
-                                    visible: resultIcon.app
-                                    radius: 13
-                                    color: "transparent"
-                                    border.width: 0
-
-                                    IconImage {
-                                        anchors.fill: parent
-                                        source: appIcon.visible ? Quickshell.iconPath(result.modelData.icon, "application-x-executable") : ""
-                                        asynchronous: true
-                                    }
-                                }
-
-                                Rectangle {
-                                    anchors.centerIn: parent
-                                    width: 32
-                                    height: 38
-                                    visible: resultIcon.pdfFile
-                                    color: "transparent"
-                                    border.color: Theme.mauve
-                                    border.width: 1
-                                    radius: 4
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "PDF"
-                                        color: Theme.mauve
-                                        font.family: "MonaspiceKr Nerd Font"
-                                        font.pixelSize: 13
-                                        font.bold: true
-                                    }
-                                }
-
-                                Text {
-                                    anchors.fill: parent
-                                    visible: !resultIcon.app && !resultIcon.pdfFile
-                                    text: result.modelData.icon
-                                    color: Theme.mauve
-                                    font.family: "MonaspiceKr Nerd Font"
-                                    font.pixelSize: 24
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 3
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: root.labelFor(result.modelData.label)
-                                    textFormat: Text.StyledText
-                                    color: Theme.text
-                                    elide: Text.ElideRight
-                                    font.pixelSize: 22
-                                    font.weight: Font.DemiBold
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: root.descriptionFor(result.modelData)
-                                    textFormat: Text.PlainText
-                                    color: Theme.subtext0
-                                    elide: Text.ElideRight
-                                    font.pixelSize: 17
-                                }
-                            }
+                            width: results.width
+                            height: root.rowHeight + (sectionTitle ? root.sectionHeight : 0)
 
                             Text {
-                                visible: result.modelData.kind === "menu"
-                                text: "›"
-                                color: result.selected ? Theme.mauve : Theme.subtext0
-                                font.family: "MonaspiceKr Nerd Font"
-                                font.pixelSize: 20
+                                x: 12
+                                height: root.sectionHeight
+                                visible: result.sectionTitle.length > 0
+                                text: result.sectionTitle
+                                color: Theme.subtext0
+                                font.pixelSize: 15
+                                verticalAlignment: Text.AlignVCenter
                             }
 
-                            LauncherKeycap {
-                                visible: result.selected && result.modelData.kind !== "menu"
-                                text: "↵"
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                width: parent.width
+                                height: root.rowHeight
+                                color: result.selected ? launcherPanel.selectionFill : "transparent"
+                                radius: 11
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 12
+                                    anchors.rightMargin: 14
+                                    spacing: 14
+
+                                    LauncherIcon {
+                                        item: result.modelData
+                                        size: 30
+                                        Layout.preferredWidth: size
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: root.labelFor(result.modelData.label)
+                                        textFormat: Text.StyledText
+                                        color: Theme.text
+                                        elide: Text.ElideRight
+                                        font.pixelSize: 18
+                                    }
+
+                                    Text {
+                                        text: root.noteFor(result.modelData)
+                                        color: Theme.subtext0
+                                        font.pixelSize: 15
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    // Rows also move under a still pointer when the launcher opens or
+                                    // the list scrolls. Only a moved pointer changes the selection.
+                                    onPositionChanged: mouse => {
+                                        const position = mapToItem(null, mouse.x, mouse.y)
+                                        const moved = results.lastMouse.x >= 0 && (results.lastMouse.x !== position.x || results.lastMouse.y !== position.y)
+                                        results.lastMouse = position
+                                        if (moved)
+                                            root.selectedIndex = result.index
+                                    }
+                                    onClicked: {
+                                        root.selectedIndex = result.index
+                                        root.runAction("↵")
+                                    }
+                                }
                             }
                         }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onEntered: root.selectedIndex = result.index
-                            onClicked: root.activate(result.modelData)
+                        Text {
+                            anchors.centerIn: parent
+                            visible: root.displayItems.length === 0
+                            text: "No matches"
+                            color: Theme.subtext0
+                            font.pixelSize: 19
                         }
                     }
 
-                    Text {
-                        anchors.centerIn: parent
-                        visible: root.displayItems.length === 0
-                        text: "No matches"
-                        color: Theme.subtext0
-                        font.pixelSize: 19
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    color: Theme.surface1
-                }
-
-                RowLayout {
-                    id: footer
-                    Layout.fillWidth: true
-                    Layout.fillHeight: false
-                    Layout.leftMargin: 17
-                    Layout.rightMargin: 17
-                    Layout.preferredHeight: 50
-                    spacing: 7
-
-                    Text {
-                        text: "Go"
-                        color: root.activeMenu === "root" ? Theme.subtext0 : Theme.text
-                        font.pixelSize: 17
-                        Accessible.role: Accessible.Button
-                        Accessible.name: "Main menu"
-                        Accessible.onPressAction: root.show()
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.show()
-                        }
+                    Rectangle {
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 1
+                        visible: launcherPanel.showDetails
+                        color: Theme.surface1
                     }
 
-                    Text {
+                    LauncherDetails {
                         Layout.fillWidth: true
-                        text: root.activeMenu !== "root" ? "› " + root.menuTitle() : root.query ? "› Search" : ""
-                        color: Theme.subtext0
-                        elide: Text.ElideRight
-                        font.pixelSize: 17
-                    }
-
-                    LauncherKeycap { text: "↑ ↓" }
-
-                    Text {
-                        text: "Select"
-                        color: Theme.subtext0
-                        font.pixelSize: 17
-                    }
-
-                    LauncherKeycap {
-                        Layout.leftMargin: 5
-                        text: "↵"
-                    }
-
-                    Text {
-                        text: "Open"
-                        color: Theme.subtext0
-                        font.pixelSize: 17
+                        Layout.fillHeight: true
+                        visible: launcherPanel.showDetails
+                        bottomRightRadius: launcherPanel.radius - 1
+                        item: root.selectedItem
+                        description: root.descriptionFor(root.selectedItem)
+                        windows: root.selectedWindows
+                        actions: root.selectedActions
+                        onWindowActivated: window => root.goToWindow(window)
                     }
                 }
             }
