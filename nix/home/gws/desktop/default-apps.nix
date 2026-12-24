@@ -7,11 +7,7 @@
 let
   arch = config.dotfiles.defaultApps.profile == "arch";
   browser = if arch then "zen.desktop" else "helium.desktop";
-  telegram =
-    if arch then
-      "${config.home.homeDirectory}/.local/opt/Telegram/Telegram"
-    else
-      lib.getExe' pkgs.telegram-desktop "Telegram";
+  telegram = lib.getExe' pkgs.telegram-desktop "Telegram";
   telegramTypes = [
     "x-scheme-handler/tg"
     "x-scheme-handler/ton"
@@ -40,19 +36,6 @@ let
       "video/x-msvideo"
       "video/quicktime"
       "video/x-ms-wmv"
-    ]
-    // forTypes "ai.storyteller.wordcraft.desktop" [
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-      "application/vnd.oasis.opendocument.text"
-      "application/msword"
-    ]
-    // forTypes "ai.storyteller.gridcraft.desktop" [
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-      "application/vnd.oasis.opendocument.spreadsheet"
-    ]
-    // forTypes "ai.storyteller.deckcraft.desktop" [
-      "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-      "application/vnd.ms-powerpoint"
     ];
   archDefaults =
     forTypes browser [
@@ -80,6 +63,19 @@ let
       "image/gif"
       "image/webp"
       "image/avif"
+    ]
+    // forTypes "ai.storyteller.wordcraft.desktop" [
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      "application/vnd.oasis.opendocument.text"
+      "application/msword"
+    ]
+    // forTypes "ai.storyteller.gridcraft.desktop" [
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      "application/vnd.oasis.opendocument.spreadsheet"
+    ]
+    // forTypes "ai.storyteller.deckcraft.desktop" [
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+      "application/vnd.ms-powerpoint"
     ]
     // {
       "video/webm" = "firefox.desktop";

@@ -4,6 +4,8 @@
   lib,
   libdrm,
   libgbm,
+  libx11,
+  libxcb,
   libxext,
   makeWrapper,
   symlinkJoin,
@@ -12,14 +14,15 @@
 package:
 symlinkJoin {
   inherit (package) name version meta;
+  passthru = package.passthru or { };
   paths = [ package ];
   nativeBuildInputs = [ makeWrapper ];
   postBuild = ''
     # Arch has no /run/opengl-driver. Expose only the host NVIDIA libraries: programs
     # pass their environment to host tools such as xdg-open, which break with Nix libc.
     # Link them at launch because their names contain the driver version.
-    # The driver's Wayland support also needs libdrm and libgbm, and its Vulkan
-    # library needs libXext, which only X11 programs load themselves.
+    # The driver's Wayland support also needs libdrm and libgbm. Its Vulkan library
+    # needs libXext, and on X11 it crashes without the libX11 and libxcb extensions.
     wrapProgram "$out/bin/${package.meta.mainProgram}" --run '
       if [[ -f /etc/arch-release && -e /usr/lib/libEGL_nvidia.so.0 && -n "''${XDG_RUNTIME_DIR:-}" ]]; then
         driver="$XDG_RUNTIME_DIR/nix-host-nvidia"
@@ -32,6 +35,8 @@ symlinkJoin {
             lib.makeLibraryPath [
               libdrm
               libgbm
+              libx11
+              libxcb
               libxext
             ]
           }''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"

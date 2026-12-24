@@ -136,7 +136,37 @@ nixpkgs. `lazygit`, `opencode`, `pi-coding-agent`, `mistral-vibe`, `uv` and the
 Elm 0.19.2 compiler come directly from unstable. These choices are defined once in
 `nix/overlays/default.nix`. Other local packages use stable nixpkgs.
 
-`stud-gk` automatically downloads a hash-pinned AppImage from its public upstream.
+`stud-gk` and `herdr-app` automatically download hash-pinned releases from
+their public upstreams. `chiller` has no Linux release and is built from source.
+After changing its version, refresh the Gradle dependency list:
+
+```sh
+$(nix build --no-link --print-out-paths .#chiller.updateDeps)
+```
+
+`telegram-desktop` is the official build with self-updates turned off. Telegram
+ignores data written by a newer version and then looks logged out, so never
+lower its version.
+
+### Claude Code, Codex and T3 Code
+
+`claude`, `codex` and, on the laptop, `t3code` install their newest release when
+they start. The launcher in [auto-update](packages/auto-update) compares versions,
+builds a newer release with Nix and then starts it.
+
+- In a terminal the program waits for the update. Ctrl-C skips it.
+- T3 Code also waits and shows a notification. Links opened while it runs do not
+  start an update.
+- Without a terminal, for example in T3 Code or a script, the installed version
+  starts at once and the update runs in the background for the next start, at most
+  once an hour.
+- If the check or the build fails, the installed version starts.
+
+T3 Code follows its nightly releases. Updates live outside the Home Manager
+generation, linked from `~/.local/state/dotfiles/auto-update` next to the logs, and
+an update deletes the one before it. The versions in this repository are the
+fallback, and they take over again once they are newer.
+`DOTFILES_PINNED=1 claude` starts the version from the repository.
 
 ## Game library
 
@@ -194,6 +224,7 @@ checks below. `make check` checks formatting and evaluates the flake.
 | `machine-commands` | `tests/test_machine_commands.py` checks how `make` chooses a configuration and what it runs on NixOS |
 | `desktop-config` | `nix/checks/desktop-config.nix` verifies both profiles, shared theme links and bundled widgets |
 | `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_docker_image_cleanup.py`, `tests/test_screen.py`, `tests/test_toggle_theme.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
+| `auto-update` | `tests/test_auto_update.py` |
 | `local-models` | `tests/test_download_models.py` |
 | `sunshine-config-sync` | `tests/test_sunshine_config_sync.py` |
 

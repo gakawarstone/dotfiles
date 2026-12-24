@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -80,6 +81,18 @@ printf '%s' "$n" > "$TEST_COUNT"
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.root / 'count').read_text(), '2')
         self.assertIn('t3code-nightly ', log)
+
+    def test_t3code_starts_without_the_nightly_command(self):
+        self.clients(1, {'class': 'herdr'})
+        (self.bin / 't3code-nightly').unlink()
+        self.command('t3code', 'printf "t3code %s\\n" "$*" >> "$TEST_LOG"\n')
+        # Leave out the real PATH, which may contain t3code-nightly.
+        for tool in ('cat', 'jq', 'seq'):
+            (self.bin / tool).symlink_to(shutil.which(tool))
+        self.env['PATH'] = str(self.bin)
+        result, log = self.run_script('autostart-t3code')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(log, ['t3code '])
 
     def test_missing_windows_time_out(self):
         self.clients('default', {'class': 'io.github.billsecond.mailcraft'},

@@ -32,6 +32,9 @@ in
 appimageTools.wrapType2 {
   inherit pname version src;
 
+  # Terminals inside Electron apps export this, and Stud.GK would start as plain Node.
+  profile = "unset ELECTRON_RUN_AS_NODE";
+
   extraInstallCommands = ''
     install -Dm444 "${desktopItem}/share/applications/${pname}.desktop" \
       "$out/share/applications/${pname}.desktop"

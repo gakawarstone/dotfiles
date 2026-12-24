@@ -8,6 +8,9 @@
   gzip,
   bubblewrap,
   installShellCompletions ? stdenv.buildPlatform.canExecute stdenv.hostPlatform,
+  # Use the upstream release package until nixpkgs catches up.
+  version ? "0.180.0",
+  hash ? "sha256-LLi8w5KrfVoY52e71zUPvYjUma2iXWunuq8z3BC3DLI=",
 }:
 
 assert
@@ -15,13 +18,12 @@ assert
   || throw "codex-bin currently supports only x86_64-linux";
 
 stdenv.mkDerivation (finalAttrs: {
-  # Use the upstream release package until nixpkgs catches up.
   pname = "codex";
-  version = "0.180.0";
+  inherit version;
 
   src = fetchurl {
     url = "https://github.com/openai/codex/releases/download/rust-v${finalAttrs.version}/codex-package-x86_64-unknown-linux-musl.tar.gz";
-    hash = "sha256-LLi8w5KrfVoY52e71zUPvYjUma2iXWunuq8z3BC3DLI=";
+    inherit hash;
   };
 
   dontUnpack = true;

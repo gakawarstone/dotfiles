@@ -1,3 +1,4 @@
+{ pkgs, ... }:
 {
   imports = [
     ./common.nix
@@ -12,6 +13,15 @@
     ../services/arch-sunshine.nix
     ../apps/arch-zen.nix
     ../idea-plugins.nix
+  ];
+
+  home.packages = [
+    # Built from source, which takes too long on the laptop.
+    pkgs.deckcraft
+    pkgs.gridcraft
+    pkgs.wordcraft
+    # Needs QEMU from the Arch repositories.
+    pkgs.quickemu
   ];
 
   dotfiles.protectStowFiles = true;

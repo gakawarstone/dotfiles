@@ -24,6 +24,6 @@
     elmPackages.elm-test
     jetbrains.idea
     wakatime-cli
-    t3code
+    autoUpdating.t3code
   ];
 }

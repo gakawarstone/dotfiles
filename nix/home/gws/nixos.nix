@@ -23,6 +23,25 @@
   programs.fish.enable = true;
   # Spotifast downloads Soloist as an ordinary Linux binary.
   programs.nix-ld.enable = true;
+  # T3 Code downloads chrome-headless-shell, which needs these.
+  programs.nix-ld.libraries = with pkgs; [
+    alsa-lib
+    at-spi2-atk
+    dbus
+    expat
+    glib
+    libgbm
+    libx11
+    libxcb
+    libxcomposite
+    libxdamage
+    libxext
+    libxfixes
+    libxkbcommon
+    libxrandr
+    nspr
+    nss
+  ];
 
   home-manager = {
     useGlobalPkgs = true;

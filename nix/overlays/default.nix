@@ -19,6 +19,7 @@ let
   withHostNvidia = final.callPackage ../packages/with-host-nvidia.nix { };
   localPackages = {
     chatgpt-linux = final.callPackage ../packages/chatgpt-linux.nix { };
+    chiller = withHostNvidia (final.callPackage ../packages/chiller { });
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
     deckcraft = withHostNvidia (final.callPackage ../packages/deckcraft.nix { });
     figcraft = withHostNvidia (final.callPackage ../packages/figcraft.nix { });
@@ -27,6 +28,7 @@ let
     helium = final.callPackage ../packages/helium.nix { };
     helvetica-255 = final.callPackage ../packages/helvetica-255.nix { };
     herdr = final.callPackage ../packages/herdr.nix { };
+    herdr-app = withHostNvidia (final.callPackage ../packages/herdr-app.nix { });
     klartext = final.callPackage ../packages/klartext.nix { };
     kotlin-lsp = final.callPackage ../packages/kotlin-lsp.nix { };
     localsend-catppuccin =
@@ -38,6 +40,7 @@ let
     spotifast = withHostNvidia (final.callPackage ../packages/spotifast.nix { });
     stud-gk = final.callPackage ../packages/stud-gk.nix { };
     t3code = final.callPackage ../packages/t3code.nix { };
+    telegram-desktop = withHostNvidia (final.callPackage ../packages/telegram-desktop.nix { });
     testgram = final.callPackage ../packages/testgram.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
     wordcraft = withHostNvidia (final.callPackage ../packages/wordcraft.nix { });
@@ -73,8 +76,32 @@ localPackages
       platforms.linux-x64.checksum = "556830751c7013615cc6a1effdffc6fa8b6f7e851ac618426c58cc319fff68bc";
     };
   };
+  # The versions above and in ../packages are the fallback for these.
+  autoUpdating = final.callPackage ../packages/auto-update { inherit (inputs) nixpkgs; };
   opencode = unstable.opencode;
   pi-coding-agent = unstable.pi-coding-agent;
+  # Runs the QEMU and glxinfo from Arch, which can use the NVIDIA driver. The links
+  # keep the old qemu-img in the Android SDK from coming first in PATH.
+  quickemu =
+    (unstable.quickemu.override {
+      qemu.override =
+        _:
+        final.runCommand "arch-qemu" { } ''
+          mkdir -p "$out/bin"
+          ln -s /usr/bin/qemu-{img,system-aarch64,system-x86_64} "$out/bin"
+        '';
+      mesa-demos = final.emptyDirectory;
+    }).overrideAttrs
+      (old: {
+        # Upstream assumes that Nix's QEMU brings its own smbd.
+        postPatch =
+          let
+            smbd = "-e 's,\\[ -x \"\\$(command -v smbd)\" \\],true,'";
+          in
+          assert prev.lib.hasInfix smbd old.postPatch;
+          prev.lib.replaceStrings [ smbd ] [ "" ] old.postPatch;
+      });
+  uxplay = withHostNvidia unstable.uxplay;
   zapfast = withHostNvidia unstable.zapfast;
   rar = final.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/ra/rar/package.nix" { };
   lazygit = unstable.lazygit;

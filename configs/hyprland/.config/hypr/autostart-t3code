@@ -8,4 +8,6 @@ for attempt in $(seq 1 300); do
 	sleep 0.1
 done
 
-exec t3code-nightly
+# Arch names the command t3code-nightly, Nix names it t3code.
+command -v t3code-nightly >/dev/null && exec t3code-nightly
+exec t3code
