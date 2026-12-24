@@ -7,7 +7,8 @@ and the [tests](../nix/README.md#tests).
 
 - Add shared settings to [common.nix](../nix/home/gws/profiles/common.nix).
   [Arch](../nix/home/gws/profiles/arch.nix) and [the laptop](../nix/home/gws/profiles/laptop.nix)
-  select machine-specific features. Arch keeps its system applications in pacman.
+  select machine-specific features. On Arch, [some packages](../readme.md#arch-linux)
+  stay in pacman.
 - Use [configs.nix](../nix/home/gws/apps/configs.nix) for simple application files,
   [web-apps.nix](../nix/home/gws/desktop/web-apps.nix) for browser launchers and
   [services](../nix/home/gws/services/) for background processes.
@@ -24,7 +25,7 @@ and the [tests](../nix/README.md#tests).
 - [Quickshell](../configs/quickshell/.config/quickshell/README.md) creates a bar for
   each screen. Start shared processes once in `shell.qml`, outside the screen loop.
   List runtime dependencies in [the Nix wrapper](../nix/modules/desktop/quickshell.nix)
-  and the [Arch bootstrap](../Makefile) when required.
+  and the [Arch packages](../Makefile) when required.
 - Add local packages to `localPackages` in [the overlay](../nix/overlays/default.nix).
   The flake exports and checks that set automatically.
 - The `nvim` flake input pins the editor configuration. Both profiles
@@ -43,5 +44,5 @@ and the [tests](../nix/README.md#tests).
 - [Automatic cleanup](automatic-cleanup.md) of Nix generations, Docker images and the pacman cache
 - [Local models](local-models.md) for llama.cpp on the PC
 - [Energy Meter](../nix/docs/energy-meter.md), [Screen Time](../packages/screen-time/README.md)
-- [PS5 Pro](../configs/ps5-pro/README.md), [frame generation](../configs/ps5-pro-framegen/README.md), [iPad](../configs/sunshine-ipad/README.md), [iPhone](../configs/sunshine-iphone/README.md)
+- [PS5 Pro](../configs/ps5-pro/README.md), [frame generation](../configs/ps5-pro-framegen/README.md), [iPad](../configs/sunshine-ipad/README.md)
 - [Arch audit notes](arch-host-config-audit.md), [audio report](audio_fix_report.md), [VA-API notes](readme-vaapi.md)

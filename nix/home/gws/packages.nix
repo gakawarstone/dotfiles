@@ -1,9 +1,7 @@
 { pkgs, ... }:
 {
   home.packages = with pkgs; [
-    stud-gk
     fastfetch
-    telegram-desktop
     zed-editor
     xh
     feh

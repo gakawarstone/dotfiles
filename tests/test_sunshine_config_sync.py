@@ -35,7 +35,7 @@ class SunshineSyncTests(unittest.TestCase):
         self.systemctl.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$STATUS_LOG"\nprintf "' + status + '\\n"\n')
         self.systemctl.chmod(0o755)
 
-    def run_sync(self, mode, device='iphone', path=None):
+    def run_sync(self, mode, device='ipad', path=None):
         return subprocess.run(['bash', str(SCRIPT), mode, device, str(self.config),
                                str(self.desired / 'sunshine.conf'), str(self.desired / 'apps.json'),
                                str(self.previous), str(self.systemctl)], capture_output=True,
@@ -111,7 +111,7 @@ class SunshineSyncTests(unittest.TestCase):
         for name in ('sunshine.conf', 'apps.json'):
             (self.config / name).write_bytes((self.previous / name).read_bytes())
         self.set_status('active')
-        self.assertNotEqual(self.run_sync('apply', 'ipad').returncode, 0)
+        self.assertNotEqual(self.run_sync('apply').returncode, 0)
         self.assertEqual((self.config / 'sunshine.conf').read_text(), 'old sunshine.conf')
         self.assertIn('is-active ipad-screen.service', (self.root / 'calls').read_text())
 
@@ -120,7 +120,7 @@ class SunshineSyncTests(unittest.TestCase):
             (self.config / name).write_bytes((self.desired / name).read_bytes())
         before = (self.config / 'sunshine.conf').stat().st_ino
         self.set_status('active')
-        self.assertEqual(self.run_sync('apply', 'ipad').returncode, 0)
+        self.assertEqual(self.run_sync('apply').returncode, 0)
         self.assertEqual((self.config / 'sunshine.conf').stat().st_ino, before)
         self.assertFalse((self.root / 'calls').exists())
 
@@ -129,50 +129,47 @@ class SunshineSyncTests(unittest.TestCase):
         self.assertFalse((self.config / 'sunshine.conf').exists())
 
     def test_existing_installer_preserves_regular_managed_files(self):
-        for device in ('iphone', 'ipad'):
-            home = self.root / ('home-' + device)
-            config = home / ('.config/sunshine-' + device)
-            config.mkdir(parents=True)
-            for name in ('sunshine.conf', 'apps.json'):
-                (config / name).write_bytes((self.desired / name).read_bytes())
-            credentials = config / 'credentials'
-            credentials.mkdir()
-            (credentials / 'cakey.pem').write_text('private data')
-            hypr = home / '.config/hypr'
-            hypr.mkdir()
-            (hypr / (device + '.lua')).write_text('-- test')
-            env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home / '.config'),
-                       MOBILE_SCREEN_DEVICE=device)
-            installer = SCRIPT.parents[3] / 'scripts/install_ipad_screen.sh'
-            for _ in range(2):
-                subprocess.run(['bash', str(installer), '--configure-only'], env=env,
-                               check=True, capture_output=True)
-            for name in ('sunshine.conf', 'apps.json'):
-                self.assertFalse((config / name).is_symlink())
-                self.assertEqual((config / name).read_bytes(), (self.desired / name).read_bytes())
-            self.assertEqual((credentials / 'cakey.pem').read_text(), 'private data')
+        home = self.root / 'home'
+        config = home / '.config/sunshine-ipad'
+        config.mkdir(parents=True)
+        for name in ('sunshine.conf', 'apps.json'):
+            (config / name).write_bytes((self.desired / name).read_bytes())
+        credentials = config / 'credentials'
+        credentials.mkdir()
+        (credentials / 'cakey.pem').write_text('private data')
+        hypr = home / '.config/hypr'
+        hypr.mkdir()
+        (hypr / 'ipad.lua').write_text('-- test')
+        env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home / '.config'))
+        installer = SCRIPT.parents[3] / 'scripts/install_ipad_screen.sh'
+        for _ in range(2):
+            subprocess.run(['bash', str(installer), '--configure-only'], env=env,
+                           check=True, capture_output=True)
+        for name in ('sunshine.conf', 'apps.json'):
+            self.assertFalse((config / name).is_symlink())
+            self.assertEqual((config / name).read_bytes(), (self.desired / name).read_bytes())
+        self.assertEqual((credentials / 'cakey.pem').read_text(), 'private data')
 
 
 class SunshineTemplateGuardTests(unittest.TestCase):
     def test_preserves_unmanaged_templates(self):
-        for device in ('iphone', 'ipad'):
-            with self.subTest(device=device), tempfile.TemporaryDirectory() as d:
-                directory = Path(d) / 'sunshine-managed' / device
-                directory.mkdir(parents=True)
-                target = directory / 'apps.json'
+        with tempfile.TemporaryDirectory() as d:
+            directory = Path(d) / 'sunshine-managed/ipad'
+            directory.mkdir(parents=True)
+            target = directory / 'apps.json'
 
-                def check():
-                    return subprocess.run(['bash', str(TEMPLATE_GUARD), str(directory), device],
-                                          capture_output=True).returncode
+            def check():
+                return subprocess.run(['bash', str(TEMPLATE_GUARD), str(directory), 'ipad'],
+                                      capture_output=True).returncode
 
-                self.assertEqual(check(), 0)
-                target.write_text('local template')
-                self.assertNotEqual(check(), 0)
-                self.assertEqual(target.read_text(), 'local template')
-                target.unlink()
-                target.symlink_to('/nix/store/test-home-manager-files/.local/share/sunshine-managed/'
-                                  + device + '/apps.json')
-                self.assertEqual(check(), 0)
+            self.assertEqual(check(), 0)
+            target.write_text('local template')
+            self.assertNotEqual(check(), 0)
+            self.assertEqual(target.read_text(), 'local template')
+            target.unlink()
+            target.symlink_to('/nix/store/test-home-manager-files/.local/share/sunshine-managed/'
+                              'ipad/apps.json')
+            self.assertEqual(check(), 0)
 
 
 if __name__ == '__main__':

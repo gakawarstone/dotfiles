@@ -394,7 +394,7 @@ Scope {
         property var existingStreams: []
         readonly property string dataHome: Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share"
         command: game ? [
-            "/usr/bin/uv", "run", "--no-project", "--script",
+            "uv", "run", "--no-project", "--script",
             dataHome + "/gta-vi-ps5/launch.py", game.ps5Key,
             "--progress-instance", Quickshell.instanceId, "--progress-target", "game-menu-ps5"
         ] : []

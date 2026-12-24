@@ -3,7 +3,7 @@ set -eu
 
 dir=$1
 device=$2
-case "$device" in iphone|ipad) ;; *) echo "sunshine: invalid device" >&2; exit 2 ;; esac
+case "$device" in ipad) ;; *) echo "sunshine: invalid device" >&2; exit 2 ;; esac
 for path in "$(dirname "$dir")" "$dir"; do
     if [ -L "$path" ]; then
         echo "sunshine-$device: preserve the linked template directory: $path" >&2

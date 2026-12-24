@@ -1,18 +1,21 @@
-.PHONY: check check-tests check-build fmt fmt-check build test switch switch-install-bootloader update clean verify-host
+.PHONY: check check-tests check-build fmt fmt-check build test switch rollback switch-install-bootloader update clean verify-host verify-configuration
 
-CONFIGURATION ?= gklaptop
-HARDWARE_CONFIG := hosts/$(CONFIGURATION)/hardware-configuration.nix
-BUILD_OPTIONS_gklaptop := --max-jobs 2 --cores 2
-BUILD_OPTIONS := $(BUILD_OPTIONS_$(CONFIGURATION))
+# An explicit CONFIGURATION wins. Otherwise the machine decides, and only for
+# targets that need it: the checks also run elsewhere.
+CONFIGURATION ?= $(or $(shell bash ../scripts/detect-configuration.sh),$(error No configuration selected))
+HARDWARE_CONFIG = hosts/$(CONFIGURATION)/hardware-configuration.nix
+CHECK_OPTIONS := --max-jobs 2 --cores 2
+BUILD_OPTIONS_gklaptop := $(CHECK_OPTIONS)
+BUILD_OPTIONS = $(BUILD_OPTIONS_$(CONFIGURATION))
 
 check: fmt-check
 	cd .. && nix flake check --no-build --no-update-lock-file
 
 check-tests:
-	cd .. && nix build -L --no-link --no-update-lock-file .#checks.x86_64-linux.test-suite $(BUILD_OPTIONS)
+	cd .. && nix build -L --no-link --no-update-lock-file .#checks.x86_64-linux.test-suite $(CHECK_OPTIONS)
 
 check-build:
-	cd .. && nix flake check --no-update-lock-file $(BUILD_OPTIONS)
+	cd .. && nix flake check --no-update-lock-file $(CHECK_OPTIONS)
 
 fmt:
 	cd .. && nix fmt --no-update-lock-file
@@ -20,7 +23,12 @@ fmt:
 fmt-check:
 	cd .. && nix build --no-link --no-update-lock-file .#checks.x86_64-linux.formatting
 
+# Targets below that depend on verify-host directly exist only for NixOS.
 verify-host:
+	@case "$(CONFIGURATION)" in *@*) \
+		echo "$(CONFIGURATION) is not a NixOS host. Pass CONFIGURATION=<host>."; \
+		exit 1 ;; \
+	esac
 	@test -f "$(HARDWARE_CONFIG)" || { \
 		echo "Missing $(HARDWARE_CONFIG)"; \
 		echo "Copy the generated hardware configuration from the NixOS target first."; \
@@ -31,8 +39,13 @@ verify-host:
 		exit 1; \
 	fi
 
-build: verify-host
-	cd .. && nix build --no-update-lock-file ".#nixosConfigurations.$(CONFIGURATION).config.system.build.toplevel" $(BUILD_OPTIONS)
+verify-configuration:
+	@case "$(CONFIGURATION)" in *@*) ;; *) $(MAKE) --no-print-directory verify-host CONFIGURATION="$(CONFIGURATION)" ;; esac
+
+# DRY_RUN=1 with switch or rollback shows the changes without applying them.
+build switch: verify-configuration
+build switch rollback:
+	@bash ../scripts/generation.sh $@ "$(CONFIGURATION)" $(BUILD_OPTIONS)
 
 test: verify-host
 	cd .. && sudo nixos-rebuild test --flake ".#$(CONFIGURATION)" $(BUILD_OPTIONS)
@@ -41,12 +54,6 @@ clean:
 	bash ../scripts/clean-user-caches.sh
 	sudo nix-collect-garbage --delete-old
 	sudo nix store optimise
-
-switch: verify-host
-	cd .. && sudo nixos-rebuild switch --flake ".#$(CONFIGURATION)" $(BUILD_OPTIONS)
-	@if [ -n "$$WAYLAND_DISPLAY" ] && qs list --json | grep -q '"pid"'; then \
-		qs kill && qs --daemonize; \
-	fi
 
 switch-install-bootloader: verify-host
 	cd .. && sudo nixos-rebuild switch --install-bootloader --flake ".#$(CONFIGURATION)" $(BUILD_OPTIONS)
