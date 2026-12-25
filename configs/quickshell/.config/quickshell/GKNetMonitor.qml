@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Io
+import Quickshell.Networking
 import QtQuick
 
 Scope {
@@ -10,6 +11,13 @@ Scope {
     property bool dismissed: false
     readonly property bool alertVisible: outage && !dismissed
     readonly property url guideUrl: Qt.resolvedUrl("fritzbox-diagnostics.html")
+
+    // The Wi-Fi interface connected to GKNet, or empty.
+    readonly property string device: Networking.devices.values.find(device =>
+        device.type === DeviceType.Wifi
+        && device.networks.values.some(network => network.connected && network.name === "GKNet"))?.name ?? ""
+
+    onDeviceChanged: if (device === "") recordCheck("inactive")
 
     function openGuide() {
         Qt.openUrlExternally(guideUrl)
@@ -34,18 +42,25 @@ Scope {
 
     Process {
         id: connectivityCheck
-        command: ["sh", Quickshell.shellPath("scripts/gknet-connectivity.sh")]
+        property string device: ""
+        command: ["sh", Quickshell.shellPath("scripts/gknet-connectivity.sh"), device]
         stdout: StdioCollector { id: result }
-        onExited: exitCode => root.recordCheck(exitCode === 0 ? result.text.trim() : "unknown")
+        onExited: exitCode => {
+            // The connection can change during a check. Its result then says nothing about GKNet.
+            if (device === root.device)
+                root.recordCheck(exitCode === 0 ? result.text.trim() : "unknown")
+        }
     }
 
     Timer {
         interval: 15000
-        running: true
+        running: root.device !== ""
         repeat: true
         triggeredOnStart: true
         onTriggered: {
-            if (!connectivityCheck.running) connectivityCheck.running = true
+            if (connectivityCheck.running) return
+            connectivityCheck.device = root.device
+            connectivityCheck.running = true
         }
     }
 }
