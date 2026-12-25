@@ -86,7 +86,7 @@ pkgs.testers.runNixOSTest {
             f"readlink -f {home}/.config/hypr/theme.conf | grep -q '/latte.conf$'",
             f"readlink -f {home}/.config/quickshell/Theme.qml | grep -q '/Latte.qml$'",
             f"readlink -f {home}/.config/foot/theme.ini | grep -q '/latte.ini$'",
-            f"grep -q '/nix/store/.*magenta.png' {home}/.config/hypr/hyprpaper.conf",
+            f"grep -q '/nix/store/.*latte-dunes.png' {home}/.config/hypr/hyprpaper.conf",
         )
         as_user(f'PATH="$HOME/bin:$PATH" DOTFILES_THEME_STATE={theme_state} toggle_theme')
         machine.succeed(
@@ -94,7 +94,7 @@ pkgs.testers.runNixOSTest {
             f"readlink -f {home}/.config/hypr/theme.conf | grep -q '/mocha.conf$'",
             f"readlink -f {home}/.config/quickshell/Theme.qml | grep -q '/Mocha.qml$'",
             f"readlink -f {home}/.config/foot/theme.ini | grep -q '/mocha.ini$'",
-            f"grep -q '/nix/store/.*flatppuccin_4k_macchiato.png' {home}/.config/hypr/hyprpaper.conf",
+            f"grep -q '/nix/store/.*lake-cabin.png' {home}/.config/hypr/hyprpaper.conf",
             f"test \"$(readlink {home}/dotfiles/configs/hyprland/.config/hypr/theme.conf)\" = latte.conf",
         )
         machine.shutdown()
