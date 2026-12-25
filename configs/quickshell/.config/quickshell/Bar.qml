@@ -27,6 +27,7 @@ Rectangle {
     }
 
     GridLayout {
+        id: groups
         anchors.fill: parent
         anchors.leftMargin: 25
         anchors.rightMargin: 25
@@ -34,10 +35,12 @@ Rectangle {
 
         // Two flexible columns separate the three groups without recreating widgets.
         Item {
+            id: leftGap
             Layout.column: root.order.indexOf("center")
             Layout.fillWidth: true
         }
         Item {
+            id: rightGap
             Layout.column: root.order.indexOf("right")
             Layout.fillWidth: true
         }
@@ -154,6 +157,20 @@ Rectangle {
                         notificationCenter.activeAnchor = root
                 }
             }
+        }
+    }
+
+    Loader {
+        // Both gaps form one space when the center group is empty.
+        readonly property bool joined: rightGap.x - leftGap.x - leftGap.width <= groups.columnSpacing + 1
+        readonly property Item gap: leftGap.width >= rightGap.width ? leftGap : rightGap
+        x: groups.x + (joined ? leftGap.x : gap.x)
+        width: joined ? rightGap.x + rightGap.width - leftGap.x : gap.width
+        height: parent.height
+        active: root.widgetSettings.isShown("showCat")
+        sourceComponent: BarCat {
+            pomoState: root.pomoState
+            notificationController: root.notificationController
         }
     }
 

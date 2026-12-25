@@ -31,6 +31,8 @@ Scope {
     readonly property string pomodoroIllustration: pomodoroIsRest ? "coffee" : "bell"
     readonly property string pomodoroAccent: pomodoroIsRest ? "#b4e9c2" : ""
 
+    signal received()
+
     GKNetMonitor {
         id: homeNetwork
     }
@@ -181,6 +183,7 @@ Scope {
             const id = notification.id
             notification.closed.connect(() => root.popupIds = root.popupIds.filter(value => value !== id))
             root.remember(notification)
+            root.received()
         }
     }
 

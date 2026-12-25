@@ -34,11 +34,13 @@ PopupWindow {
         showIpadScreen: { label: "Экран iPad", shown: true },
         showBattery: { label: "Батарея", shown: true },
         showKeyboardLayout: { label: "Раскладка клавиатуры", shown: true },
-        showNotificationIndicator: { label: "Уведомления", shown: !isPc && !isLaptop }
+        showNotificationIndicator: { label: "Уведомления", shown: !isPc && !isLaptop },
+        showCat: { label: "Кот", shown: true }
     })
     property var overrides: ({})
     readonly property var defaultOrder: {
-        const keys = Object.keys(widgets);
+        // The cat walks in the free space and has no position of its own.
+        const keys = Object.keys(widgets).filter(key => key !== "showCat");
         if (isLaptop) {
             keys.splice(keys.indexOf("showWifi"), 1);
             keys.splice(keys.indexOf("showCpu"), 0, "showWifi");
@@ -94,7 +96,7 @@ PopupWindow {
 
     Component.onCompleted: {
         const saved = {};
-        for (const key of root.defaultOrder) {
+        for (const key of Object.keys(root.widgets)) {
             if (key === "center" || key === "right")
                 continue;
             const value = settings.value(key);
@@ -112,6 +114,36 @@ PopupWindow {
         if (keys.includes("center") && keys.indexOf("center") < keys.indexOf("right"))
             root.order = keys.concat(root.defaultOrder.filter(key => !keys.includes(key)));
         root.ready = true;
+    }
+
+    component WidgetToggle: Controls.CheckBox {
+        id: toggle
+        required property string key
+        padding: 4
+        spacing: 9
+        text: root.widgets[key]?.label ?? ""
+        checked: root.isShown(key)
+        onToggled: root.setWidgetVisible(key, checked)
+        font.pixelSize: 13
+        palette.windowText: checked ? Theme.text : Theme.subtext0
+        indicator: Rectangle {
+            x: toggle.leftPadding
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: 17
+            implicitHeight: 17
+            radius: 4
+            color: toggle.checked ? Theme.blue : Theme.surface0
+            border.color: toggle.visualFocus ? Theme.text : toggle.checked ? Theme.blue : Theme.surface2
+
+            Text {
+                anchors.centerIn: parent
+                visible: toggle.checked
+                text: "✓"
+                color: Theme.base
+                font.bold: true
+                font.pixelSize: 13
+            }
+        }
     }
 
     Shortcut {
@@ -246,34 +278,9 @@ PopupWindow {
                                 }
                             }
 
-                            Controls.CheckBox {
-                                id: toggle
+                            WidgetToggle {
                                 Layout.fillWidth: true
-                                padding: 4
-                                spacing: 9
-                                text: root.widgets[row.key]?.label ?? ""
-                                checked: !row.header && root.isShown(row.key)
-                                onToggled: root.setWidgetVisible(row.key, checked)
-                                font.pixelSize: 13
-                                palette.windowText: checked ? Theme.text : Theme.subtext0
-                                indicator: Rectangle {
-                                    x: toggle.leftPadding
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    implicitWidth: 17
-                                    implicitHeight: 17
-                                    radius: 4
-                                    color: toggle.checked ? Theme.blue : Theme.surface0
-                                    border.color: toggle.visualFocus ? Theme.text : toggle.checked ? Theme.blue : Theme.surface2
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        visible: toggle.checked
-                                        text: "✓"
-                                        color: Theme.base
-                                        font.bold: true
-                                        font.pixelSize: 13
-                                    }
-                                }
+                                key: row.header ? "" : row.key
                             }
 
                             BarSettingsButton {
@@ -291,6 +298,19 @@ PopupWindow {
                         }
                     }
                 }
+            }
+
+            Text {
+                text: "В свободном месте"
+                color: Theme.mauve
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+            }
+
+            WidgetToggle {
+                Layout.fillWidth: true
+                Layout.leftMargin: 28
+                key: "showCat"
             }
         }
     }
