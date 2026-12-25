@@ -29,8 +29,9 @@ Item {
         : resting || idle.isIdle ? "sleep"
         : "sit"
 
-    property real position: width / 2
-    property real target: position
+    property bool placed: false
+    property real position: 0
+    property real target: 0
     readonly property bool walking: Math.abs(target - position) > 1
     property bool facingLeft: false
     property real time: 0
@@ -45,20 +46,26 @@ Item {
             facingLeft = target < position;
     }
 
-    clip: true
-    visible: fits
-    onActivityChanged: {
-        if (activity !== "letter")
-            target = position;
-        canvas.requestPaint();
-    }
-    onWidthChanged: {
+    // The layout settles after creation, so the cat stays in the middle until
+    // the first frame and later only stays inside the free space.
+    function place(): void {
         if (!fits) {
             delivering = false;
             return;
         }
-        position = clampX(position);
-        walkTo(target);
+        position = placed ? clampX(position) : width / 2;
+        target = placed ? clampX(target) : position;
+    }
+
+    clip: true
+    visible: fits
+    onWidthChanged: place()
+    onFitsChanged: place()
+    Component.onCompleted: place()
+    onActivityChanged: {
+        if (activity !== "letter")
+            target = position;
+        canvas.requestPaint();
     }
 
     IdleMonitor {
@@ -102,6 +109,7 @@ Item {
         running: root.fits
         repeat: true
         onTriggered: {
+            root.placed = true;
             root.time += interval / 1000;
             if (root.walking) {
                 const step = root.speed * interval / 1000;
