@@ -262,7 +262,7 @@ listed prerequisites.
 | Application | Command | Prerequisites |
 | --- | --- | --- |
 | Fish | `python3 -B tests/check_fish.py configs/fish/.config/fish` | Arch system Fish at `/usr/bin/fish` |
-| GTK 4 | `xvfb-run -a /usr/bin/python3 -B tests/check_gtk4.py configs/gtk4/.config/gtk-4.0` | System Python with PyGObject, GTK 4, and Xvfb |
+| GTK 4 | `xvfb-run -a /usr/bin/python3 -B tests/check_gtk4.py ~/.config/gtk-4.0` | System Python with PyGObject, GTK 4, Xvfb, and the active Mocha theme |
 | Lazygit | `python3 -B tests/check_lazygit.py` | Git, Lazygit configured to call `gkpager`, and `gkpager` in `PATH` |
 | Okular | `xvfb-run -a python3 -B tests/check_okular.py` | Arch system Okular, installed color schemes, Xvfb, and `xwininfo` |
 | OpenCode | `python3 -B tests/check_opencode.py` | Node.js and the installed OpenCode config. The Python script runs the JavaScript check with isolated state. |
