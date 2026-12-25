@@ -49,10 +49,10 @@ in
   xdg.stateFile = {
     "dotfiles-theme/mocha".source =
       palette "mocha" "Mocha" "gtk.css"
-        ../../../../wallpapers/generated/lake-cabin.png;
+        ../../../../wallpapers/generated/lock-mocha.png;
     "dotfiles-theme/latte".source =
       palette "latte" "Latte" "latte.css"
-        ../../../../wallpapers/generated/latte-dunes.png;
+        ../../../../wallpapers/generated/lock-latte.png;
   };
 
   home.activation.checkDesktopTheme = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
