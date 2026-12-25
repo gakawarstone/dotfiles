@@ -1,0 +1,66 @@
+/// Local calendar periods and the bars their charts have.
+namespace screen_time
+
+pub struct Chart {
+    /// Unix seconds, one more than there are labels.
+    pub edges: Vec<f64>
+    pub labels: Vec<str>
+}
+
+priv const HOUR: i64 = 3600
+priv const DAY: i64 = 86400
+
+/// The chart of the `day`, `week`, `month` or `year` around `now`. `None` for any other period.
+pub fn chart(period: str, now: std.time.Timestamp) -> Option<Chart>
+    needs { std.sys.Clock } fails { std.sys.IoError, std.Malformed } {
+    let today = std.time.local(now)?.date
+    let edges: Vec<f64> = []
+    let labels: Vec<str> = []
+    if period == "day" {
+        let start = std.time.days_from_civil(today) * DAY
+        for hour in 0..25 {
+            edges.push(from_local(start + hour.to_i64() * HOUR)?)
+            if hour < 24 { labels.push(if hour < 10 { "0$hour:00" } else { "$hour:00" }) }
+        }
+    } else if period == "week" {
+        let day = std.time.days_from_civil(today)
+        // Day 0, 1970-01-01, was a Thursday.
+        let monday = day - std.i64.rem_floor(day + 3, 7)
+        for i in 0..8 {
+            edges.push(from_local((monday + i.to_i64()) * DAY)?)
+            if i < 7 { labels.push(std.time.weekday_short(std.time.weekday(std.time.civil_from_days(monday + i.to_i64())))) }
+        }
+    } else if period == "month" {
+        let first = std.time.days_from_civil(std.time.date(today.year, today.month, 1)?)
+        let days = std.time.days_in_month(today.year, today.month).to_i64()
+        for i in 0..days + 1 {
+            edges.push(from_local((first + i) * DAY)?)
+            if i < days { labels.push("${i + 1}") }
+        }
+    } else if period == "year" {
+        let first = std.time.date(today.year, 1, 1)?
+        for i in 0..13 {
+            let month = std.time.add_months(first, i.to_i64())
+            edges.push(from_local(std.time.days_from_civil(month) * DAY)?)
+            if i < 12 { labels.push(std.time.month_short(month.month)) }
+        }
+    } else {
+        return .None
+    }
+    .Some(Chart { edges, labels })
+}
+
+/// Unix seconds of a local date and time, given as if it were UTC. Like Python's naive datetimes, a
+/// time that a clock change repeats means the first one, and a skipped time uses the old offset.
+pub fn from_local(local: i64) -> f64 needs { std.sys.Clock } fails { std.sys.IoError } {
+    let before = offset(local - DAY)?
+    let after = offset(local + DAY)?
+    let early = local - before
+    if before == after || early + offset(early)? == local { return early.to_f64() }
+    let late = local - after
+    (if late + offset(late)? == local { late } else { early }).to_f64()
+}
+
+priv fn offset(seconds: i64) -> i64 needs { std.sys.Clock } fails { std.sys.IoError } {
+    std.sys.Clock.zone_offset(std.time.Timestamp { ns: seconds * 1000000000 })?
+}

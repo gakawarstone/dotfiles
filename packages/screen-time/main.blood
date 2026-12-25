@@ -1,0 +1,161 @@
+/// Prints a summary of the local ActivityWatch history as one JSON object. A drop-in replacement
+/// for `screen-time.py`.
+namespace screen_time
+
+priv const PORT: u16 = 5600
+priv const TIMEOUT_NS: u64 = 4000000000
+
+pub struct ServerError { pub reason: str }
+
+@derive(std.Json)
+pub struct Bucket {
+    pub hostname: Option<str>
+    pub created: Option<str>
+    @std.Json(rename: "type") pub kind: Option<str>
+}
+
+@derive(std.Json)
+priv struct Message {
+    priv status: str
+    priv message: str
+}
+
+/// The newest bucket of the `window` or `afk` watcher. Buckets of `host` win over older data from
+/// another machine.
+pub fn select_bucket(buckets: Map<str, Bucket>, watcher: str, host: str) -> Option<str> {
+    let kind = if watcher == "window" { "currentwindow" } else { "afkstatus" }
+    let best: Option<str> = .None
+    let best_local = false
+    let best_created = ""
+    for i in 0..buckets.len() {
+        let id = buckets.keys_view()[i].clone()
+        let bucket: view Bucket = buckets.values_view()[i]
+        if !id.starts_with("aw-watcher-${watcher}_") && (bucket.kind.clone() ?? "") != kind { continue }
+        let local = (bucket.hostname.clone() ?? "") == host
+        let created = bucket.created.clone() ?? ""
+        let better = if local != best_local { local } else { std.Ord.cmp(created, best_created) is .Greater }
+        if best.is_none() || better {
+            best = .Some(id)
+            best_local = local
+            best_created = created
+        }
+    }
+    best
+}
+
+/// Percent-encodes everything except unreserved characters.
+pub fn quote(text: str) -> str {
+    let digits = "0123456789ABCDEF"
+    let out = std.bytes.Bytes.new()
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        let plain = (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9')
+            || b == '-' || b == '_' || b == '.' || b == '~'
+        if plain {
+            out.push_byte(b)
+        } else {
+            out.push_byte('%')
+            out.push_byte(digits.byte((b >> 4).to_u64()))
+            out.push_byte(digits.byte((b & 15).to_u64()))
+        }
+    }
+    out.to_str() ?? ""
+}
+
+/// Where the body of a complete HTTP response starts.
+pub fn body_start(response: [u8]) -> u64 fails { ServerError } {
+    let end: u64 = 0
+    while end + 4 <= response.len() {
+        if response[end] == '\r' && response[end + 1] == '\n' && response[end + 2] == '\r' && response[end + 3] == '\n' { break }
+        end += 1
+    }
+    if end + 4 > response.len() { fail ServerError { reason: "incomplete response" } }
+    let head = std.text.from_utf8_lossy(response[0..end])
+    let lines = head.lines()
+    let status = lines[0].split(" ")
+    if status.len() < 2 || status[1] != "200" { fail ServerError { reason: lines[0].clone() } }
+    let start = end + 4
+    for i in 1..lines.len() {
+        let colon = lines[i].find(":") ?? 0
+        if !std.text.eq_ignore_ascii_case(lines[i][0..colon], "content-length") { continue }
+        let expected = std.num.parse_u64(lines[i][colon + 1..lines[i].len()].trim()) ?? 0
+        if response.len() - start != expected { fail ServerError { reason: "incomplete response" } }
+    }
+    start
+}
+
+/// The whole response to a GET request. HTTP/1.0 makes the server close the connection at the end
+/// instead of sending chunks.
+priv fn get(path: str) -> std.bytes.Bytes needs { std.sys.Net, std.sys.Poll } fails { std.sys.IoError } {
+    let seconds = std.os.Timespec { sec: (TIMEOUT_NS / 1000000000).to_i64(), nsec: 0 }
+    let socket = std.sys.Net.connect(std.sys.SocketAddr.localhost(PORT), .Some(seconds))?
+    defer std.sys.Net.close(move socket)?
+    let request = "GET /api/0$path HTTP/1.0\r\nHost: 127.0.0.1:$PORT\r\nAccept: application/json\r\n\r\n"
+    std.sys.Net.send(socket, std.bytes.of_str(request))?
+
+    let poller = std.sys.Poll.open()?
+    defer std.sys.Poll.close(mut poller)?
+    std.sys.Poll.register_fd(mut poller, socket.borrow(), std.sys.Token { raw: 1 }, std.sys.Interest.of(.Readable))?
+    let ready: Vec<std.sys.PollEvent> = []
+    let response = std.bytes.Bytes.new()
+    loop {
+        if std.sys.Poll.wait(mut poller, mut ready, .Some(TIMEOUT_NS))? == 0 && !poller.was_interrupted() {
+            fail std.sys.io(.TimedOut, "ActivityWatch")
+        }
+        if ready.is_empty() { continue }
+        if std.sys.Net.recv_upto(socket, mut response, 262144)? == 0 { return response }
+    }
+}
+
+priv fn events(bucket: str, query: str) -> Vec<Event>
+    needs { std.sys.Net, std.sys.Poll } fails { std.sys.IoError, std.json.Bad, ServerError } {
+    let response = get("/buckets/${quote(bucket)}/events?$query")?
+    let bytes = response.view_of()
+    std.json.decode_bytes<Vec<Event>>(bytes[body_start(bytes)?..bytes.len()])?
+}
+
+/// The JSON to print for a chart.
+priv fn report(chart: Chart, now: std.time.Timestamp) -> str
+    needs { std.sys.Env, std.sys.Net, std.sys.Poll } fails { std.sys.IoError, std.json.Bad, std.Malformed, ServerError } {
+    let response = get("/buckets/")?
+    let bytes = response.view_of()
+    let buckets = std.json.decode_bytes<Map<str, Bucket>>(bytes[body_start(bytes)?..bytes.len()])?
+    let host = std.sys.Env.hostname()?
+    let .Some(window) = select_bucket(buckets, "window", host) else {
+        return std.json.encode(Message { status: "no_data", message: "Waiting for the app watcher" })
+    }
+
+    let start = std.time.format_rfc3339(std.time.Timestamp { ns: chart.edges[0].to_i64() * 1000000000 })
+    let end = std.time.format_rfc3339(now)
+    let windows = events(window, "start=$start&end=$end&limit=-1")?
+    let afk: Option<Vec<Event>> = .None
+    if select_bucket(buckets, "afk", host) is .Some(bucket) {
+        // The state at the start of the period comes from the last change before it.
+        let changes = events(bucket, "end=$start&limit=1")?
+        for change in events(bucket, "start=$start&end=$end&limit=-1")? { changes.push(change.clone()) }
+        afk = .Some(changes)
+    }
+    std.json.encode(summarize(windows, afk, chart.edges, chart.labels, unix_seconds(now))?)
+}
+
+pub fn main() -> u8
+    needs { std.sys.Clock, std.sys.Env, std.sys.Net, std.sys.Poll, std.sys.Stdio } fails { std.sys.IoError } {
+    let now = std.sys.Clock.wall()
+    let problem = try {
+        let .Some(chart) = chart(std.sys.Env.arg(0) ?? "day", now)? else {
+            std.sys.Stdio.eprintln("usage: screen-time [day|week|month|year]")
+            return 2
+        }
+        let text = report(chart, now)?
+        std.sys.Stdio.write_out("$text\n")?
+        return 0
+    } catch {
+        std.sys.IoError { kind, .. } => std.text.show(kind)
+        std.json.Bad { .. } => "unexpected JSON"
+        std.Malformed { .. } => "unexpected time"
+        ServerError { reason } => reason
+    }
+    let text = std.json.encode(Message { status: "error", message: "ActivityWatch unavailable: $problem" })
+    std.sys.Stdio.write_out("$text\n")?
+    1
+}

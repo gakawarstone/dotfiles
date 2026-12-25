@@ -42,6 +42,9 @@ let
       inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
     };
     omaenergy = final.callPackage ../packages/omaenergy.nix { };
+    screen-time = final.callPackage ../packages/screen-time.nix {
+      inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
+    };
     spotifast = withHostNvidia (final.callPackage ../packages/spotifast.nix { });
     stud-gk = final.callPackage ../packages/stud-gk.nix { };
     t3code = final.callPackage ../packages/t3code.nix { };
