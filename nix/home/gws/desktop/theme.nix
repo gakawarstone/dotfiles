@@ -21,7 +21,16 @@ let
       "theme.conf" = source "hyprland/.config/hypr/${theme}.conf";
       "Theme.qml" = source "quickshell/.config/quickshell/${qml}.qml";
       "foot.ini" = source "foot/.config/foot/${theme}.ini";
-      "swaylock.conf" = source "swaylock/${theme}.conf";
+      "swaylock.conf" =
+        if config.dotfiles.editableDesktop then
+          source "swaylock/${theme}.conf"
+        else
+          pkgs.writeText "swaylock.conf" (
+            builtins.replaceStrings
+              [ "/home/gws/dotfiles/wallpapers/generated/lock-${theme}.png" ]
+              [ "${../../../../wallpapers/generated + "/lock-${theme}.png"}" ]
+              (builtins.readFile (../../../../configs/swaylock + "/${theme}.conf"))
+          );
       "gtk.css" = source "gtk3/.config/gtk-3.0/${css}";
       "hyprpaper.conf" =
         if config.dotfiles.editableDesktop then
@@ -40,10 +49,10 @@ in
   xdg.stateFile = {
     "dotfiles-theme/mocha".source =
       palette "mocha" "Mocha" "gtk.css"
-        ../../../../wallpapers/flatppuccin_4k_macchiato.png;
+        ../../../../wallpapers/generated/lake-cabin.png;
     "dotfiles-theme/latte".source =
       palette "latte" "Latte" "latte.css"
-        ../../../../wallpapers/magenta.png;
+        ../../../../wallpapers/generated/latte-dunes.png;
   };
 
   home.activation.checkDesktopTheme = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
