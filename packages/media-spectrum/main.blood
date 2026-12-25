@@ -1,0 +1,214 @@
+/// A drop-in replacement for Quickshell's `scripts/media-spectrum.py`: the same bands, smoothing
+/// and output format. Keep both in step.
+namespace media_spectrum
+
+pub const RATE: u64 = 16000
+pub const SIZE: u64 = 1024
+pub const HOP: u64 = 512
+pub const BANDS: u64 = 5
+
+/// How often a silent `parec` lets the loop look for a signal.
+priv const READ_WAIT_NS: u64 = 200000000
+
+priv const LOWS: [u64; 5] = [60, 180, 500, 1400, 3500]
+priv const HIGHS: [u64; 5] = [180, 500, 1400, 3500, 7000]
+priv const GAINS: [f64; 5] = [1.0, 1.3, 1.8, 2.6, 3.5]
+
+pub struct Analyzer {
+    priv window: Vec<f64>
+    /// `e^(-2 pi i k / SIZE)` for `k` in `0..SIZE / 2`.
+    priv cosines: Vec<f64>
+    priv sines: Vec<f64>
+    /// The last `SIZE` samples, oldest first.
+    priv samples: Vec<f64>
+    priv re: Vec<f64>
+    priv im: Vec<f64>
+    priv smoothed: Vec<f64>
+    priv peak: f64
+}
+
+pub fn Analyzer.new() -> Analyzer {
+    let window: Vec<f64> = Vec.with_capacity(SIZE)
+    for i in 0..SIZE {
+        let angle = 2.0 * std.f64.PI * i.to_f64() / (SIZE - 1).to_f64()
+        window.push(0.5 - 0.5 * std.f64.cos(angle))
+    }
+    let cosines: Vec<f64> = Vec.with_capacity(SIZE / 2)
+    let sines: Vec<f64> = Vec.with_capacity(SIZE / 2)
+    for k in 0..SIZE / 2 {
+        let angle = -2.0 * std.f64.PI * k.to_f64() / SIZE.to_f64()
+        cosines.push(std.f64.cos(angle))
+        sines.push(std.f64.sin(angle))
+    }
+    Analyzer {
+        window
+        cosines
+        sines
+        samples: []
+        re: Vec.filled(SIZE, 0.0)
+        im: Vec.filled(SIZE, 0.0)
+        smoothed: Vec.filled(BANDS, 0.0)
+        peak: 0.03
+    }
+}
+
+/// Smoothed levels of the output, from 0 to 1, lowest band first.
+pub fn Analyzer.levels(a: Analyzer) -> [f64] from { a } { a.smoothed.view_of() }
+
+/// Adds one little-endian 16-bit sample. Returns true when a new set of levels is ready: after the
+/// first `SIZE` samples, then after every `HOP`.
+pub fn Analyzer.push(mut a: Analyzer, low: u8, high: u8) -> bool {
+    let raw = low.to_i64() | (high.to_i64() << 8)
+    let sample = if raw >= 32768 { raw - 65536 } else { raw }
+    a.samples.push(sample.to_f64())
+    if a.samples.len() < SIZE { return false }
+    update(mut a)
+    for i in HOP..SIZE { a.samples[i - HOP] = a.samples[i] }
+    a.samples.truncate(SIZE - HOP)
+    true
+}
+
+priv fn update(mut a: Analyzer) {
+    let levels = band_levels(mut a)
+    let peak = std.f64.max(0.03, a.peak * 0.985)
+    for i in 0..BANDS { peak = std.f64.max(peak, levels[i]) }
+    a.peak = peak
+    for i in 0..BANDS {
+        let target = std.f64.min(1.0, std.f64.sqrt(levels[i] / peak))
+        let rate = if target > a.smoothed[i] { 0.4 } else { 0.14 }
+        a.smoothed[i] = a.smoothed[i] + (target - a.smoothed[i]) * rate
+    }
+}
+
+priv fn band_levels(mut a: Analyzer) -> [f64; 5] {
+    let levels: [f64; 5] = [0.0, 0.0, 0.0, 0.0, 0.0]
+    let energy: f64 = 0.0
+    for i in 0..SIZE {
+        let sample = a.samples[i]
+        energy += sample * sample
+    }
+    if std.f64.sqrt(energy / SIZE.to_f64()) < 50.0 { return levels }
+
+    for i in 0..SIZE {
+        a.re[i] = a.samples[i] * a.window[i] / 32768.0
+        a.im[i] = 0.0
+    }
+    fft(mut a)
+    for band in 0..BANDS {
+        let first = bin(LOWS[band])
+        let last = bin(HIGHS[band])
+        let power: f64 = 0.0
+        for i in first..last {
+            let re = a.re[i]
+            let im = a.im[i]
+            power += re * re + im * im
+        }
+        levels[band] = std.f64.sqrt(power / (last - first).to_f64()) * 4.0 / SIZE.to_f64() * GAINS[band]
+    }
+    levels
+}
+
+/// In-place radix-2 FFT of `re` and `im`.
+@budget(max_heap_allocs: 0)
+priv fn fft(mut a: Analyzer) {
+    let j: u64 = 0
+    for i in 1..SIZE {
+        let bit = SIZE >> 1
+        while (j & bit) != 0 {
+            j = j ^ bit
+            bit = bit >> 1
+        }
+        j = j ^ bit
+        if i < j {
+            let re = a.re[i]
+            a.re[i] = a.re[j]
+            a.re[j] = re
+            let im = a.im[i]
+            a.im[i] = a.im[j]
+            a.im[j] = im
+        }
+    }
+    let width: u64 = 2
+    while width <= SIZE {
+        let half = width / 2
+        let start: u64 = 0
+        while start < SIZE {
+            for offset in 0..half {
+                let turn = offset * (SIZE / width)
+                let upper = start + offset
+                let lower = upper + half
+                let re = a.cosines[turn] * a.re[lower] - a.sines[turn] * a.im[lower]
+                let im = a.cosines[turn] * a.im[lower] + a.sines[turn] * a.re[lower]
+                a.re[lower] = a.re[upper] - re
+                a.im[lower] = a.im[upper] - im
+                a.re[upper] = a.re[upper] + re
+                a.im[upper] = a.im[upper] + im
+            }
+            start += width
+        }
+        width *= 2
+    }
+}
+
+/// The first FFT bin at or above `hz`.
+priv fn bin(hz: u64) -> u64 { (hz * SIZE + RATE - 1) / RATE }
+
+/// One output line, such as `0.120,0.500,0.000,0.310,0.080`.
+pub fn line(levels: [f64]) -> str {
+    let out = ""
+    for i in 0..levels.len() {
+        if i > 0 { out.push(",") }
+        std.text.push_f64(mut out, levels[i], 3)
+    }
+    out.push("\n")
+    out
+}
+
+/// Reads `parec` until it ends or a signal arrives.
+priv fn stream(mut capture: std.sys.ReadPipeChild, stop: std.sys.SignalWatcher)
+    needs { std.sys.Process, std.sys.Signals, std.sys.Stdio } fails { std.sys.IoError } {
+    let analyzer = Analyzer.new()
+    let bytes = std.bytes.Bytes.new()
+    loop {
+        if std.sys.Signals.try_recv(stop)? is .Some(_) { return }
+        let ended = try {
+            capture.read_within(mut bytes, READ_WAIT_NS)? == 0
+        } catch {
+            std.sys.IoError { kind, path } => if kind is .TimedOut { false } else { fail std.sys.IoError { kind, path } }
+        }
+        if ended { return }
+        let used = bytes.len() / 2 * 2
+        for i in 0..used / 2 {
+            if analyzer.push(bytes.byte(i * 2), bytes.byte(i * 2 + 1)) {
+                std.sys.Stdio.write_out(line(analyzer.levels()))?
+            }
+        }
+        bytes.consume(used)
+    }
+}
+
+priv fn parec() -> std.sys.RawCommand {
+    let argv: Vec<std.bytes.Bytes> = []
+    for arg in ["parec", "--device=@DEFAULT_MONITOR@", "--format=s16le", "--channels=1", "--rate=$RATE", "--latency-msec=50", "--raw"] {
+        let bytes = std.bytes.Bytes.new()
+        bytes.push_str(arg)
+        argv.push(move bytes)
+    }
+    std.sys.RawCommand.new(move argv)
+}
+
+pub fn main() needs { std.sys.Process, std.sys.Signals, std.sys.Stdio } fails { std.sys.IoError } {
+    // Quickshell stops this program with SIGTERM. Without a watcher, parec would outlive it until
+    // its next write.
+    let stop = std.sys.Signals.open([.Term, .Int, .Hup])?
+    defer stop.close()?
+    let capture = std.sys.spawn_stdout_raw(parec(), std.sys.SpawnOptions {
+        stdin: .Null
+        stdout: .Inherit
+        stderr: .Null
+        own_group: false
+        reset_sigpipe: true
+    })?
+    defer std.sys.ReadPipeChild.abort(move capture)
+    stream(mut capture, stop)?
+}

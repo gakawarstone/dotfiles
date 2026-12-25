@@ -11,7 +11,9 @@ Scope {
     // The audio monitor captures the whole output, independently of the player
     // selected in each panel's popup.
     Process {
-        command: ["python3", Quickshell.shellPath("scripts/media-spectrum.py")]
+        // Prefer the Blood program from packages/media-spectrum. It prints the same levels.
+        command: ["sh", "-c", 'command -v media-spectrum >/dev/null && exec media-spectrum; exec python3 "$1"',
+            "sh", Quickshell.shellPath("scripts/media-spectrum.py")]
         running: root.active && Mpris.players.values.some(player => player.isPlaying)
         stdout: SplitParser {
             onRead: data => {

@@ -1,0 +1,55 @@
+namespace media_spectrum
+
+/// Feeds `count` samples of a sine at `hz` and returns how many sets of levels came out.
+priv fn play(mut a: Analyzer, hz: f64, amplitude: f64, count: u64) -> u64 {
+    let updates: u64 = 0
+    for i in 0..count {
+        let phase = 2.0 * std.f64.PI * hz * i.to_f64() / RATE.to_f64()
+        let sample = (amplitude * std.f64.sin(phase)).to_i64() & 0xffff
+        if a.push((sample & 0xff).to_u8(), (sample >> 8).to_u8()) { updates += 1 }
+    }
+    updates
+}
+
+test "a full window, then every hop, gives new levels" {
+    let a = Analyzer.new()
+    assert play(mut a, 440.0, 8000.0, SIZE - 1) == 0
+    assert play(mut a, 440.0, 8000.0, 1) == 1
+    assert play(mut a, 440.0, 8000.0, HOP * 3) == 3
+}
+
+test "a tone is loudest in its own band" {
+    let tones: [f64; 5] = [110.0, 300.0, 900.0, 2200.0, 5000.0]
+    for band in 0..BANDS {
+        let a = Analyzer.new()
+        let _ = play(mut a, tones[band], 8000.0, RATE)
+        for other in 0..BANDS {
+            if other != band { assert a.levels()[band] > a.levels()[other] }
+        }
+        assert a.levels()[band] > 0.9
+    }
+}
+
+test "silence stays at zero and lets the levels fall" {
+    let quiet = Analyzer.new()
+    let _ = play(mut quiet, 440.0, 20.0, RATE)
+    assert line(quiet.levels()) == "0.000,0.000,0.000,0.000,0.000\n"
+
+    let fading = Analyzer.new()
+    let _ = play(mut fading, 300.0, 8000.0, RATE)
+    let _ = play(mut fading, 300.0, 0.0, RATE * 2)
+    assert fading.levels()[1] < 0.01
+}
+
+test "levels stay between zero and one" (seed: u64) {
+    let random = std.tape.fresh(seed)
+    let a = Analyzer.new()
+    for _ in 0..SIZE * 2 {
+        let _ = a.push(random.pick(256).to_u8(), random.pick(256).to_u8())
+    }
+    for i in 0..BANDS { assert a.levels()[i] >= 0.0 && a.levels()[i] <= 1.0 }
+}
+
+test "a line has five numbers with three decimals" {
+    assert line([0.12, 0.5, 0.0, 1.0, 0.0804]) == "0.120,0.500,0.000,1.000,0.080\n"
+}

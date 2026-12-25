@@ -94,6 +94,7 @@ let
             pkgs.gawk
             pkgs.jq
             pkgs.lua
+            pkgs.media-spectrum
             quickshell.python
           ];
         }
@@ -107,6 +108,7 @@ let
           python3 -B tests/test_hyprland_autostart.py
           python3 -B tests/test_dictation_engine.py
           python3 -B tests/test_docker_image_cleanup.py
+          python3 -B tests/test_media_spectrum.py
           python3 -B tests/test_screen.py
           python3 -B tests/test_toggle_theme.py
           touch "$out"

@@ -1,0 +1,8 @@
+/// Streams five frequency levels of the default audio output to the Quickshell bar.
+Package {
+    name: "media_spectrum"
+    version: "0.1.0"
+    entry: "media_spectrum.main"
+    toolchain: "0.0.22"
+    caps: [.Process, .Stdio]
+}
