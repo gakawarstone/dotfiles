@@ -1,7 +1,7 @@
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Io
+import Quickshell.Networking
 import ".."
 
 MouseArea {
@@ -11,12 +11,18 @@ MouseArea {
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
 
-    property string ssid: "Disconnected"
-    property bool isEthernet: false
-
-    function refresh() {
-        if (!wifiInfo.running) wifiInfo.running = true;
+    readonly property var wired: Networking.devices.values.find(device =>
+        device.type === DeviceType.Wired && device.connected) ?? null
+    readonly property var wifiNetwork: {
+        for (const device of Networking.devices.values) {
+            const network = device.type === DeviceType.Wifi
+                ? device.networks.values.find(candidate => candidate.connected) : null
+            if (network) return network
+        }
+        return null
     }
+    readonly property bool isEthernet: wired !== null
+    readonly property string ssid: isEthernet ? "Ethernet" : wifiNetwork ? wifiNetwork.name || "Connected" : "Disconnected"
 
     onClicked: {
         const menu = isEthernet ? ethernetPopup : wifiPopup
@@ -25,36 +31,6 @@ MouseArea {
     onIsEthernetChanged: {
         wifiPopup.visible = false
         ethernetPopup.visible = false
-    }
-
-    Process {
-        id: wifiInfo
-        command: ["sh", "-c", "nmcli -t -f TYPE,STATE,CONNECTION device | grep -m 1 '^ethernet:connected' || nmcli -t -f active,ssid dev wifi | grep -m 1 '^yes'"]
-        running: root.visible
-        stdout: StdioCollector { id: wifiCollector }
-
-        onExited: exitCode => {
-            const cleanText = wifiCollector.text.trim();
-            if (exitCode === 0 && cleanText.startsWith("ethernet:connected:")) {
-                const parts = cleanText.split(":");
-                root.ssid = parts[2] || "Ethernet";
-                root.isEthernet = true;
-            } else if (exitCode === 0 && cleanText.startsWith("yes:")) {
-                const parts = cleanText.split(":");
-                root.ssid = parts[1] || "Connected";
-                root.isEthernet = false;
-            } else {
-                root.ssid = "Disconnected";
-                root.isEthernet = false;
-            }
-        }
-    }
-
-    Timer {
-        interval: 10000
-        running: root.visible
-        repeat: true
-        onTriggered: root.refresh()
     }
 
     RowLayout {
@@ -81,8 +57,6 @@ MouseArea {
     WifiPopup {
         id: wifiPopup
         anchorItem: root
-
-        onNetworkChanged: root.refresh()
     }
 
     EthernetPopup {

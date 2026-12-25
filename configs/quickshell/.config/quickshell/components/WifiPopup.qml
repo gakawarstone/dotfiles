@@ -18,8 +18,6 @@ BarPopup {
     property string actionType: ""
     readonly property string popupFont: "MonaspiceKr Nerd Font"
 
-    signal networkChanged()
-
     function splitNmcli(line) {
         const fields = [];
         let field = "";
@@ -163,7 +161,6 @@ BarPopup {
                     : popup.actionType === "disconnect" ? "Could not disconnect" : "Could not connect";
                 popup.errorMessage = actionError.text.trim().split("\n")[0] || fallback;
             }
-            popup.networkChanged();
             popup.refresh();
         }
     }
