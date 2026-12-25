@@ -1,0 +1,153 @@
+/// The report itself: when apps were focused while the user was active, per app and per chart bar.
+/// `screen-time.py` computes the same numbers. Keep both in step.
+namespace screen_time
+
+@derive(std.Json)
+pub struct EventData {
+    pub app: Option<str>
+    pub status: Option<str>
+}
+
+@derive(std.Json)
+pub struct Event {
+    pub timestamp: str
+    pub duration: f64 = 0.0
+    pub data: EventData
+}
+
+@derive(std.Json)
+pub struct App {
+    pub name: str
+    pub seconds: i64
+}
+
+@derive(std.Json)
+pub struct Bar {
+    pub label: str
+    pub seconds: i64
+}
+
+@derive(std.Json)
+pub struct Report {
+    pub status: str
+    pub total_seconds: i64
+    pub current_app: str
+    pub apps: Vec<App>
+    pub buckets: Vec<Bar>
+}
+
+/// Unix seconds.
+@derive(Copy)
+pub struct Span {
+    pub start: f64
+    pub end: f64
+}
+
+priv const MAX_APPS: u64 = 20
+/// An app counts as current if it was focused this recently.
+priv const CURRENT_SECONDS: f64 = 15.0
+
+/// Unix seconds with microseconds, the precision Python keeps.
+pub fn unix_seconds(t: std.time.Timestamp) -> f64 { std.i64.div_floor(t.ns, 1000).to_f64() / 1000000.0 }
+
+/// When the user was active, in order and without overlaps.
+pub fn active_spans(events: [Event], window: Span) -> Vec<Span> fails { std.Malformed } {
+    let changes: Vec<(f64, bool)> = Vec.with_capacity(events.len())
+    for i in 0..events.len() {
+        let active = (events[i].data.status.clone() ?? "") == "not-afk"
+        changes.push((unix_seconds(std.time.parse_rfc3339(events[i].timestamp)?), active))
+    }
+    changes.sort_by_key() { change => change.0 }
+
+    let spans: Vec<Span> = []
+    for i in 0..changes.len() {
+        let (at, active) = changes[i]
+        if !active { continue }
+        // awatcher reports idle state changes. Its current not-afk event can have duration zero
+        // until the next transition, so that transition (or now) ends the active span.
+        let next = if i + 1 < changes.len() { changes[i + 1].0 } else { window.end }
+        let start = std.f64.max(window.start, at)
+        let end = std.f64.min(window.end, next)
+        if end <= start { continue }
+        let last = spans.len()
+        if last > 0 && start <= spans[last - 1].end {
+            spans[last - 1].end = std.f64.max(spans[last - 1].end, end)
+        } else {
+            spans.push(Span { start, end })
+        }
+    }
+    spans
+}
+
+/// The first of `spans` that ends after `at`.
+priv fn first_ending_after(spans: [Span], at: f64) -> u64 {
+    let low: u64 = 0
+    let high = spans.len()
+    while low < high {
+        let middle = (low + high) / 2
+        if spans[middle].end > at { high = middle } else { low = middle + 1 }
+    }
+    low
+}
+
+/// `edges` are the ends of the chart bars, one more than there are `labels`. Without `afk` events
+/// from a watcher, all focused time counts.
+pub fn summarize(windows: [Event], afk: Option<Vec<Event>>, edges: [f64], labels: [str], now: f64) -> Report
+    fails { std.Malformed } {
+    let window = Span { start: edges[0], end: std.f64.min(now, edges[labels.len()]) }
+    let everything: Vec<Span> = [window]
+    let active = if afk is .Some(events) { active_spans(events, window)? } else { everything }
+
+    let names: Map<str, u64> = Map.new()
+    let app_seconds: Vec<(str, f64)> = []
+    let bar_seconds: Vec<f64> = Vec.filled(labels.len(), 0.0)
+    let current_app = ""
+    let latest_end: f64 = 0.0
+
+    for i in 0..windows.len() {
+        let at = unix_seconds(std.time.parse_rfc3339(windows[i].timestamp)?)
+        let start = std.f64.max(window.start, at)
+        let end = std.f64.min(window.end, at + windows[i].duration)
+        if end <= start { continue }
+        let app = windows[i].data.app.clone() ?? ""
+        if app.is_empty() { app = "Unknown" }
+        if end > latest_end {
+            latest_end = end
+            current_app = app.clone()
+        }
+        for k in first_ending_after(active, start)..active.len() {
+            if active[k].start >= end { break }
+            let left = std.f64.max(start, active[k].start)
+            let right = std.f64.min(end, active[k].end)
+            if right <= left { continue }
+            let index = names.lookup(app) ?? app_seconds.len()
+            if index == app_seconds.len() {
+                names.insert(app.clone(), index)
+                app_seconds.push((app.clone(), 0.0))
+            }
+            app_seconds[index].1 += right - left
+            for bar in 0..labels.len() {
+                let bar_start = std.f64.max(left, edges[bar])
+                let bar_end = std.f64.min(right, edges[bar + 1])
+                if bar_end > bar_start { bar_seconds[bar] += bar_end - bar_start }
+            }
+        }
+    }
+
+    let recent = now - CURRENT_SECONDS
+    let idle = afk.is_some() && (active.is_empty() || active[active.len() - 1].end < recent)
+    if latest_end < recent || idle { current_app = "" }
+
+    let total: f64 = 0.0
+    for i in 0..app_seconds.len() { total += app_seconds[i].1 }
+    app_seconds.sort_by_key() { app => -app.1 }
+    let apps: Vec<App> = []
+    for i in 0..std.num.min(app_seconds.len(), MAX_APPS) {
+        apps.push(App { name: app_seconds[i].0.clone(), seconds: whole(app_seconds[i].1) })
+    }
+    let buckets: Vec<Bar> = []
+    for i in 0..labels.len() { buckets.push(Bar { label: labels[i].clone(), seconds: whole(bar_seconds[i]) }) }
+    Report { status: "ok", total_seconds: whole(total), current_app, apps, buckets }
+}
+
+priv fn whole(seconds: f64) -> i64 { std.f64.round_ties_even(seconds).to_i64() }

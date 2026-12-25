@@ -40,7 +40,9 @@ Scope {
             refreshPending = true
             return
         }
-        reportProcess.command = ["python3", script, period]
+        // Prefer the Blood program from packages/screen-time. It prints the same report.
+        reportProcess.command = ["sh", "-c", 'command -v screen-time >/dev/null && exec screen-time "$2"; exec python3 "$1" "$2"',
+            "sh", script, period]
         reportProcess.running = true
     }
 

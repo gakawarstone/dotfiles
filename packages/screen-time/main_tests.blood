@@ -1,0 +1,105 @@
+namespace screen_time
+
+/// Central European time in 2026: UTC+2 from 29 March to 25 October, both at 01:00 UTC.
+priv layer Berlin: std.sys.Clock {
+    fn now() -> u64 { 0 }
+    fn wall() -> std.time.Timestamp { std.time.Timestamp { ns: 0 } }
+    fn zone_offset(t: std.time.Timestamp) -> i64 fails { std.sys.IoError } {
+        if t.ns >= 1774746000000000000 && t.ns < 1792890000000000000 { 7200 } else { 3600 }
+    }
+    fn sleep(_d: std.time.Duration) {}
+}
+
+priv fn seconds(text: str) -> f64 fails { std.Malformed } { unix_seconds(std.time.parse_rfc3339(text)?) }
+
+priv fn chart_at(period: str, now: str) -> Chart fails { std.sys.IoError, std.Malformed, std.NotFound } {
+    let at = std.time.parse_rfc3339(now)?
+    let found = provide { Berlin } { chart(period, at)? }
+    let .Some(result) = found else { fail std.NotFound {} }
+    result
+}
+
+priv fn focus(timestamp: str, duration: f64, app: str) -> Event {
+    Event { timestamp: timestamp.clone(), duration, data: EventData { app: .Some(app.clone()), status: .None } }
+}
+
+priv fn afk(timestamp: str, status: str) -> Event {
+    Event { timestamp: timestamp.clone(), duration: 0.0, data: EventData { app: .None, status: .Some(status.clone()) } }
+}
+
+test "a day has 24 bars and starts at local midnight" {
+    let day = chart_at("day", "2026-07-01T22:30:00Z")?
+    assert day.labels.len() == 24 && day.edges.len() == 25
+    assert day.labels[0] == "00:00" && day.labels[23] == "23:00"
+    assert day.edges[0] == seconds("2026-07-01T22:00:00Z")?
+}
+
+test "days with a clock change have 23 or 25 hours" {
+    let spring = chart_at("day", "2026-03-29T12:00:00Z")?
+    assert spring.edges[24] - spring.edges[0] == 82800.0
+    assert spring.edges[3] - spring.edges[2] == 0.0
+    let autumn = chart_at("day", "2026-10-25T12:00:00Z")?
+    assert autumn.edges[24] - autumn.edges[0] == 90000.0
+    assert autumn.edges[3] - autumn.edges[2] == 7200.0
+}
+
+test "a week starts on Monday, also on a Sunday" {
+    for now in ["2026-12-21T12:00:00Z", "2026-12-27T12:00:00Z"] {
+        let week = chart_at("week", now)?
+        assert week.labels.len() == 7
+        assert week.labels[0] == "Mon" && week.labels[6] == "Sun"
+        assert week.edges[0] == seconds("2026-12-20T23:00:00Z")?
+    }
+}
+
+test "months and years follow the calendar" {
+    let february = chart_at("month", "2028-02-10T12:00:00Z")?
+    assert february.labels.len() == 29 && february.labels[28] == "29"
+    let year = chart_at("year", "2026-12-31T12:00:00Z")?
+    assert year.labels[0] == "Jan" && year.labels[11] == "Dec"
+    assert year.edges[6] == seconds("2026-06-30T22:00:00Z")?
+    assert year.edges[12] == seconds("2026-12-31T23:00:00Z")?
+}
+
+test "only active time counts, split over the bars" {
+    let day = chart_at("day", "2026-12-21T12:00:00Z")?
+    let changes: Vec<Event> = [
+        afk("2026-12-21T08:30:00Z", "afk")
+        afk("2026-12-21T07:30:00Z", "not-afk")
+        afk("2026-12-21T09:00:00Z", "not-afk")
+    ]
+    let windows = [
+        focus("2026-12-21T07:45:00Z", 3600.0, "foot")
+        focus("2026-12-21T09:00:00Z", 60.0, "zen")
+        focus("2026-12-21T09:59:50Z", 10.0, "")
+    ]
+    let result = summarize(windows, .Some(changes), day.edges, day.labels, seconds("2026-12-21T10:00:00Z")?)?
+    assert result.total_seconds == 2770
+    assert result.apps.len() == 3
+    assert result.apps[0].name == "foot" && result.apps[0].seconds == 2700
+    assert result.apps[2].name == "Unknown"
+    assert result.buckets[8].seconds == 900 && result.buckets[9].seconds == 1800 && result.buckets[10].seconds == 70
+    assert result.current_app == "Unknown"
+}
+
+test "the bucket of this machine wins over a newer one" {
+    let text = """
+    {"aw-watcher-window_old":{"hostname":"old","type":"currentwindow","created":"2026-05-01"},"aw-watcher-window_here":{"hostname":"here","type":"currentwindow","created":"2025-01-01"},"other":{"hostname":"here","type":"afkstatus","created":null}}
+    """
+    let buckets = std.json.decode<Map<str, Bucket>>(text)?
+    assert (select_bucket(buckets, "window", "here") ?? "") == "aw-watcher-window_here"
+    assert (select_bucket(buckets, "window", "elsewhere") ?? "") == "aw-watcher-window_old"
+    assert (select_bucket(buckets, "afk", "elsewhere") ?? "") == "other"
+}
+
+test "bucket names are escaped in paths" {
+    assert quote("aw-watcher-window_a/b c") == "aw-watcher-window_a%2Fb%20c"
+}
+
+test "an incomplete or failed response is an error" {
+    let good = std.bytes.of_str("HTTP/1.0 200 OK\r\ncontent-length: 2\r\n\r\n[]")
+    assert body_start(good)? == good.len() - 2
+    for text in ["HTTP/1.0 200 OK\r\nContent-Length: 3\r\n\r\n[]", "HTTP/1.0 404 Not Found\r\n\r\n", "HTTP/1.0 200 OK\r\n"] {
+        assert (try body_start(std.bytes.of_str(text))).is_err()
+    }
+}

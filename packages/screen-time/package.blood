@@ -1,0 +1,8 @@
+/// Summarizes ActivityWatch history for the Quickshell screen-time window.
+Package {
+    name: "screen_time"
+    version: "0.1.0"
+    entry: "screen_time.main"
+    toolchain: "0.0.22"
+    caps: [.Clock, .Env, .Net, .Stdio]
+}
