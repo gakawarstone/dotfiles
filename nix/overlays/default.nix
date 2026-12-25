@@ -23,6 +23,9 @@ let
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
     deckcraft = withHostNvidia (final.callPackage ../packages/deckcraft.nix { });
     figcraft = withHostNvidia (final.callPackage ../packages/figcraft.nix { });
+    firecrawl-blood = final.callPackage ../packages/firecrawl-blood.nix {
+      inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
+    };
     gkpager = final.callPackage ../packages/gkpager { };
     gridcraft = withHostNvidia (final.callPackage ../packages/gridcraft.nix { });
     # Transcribes on the GPU through Vulkan.

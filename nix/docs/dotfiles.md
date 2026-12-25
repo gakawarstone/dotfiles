@@ -132,6 +132,7 @@ Changes take effect after applying a new Home Manager generation.
 | `~/.codex/rules/shared.rules` | `configs/codex/.codex/rules/shared.rules` | Read-only link |
 | `~/.codex/config.toml` | `configs/codex/shared-config.toml` | Merged on activation |
 | `~/.claude/settings.json` | `configs/claude/shared-settings.json` | Merged on activation |
+| `~/.pi/agent/extensions/firecrawl.ts` | `configs/pi/firecrawl.ts` | Read-only link |
 
 Codex and Claude Code write to their own settings files, and a link into the Nix
 store makes those writes fail. Home Manager instead sets the declared keys and
@@ -158,11 +159,19 @@ Some parts are installed by their own tools:
   supplies the `openai-*` plugins.
 - `openspec init` generates the `opsx-*` prompts in `~/.codex/prompts`.
 
+Pi reads web pages with `fcb` from
+[firecrawl-blood](https://github.com/kllymx/firecrawl-blood) through the
+`firecrawl_scrape`, `firecrawl_map` and `firecrawl_crawl` tools. `fcb` cannot
+search the web, so keep `pi-web-access` installed for `web_search`. Its
+`fetch_content` tool also reads GitHub, YouTube, PDFs and pages that `fcb` cannot
+load. The Nix package turns off the upstream retry through Firecrawl Cloud. Set
+`FIRECRAWL_CLOUD=on` to allow it. The rest of `~/.pi` stays local.
+
 Before the first activation on each machine:
 
-1. Check whether `~/.codex`, `~/.claude`, `~/.claude/skills` or `~/.config/opencode`
-   is a symlink. If so, unfold it into a real directory while preserving its
-   contents and other links.
+1. Check whether `~/.codex`, `~/.claude`, `~/.claude/skills`, `~/.config/opencode`
+   or `~/.pi/agent/extensions` is a symlink. If so, unfold it into a real directory
+   while preserving its contents and other links.
 2. Inspect the linked paths from the table. Move an existing file or link that
    does not come from Home Manager to a backup. The pre-activation check refuses
    occupied targets, except for the OpenCode file on the laptop, where Home
