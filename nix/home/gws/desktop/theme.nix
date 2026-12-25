@@ -49,7 +49,7 @@ in
   xdg.stateFile = {
     "dotfiles-theme/mocha".source =
       palette "mocha" "Mocha" "gtk.css"
-        ../../../../wallpapers/generated/lock-mocha.png;
+        ../../../../wallpapers/generated/snow-island.png;
     "dotfiles-theme/latte".source =
       palette "latte" "Latte" "latte.css"
         ../../../../wallpapers/generated/lock-latte.png;

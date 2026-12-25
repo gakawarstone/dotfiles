@@ -94,7 +94,7 @@ pkgs.testers.runNixOSTest {
             f"readlink -f {home}/.config/hypr/theme.conf | grep -q '/mocha.conf$'",
             f"readlink -f {home}/.config/quickshell/Theme.qml | grep -q '/Mocha.qml$'",
             f"readlink -f {home}/.config/foot/theme.ini | grep -q '/mocha.ini$'",
-            f"grep -q '/nix/store/.*lock-mocha.png' {home}/.config/hypr/hyprpaper.conf",
+            f"grep -q '/nix/store/.*snow-island.png' {home}/.config/hypr/hyprpaper.conf",
             f"test \"$(readlink {home}/dotfiles/configs/hyprland/.config/hypr/theme.conf)\" = latte.conf",
         )
         machine.shutdown()
