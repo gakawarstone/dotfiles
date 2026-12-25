@@ -21,6 +21,7 @@ let
       "theme.conf" = source "hyprland/.config/hypr/${theme}.conf";
       "Theme.qml" = source "quickshell/.config/quickshell/${qml}.qml";
       "foot.ini" = source "foot/.config/foot/${theme}.ini";
+      "swaylock.conf" = source "swaylock/${theme}.conf";
       "gtk.css" = source "gtk3/.config/gtk-3.0/${css}";
       "hyprpaper.conf" =
         if config.dotfiles.editableDesktop then

@@ -66,8 +66,10 @@ assert(startup, "laptop must register startup for the panel and wallpaper")()
 assert(#started_commands == 3)
 assert(started_commands[1] == "quickshell --no-duplicate")
 assert(started_commands[2] == "hyprpaper")
-assert(started_commands[3] == programs.start_activity_watcher)
-assert(started_commands[3]:find("systemctl --user restart awatcher.service", 1, true))
+assert(started_commands[3] == programs.start_session_services)
+for _, service in ipairs({ "awatcher.service", "hypridle.service" }) do
+    assert(started_commands[3]:find(service, 1, true), service)
+end
 assert(monitor_count == 0, "laptop profile must not configure external monitors")
 assert(#workspace_rules == 2, "laptop profile must define two workspace rules")
 local scrolling_workspaces = {}

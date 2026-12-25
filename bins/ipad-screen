@@ -57,6 +57,7 @@ case "${1:-status}" in
             --setenv="XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-Hyprland}" \
             --setenv="XDG_SESSION_TYPE=wayland" \
             --setenv="HYPRLAND_INSTANCE_SIGNATURE=${HYPRLAND_INSTANCE_SIGNATURE:-}" \
+            systemd-inhibit --what=idle --who=ipad-screen --why="The iPad shows this desktop" \
             "$(command -v sunshine)" "$config_dir/sunshine.conf"; then
             if "$created"; then remove_screen; fi
             fail "Sunshine did not start. Check: journalctl --user -u $unit -n 50"

@@ -30,6 +30,7 @@ let
       test "$(readlink ${hypr}/theme.conf)" = "${current}/theme.conf"
       test "$(readlink ${hypr}/hyprpaper.conf)" = "${current}/hyprpaper.conf"
       test "$(readlink ${shell}/Theme.qml)" = "${current}/Theme.qml"
+      grep -Fxq '  before_sleep_cmd=lock' ${hypr}/hypridle.conf
       test "$(readlink ${profile.xdg.configFile."foot/theme.ini".source})" = "${current}/foot.ini"
       test "$(readlink ${profile.xdg.configFile."gtk-4.0/gtk.css".source})" = "${current}/gtk.css"
     '';
@@ -40,6 +41,9 @@ pkgs.runCommand "desktop-config" { } ''
   test "${pkgs.lib.boolToString arch.xdg.dataFile."applications/mimeapps.list".enable}" = false
   ${check arch "zen.desktop" "okularApplication_pdf.desktop"}
   ${check laptop "helium.desktop" "org.pwmt.zathura.desktop"}
+  # The PC must never suspend itself: containers and agents run on it.
+  if grep -Fq suspend ${arch.xdg.configFile.hypr.source}/hypridle.conf; then exit 1; fi
+  grep -Fq suspend-on-battery ${laptop.xdg.configFile.hypr.source}/hypridle.conf
   test "$(readlink ${editable}/shell.qml)" = "${arch.home.homeDirectory}/dotfiles/configs/quickshell/.config/quickshell/shell.qml"
   for app in kaufland parcels; do
     test "$(readlink ${editable}/$app/Theme.qml)" = "$(readlink ${editable}/Theme.qml)"
@@ -50,7 +54,7 @@ pkgs.runCommand "desktop-config" { } ''
   for palette in ${laptop.xdg.stateFile."dotfiles-theme/mocha".source} ${
     laptop.xdg.stateFile."dotfiles-theme/latte".source
   }; do
-    for file in theme.conf hyprpaper.conf Theme.qml gtk.css foot.ini; do
+    for file in theme.conf hyprpaper.conf swaylock.conf Theme.qml gtk.css foot.ini; do
       test -s "$palette/$file"
     done
   done

@@ -39,6 +39,8 @@ ipad-screen logs
 (or another physical monitor if absent), then removes the virtual output.
 Disconnecting Moonlight alone leaves the virtual screen available until `off`.
 The screen is not started automatically after login.
+While it is on, the computer does not [lock itself](../../docs/idle-lock.md) or
+turn its monitors off.
 
 Edit `~/.config/hypr/ipad.lua` to change position or scale, then run `off`/`on`.
 Scale 1.25 gives more desktop space; scale 2 gives larger text.

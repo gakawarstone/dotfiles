@@ -27,6 +27,7 @@ in
     ./theme.nix
     ./foot.nix
     ./games.nix
+    ./idle.nix
   ];
   options.dotfiles.editableDesktop = lib.mkEnableOption "desktop files from the editable checkout";
 
@@ -36,6 +37,7 @@ in
         editable hypr {
           "theme.conf" = "${current}/theme.conf";
           "hyprpaper.conf" = "${current}/hyprpaper.conf";
+          "hypridle.conf" = config.dotfiles.idle.configFile;
         }
       else
         pkgs.runCommand "laptop-hyprland-config" { } ''
@@ -43,6 +45,7 @@ in
           cp -R --no-preserve=mode ${sources + "/${hypr}"}/. "$out"
           ln -sfnT ${lib.escapeShellArg "${current}/theme.conf"} "$out/theme.conf"
           ln -sfnT ${lib.escapeShellArg "${current}/hyprpaper.conf"} "$out/hyprpaper.conf"
+          ln -sT ${config.dotfiles.idle.configFile} "$out/hypridle.conf"
         '';
 
     # Quickshell runs their Python versions where these are missing.

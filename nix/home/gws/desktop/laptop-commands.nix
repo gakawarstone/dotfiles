@@ -7,8 +7,13 @@
 let
   lock = pkgs.writeShellApplication {
     name = "lock";
-    runtimeInputs = [ pkgs.swaylock ];
+    runtimeInputs = with pkgs; [
+      procps
+      swaylock
+      util-linux
+    ];
     text = ''
+      export DOTFILES_THEME_STATE=${lib.escapeShellArg "${config.xdg.stateHome}/dotfiles-theme"}
       exec ${pkgs.bash}/bin/bash ${../../../../bins/lock}
     '';
   };
