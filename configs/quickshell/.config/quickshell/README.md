@@ -68,9 +68,13 @@ A cat walks in the widest free space of the bar and uses the colors of the curre
 theme. It reacts to the desktop, and the first matching state wins:
 
 - A new notification: it carries a letter to the middle of the free space.
+- T3 Code is the active window: it gives tasks to a small robot that writes the code.
 - Pomodoro is running: it types on a laptop.
 - A player is playing: it listens to music.
 - Pomodoro is on a break, or there was no input for five minutes: it sleeps.
+  Without input it also sleeps when T3 Code is active.
+- Otherwise it walks, runs, washes, stretches, rests like a loaf, plays with yarn
+  or watches a butterfly, in random order.
 
 The cat is hidden when the free space is too narrow. Turn it off with **Кот** in the
 bar widget settings. `components/BarCat.js` draws the poses and
