@@ -3,7 +3,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Bluetooth
 import Quickshell.Services.UPower
-import Quickshell.Wayland
 import ".."
 
 MouseArea {
