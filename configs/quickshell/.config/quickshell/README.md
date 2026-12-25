@@ -62,6 +62,20 @@ HSFL VPN is hidden. On `gklaptop`, HSFL VPN, Wi-Fi and CPU appear before
 Bluetooth. Media and battery appear only when a player or laptop battery is
 available.
 
+# Cat
+
+A cat walks in the widest free space of the bar and uses the colors of the current
+theme. It reacts to the desktop, and the first matching state wins:
+
+- A new notification: it carries a letter to the middle of the free space.
+- Pomodoro is running: it types on a laptop.
+- A player is playing: it listens to music.
+- Pomodoro is on a break, or there was no input for five minutes: it sleeps.
+
+The cat is hidden when the free space is too narrow. Turn it off with **Кот** in the
+bar widget settings. `components/BarCat.js` draws the poses and
+`components/BarCat.qml` picks them.
+
 # Launcher
 
 Super+P opens the launcher. The left side lists results and the right side shows
