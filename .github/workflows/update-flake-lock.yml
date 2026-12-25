@@ -89,6 +89,8 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.push.outputs.sha }}
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
   # GITHUB_TOKEN does not start CI for the PR without a manual approval, and
   # GitHub ignores checks from scheduled runs. A commit status does count, so

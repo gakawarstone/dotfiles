@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Prints the local packages whose derivation differs between a base commit and
-# the working tree, as a JSON array of { package, drv } objects.
+# the working tree, as a JSON array of { package, drv, cache } objects. `cache`
+# marks the packages in cached-packages.json, which CI publishes.
 #
 # Comparing derivations instead of file names catches every cause: a recipe, a
 # patch, the overlay, a shared helper or an input in flake.lock.
@@ -29,9 +30,11 @@ if ! base_drvs=$(derivations "git+file://$root?rev=$base"); then
 fi
 
 affected=$(jq --compact-output --null-input \
-  --argjson base "$base_drvs" --argjson head "$head_drvs" '
+  --argjson base "$base_drvs" --argjson head "$head_drvs" \
+  --slurpfile cached "$root/nix/scripts/cached-packages.json" '
   [ $head | to_entries[] | select(.value != $base[.key])
-    | { package: .key, drv: (.value | ltrimstr("/nix/store/")) } ]')
+    | { package: .key, drv: (.value | ltrimstr("/nix/store/")),
+        cache: (.key | IN($cached[0][])) } ]')
 
 for package in "${!excluded[@]}"; do
   if jq --exit-status --arg name "$package" 'any(.package == $name)' <<< "$affected" > /dev/null; then

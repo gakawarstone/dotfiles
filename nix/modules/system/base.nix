@@ -8,6 +8,12 @@
         "nix-command"
         "flakes"
       ];
+      # CI publishes the local packages that take long to compile. NixOS adds
+      # cache.nixos.org to both lists.
+      substituters = [ "https://gakawarstone.cachix.org" ];
+      trusted-public-keys = [
+        "gakawarstone.cachix.org-1:/7OF/5iTdONA4XPxuCK3jgPORZ6gqVhorrIMn4btW84="
+      ];
     };
     # Runs as root, so it also expires system generations.
     gc = {
