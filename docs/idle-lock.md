@@ -13,7 +13,7 @@ Any key or mouse movement turns the monitors on. `Super+Escape` locks the screen
 by hand. The screen also locks before suspend on both machines. On the laptop,
 only logind handles closing the lid.
 
-`lock` runs swaylock with the colors of the current theme from
+`lock` runs swaylock with the colors and image of the current theme from
 [configs/swaylock](../configs/swaylock/). On Arch it uses `/usr/bin/swaylock`,
 because swaylock from Nix cannot check the password through the PAM of Arch.
 If the screen is already locked, `lock` does nothing.

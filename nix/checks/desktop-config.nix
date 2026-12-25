@@ -57,6 +57,9 @@ pkgs.runCommand "desktop-config" { } ''
     for file in theme.conf hyprpaper.conf swaylock.conf Theme.qml gtk.css foot.ini; do
       test -s "$palette/$file"
     done
+    lock_image=$(sed -n 's/^image=//p' "$palette/swaylock.conf")
+    [[ $lock_image == /nix/store/* ]]
+    test -s "$lock_image"
   done
   touch "$out"
 ''
