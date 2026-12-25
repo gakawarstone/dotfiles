@@ -10,6 +10,7 @@ in
     ../apps/handy.nix
     ../apps/mpv.nix
     ../apps/opencode.nix
+    ../apps/pi.nix
     ../apps/yazi.nix
     ../cli-tools.nix
     ../editor.nix

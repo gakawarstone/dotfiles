@@ -1,0 +1,13 @@
+{ lib, pkgs, ... }:
+let
+  files = {
+    ".pi/agent/extensions/firecrawl.ts".source = pkgs.replaceVars ../../../../configs/pi/firecrawl.ts {
+      fcb = lib.getExe pkgs.firecrawl-blood;
+    };
+  };
+in
+{
+  home.packages = [ pkgs.firecrawl-blood ];
+  home.file = files;
+  dotfiles.protectedFiles = builtins.attrNames files;
+}
