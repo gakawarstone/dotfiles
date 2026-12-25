@@ -45,6 +45,9 @@ in
           ln -sfnT ${lib.escapeShellArg "${current}/hyprpaper.conf"} "$out/hyprpaper.conf"
         '';
 
+    # Quickshell runs its Python version where this is missing.
+    home.packages = [ pkgs.media-spectrum ];
+
     xdg.configFile.quickshell.source =
       if isEditable then
         editable shell {

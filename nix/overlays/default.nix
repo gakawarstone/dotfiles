@@ -38,6 +38,9 @@ let
         ../packages/localsend.nix
         { };
     mailcraft = withHostNvidia (final.callPackage ../packages/mailcraft.nix { });
+    media-spectrum = final.callPackage ../packages/media-spectrum.nix {
+      inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
+    };
     omaenergy = final.callPackage ../packages/omaenergy.nix { };
     spotifast = withHostNvidia (final.callPackage ../packages/spotifast.nix { });
     stud-gk = final.callPackage ../packages/stud-gk.nix { };
