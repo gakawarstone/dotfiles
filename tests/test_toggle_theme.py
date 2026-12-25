@@ -3,6 +3,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
 
@@ -98,6 +99,16 @@ class ToggleThemeTests(unittest.TestCase):
         self.assertNotEqual(self.run_toggle().returncode, 0)
         self.assertEqual(self.current.readlink(), Path("latte"))
         self.assertEqual(marker.read_text(), "reload")
+
+    def test_starts_hyprpaper_when_it_is_not_running(self):
+        marker = self.bin / "wallpaper-started"
+        self.command(self.bin / "hyprpaper", f'echo started > "{marker}"')
+        self.assertEqual(self.run_toggle().returncode, 0)
+        for _ in range(50):
+            if marker.exists():
+                break
+            time.sleep(0.1)
+        self.assertTrue(marker.exists())
 
     def test_waits_for_the_running_panels_to_exit_before_restarting(self):
         calls = self.bin / 'calls'

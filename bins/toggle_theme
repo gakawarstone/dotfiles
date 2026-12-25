@@ -78,13 +78,14 @@ fi
 # Keep switching applications after a reload failure and report it to the caller.
 hyprctl reload || reload_status=1
 
-if pgrep -u "$UID" -x hyprpaper >/dev/null; then
-    if pkill -u "$UID" -x hyprpaper; then
+# Start hyprpaper even when it is not running, so a crash does not lose the wallpaper.
+if command -v hyprpaper >/dev/null 2>&1; then
+    if pgrep -u "$UID" -x hyprpaper >/dev/null; then
+        pkill -u "$UID" -x hyprpaper || reload_status=1
         sleep 0.2
-        hyprpaper >/dev/null 2>&1 &
-    else
-        reload_status=1
     fi
+    # Closing the terminal that ran this script must not stop the wallpaper.
+    (trap '' HUP; exec hyprpaper </dev/null >/dev/null 2>&1) &
 fi
 
 if pgrep -u "$UID" -x foot >/dev/null; then
