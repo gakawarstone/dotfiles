@@ -1,6 +1,5 @@
 {
   fetchFromGitHub,
-  lib,
   python313Packages,
 }:
 
