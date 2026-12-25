@@ -2,7 +2,10 @@
 
 // Units: the bar is 30 high, and y = 0 is the cat's feet.
 let g, C;
-const { sin, cos, PI, abs, max } = Math;
+const { sin, cos, PI, abs, max, min } = Math;
+
+// Length in seconds of the things the cat does between walks.
+const durations = { wash: 6, stretch: 3.6, loaf: 14, yarn: 8.4, butterfly: 11.4 };
 
 function el(x, y, rx, ry, color) {
     g.fillStyle = color;
@@ -84,7 +87,22 @@ function head(o) {
     el(-7.4, 2.9, 1.4, 0.8, C.ear);
     el(7.4, 2.9, 1.4, 0.8, C.ear);
     shape("M-1.1,1.7 L1.1,1.7 L0,2.9 Z", C.nose);
-    shape("M-1.7,3.6 Q-0.8,4.7 0,3.5 Q0.8,4.7 1.7,3.6", null, C.ink, 0.75);
+    if (o.yawn > 0.1) {
+        el(0, 4.5, 1.9, 1.9 * o.yawn, C.ink);
+        el(0, 4.5 + 0.8 * o.yawn, 1.2, 0.9 * o.yawn, C.nose);
+    } else {
+        shape("M-1.7,3.6 Q-0.8,4.7 0,3.5 Q0.8,4.7 1.7,3.6", null, C.ink, 0.75);
+    }
+    if (o.tongue)
+        el(0.6, 4.9, 1.1, 1.3, C.nose);
+    if (o.glasses) {
+        for (const x of [-4.4, 4.4]) {
+            g.beginPath();
+            g.arc(x, 0, 3.2, 0, 2 * PI);
+            stroke(C.glasses, 1);
+        }
+        line([[-1.2, -0.4], [1.2, -0.4]], C.glasses, 1);
+    }
     if (o.headphones) {
         g.beginPath();
         g.arc(0, 0.6, 9.8, PI * 1.08, PI * 1.92);
@@ -99,23 +117,38 @@ function head(o) {
 function sit(t, o) {
     const swing = sin(t * 2.2) * 2;
     at(0, 0, 0, () => shape(`M5,-2.2 C12,-1 14.5,-5 ${12.5 + swing * 0.4},-9.5 Q${12 + swing},-12 ${14 + swing},-13`,
-        null, C.stripe, 3), o.typing);
+        null, C.stripe, 3), o.typing || o.mirrored);
     shape("M-6.6,-1.2 C-8,-7 -5,-12 0,-12 C5,-12 8,-7 6.6,-1.2 C5,0.2 -5,0.2 -6.6,-1.2 Z", C.fur);
     el(0, -5.4, 3.4, 4.6, C.muzzle);
     const step = o.step || 0;
     el(-3.6, -1.3 - max(0, step), 2.3, 1.5, C.muzzle);
-    if (!o.typing)
+    if (!o.typing && !o.paw)
         el(3.6, -1.3 - max(0, -step), 2.3, 1.5, C.muzzle);
-    at(o.sway || 0, -16.4 + abs(o.sway || 0), (o.sway || 0) * 0.12, () => head(o));
+    at(o.sway || 0, -16.4 + abs(o.sway || 0), (o.sway || 0) * 0.12 + (o.tilt || 0), () => head(o));
+    if (o.paw) {
+        line([[4, -7], o.paw], C.stripe, 3.4);
+        el(o.paw[0], o.paw[1], 2.1, 1.8, C.muzzle);
+    }
 }
 
 function walk(t, o) {
-    const phase = t * 9;
-    const bob = abs(sin(phase)) * 0.7;
+    const phase = t * (o.run ? 15 : 9);
+    const stride = o.run ? 4.6 : 2.6;
+    const bob = abs(sin(phase)) * (o.run ? 2 : 0.7);
     const curl = sin(t * 4);
-    shape(`M-10,-9 C-14,-10 -15,-14 ${-14 + curl},-17.5 Q-13.5,-20 ${-11 + curl * 1.4},-20`, null, C.stripe, 2.9);
+    if (o.run) {
+        shape(`M-10,${-9 - bob} C-14,${-11 - bob} -17,${-9 + curl} -21,${-12 + curl * 2}`, null, C.stripe, 2.9);
+        for (let i = 0; i < 3; i++) {
+            const k = (t * 2.2 + i / 3) % 1;
+            g.globalAlpha = 0.6 * (1 - k);
+            el(-13 - k * 15, -1.5 - k * 3, 1 + k * 1.6, 1 + k * 1.6, C.zzz);
+        }
+        g.globalAlpha = 1;
+    } else {
+        shape(`M-10,-9 C-14,-10 -15,-14 ${-14 + curl},-17.5 Q-13.5,-20 ${-11 + curl * 1.4},-20`, null, C.stripe, 2.9);
+    }
     for (const [x, offset, color] of [[-7, 0, C.stripe], [5, PI, C.stripe], [-4, PI, C.fur], [8, 0, C.fur]]) {
-        const footX = x + sin(phase + offset) * 2.6;
+        const footX = x + sin(phase + offset) * stride;
         const footY = -1.3 - max(0, cos(phase + offset)) * 1.8;
         line([[x, -6], [footX, footY]], color, 3.2);
         el(footX + 0.5, footY + 0.1, 1.9, 1.3, C.muzzle);
@@ -184,8 +217,166 @@ function desk(t) {
     el(25, -6.4, 4, 1, C.coffee);
 }
 
-// pose: walk, sit, music, focus, letter or sleep.
-function paint(ctx, colors, t, pose, options) {
+// Rises from 0 to 1, holds, and falls back at the end of the pose.
+function envelope(age, length, ramp) {
+    const k = max(0, min(1, age / ramp, (length - age) / ramp));
+    return k * k * (3 - 2 * k);
+}
+
+function wash(t, age) {
+    // Licks the paw, then wipes the ear with it.
+    const wipe = age % 3 > 1.5;
+    const move = sin(t * (wipe ? 7 : 10));
+    sit(t, wipe
+        ? { shut: true, happy: true, tilt: 0.12, paw: [8 + move * 0.8, -18.5 + move * 2.6] }
+        : { shut: true, tongue: move > -0.3, tilt: 0.1, paw: [2.6, -10 + move * 0.8] });
+}
+
+function stretch(t, age) {
+    const s = envelope(age, durations.stretch, 0.9);
+    const front = -s * 5;
+    const curl = sin(t * 3);
+    shape(`M-10,-10 C-14,${-12 - s * 3} -15,-17 ${-13 + curl},-21`, null, C.stripe, 2.9);
+    for (const [x, color] of [[-7, C.stripe], [-4, C.fur]]) {
+        line([[x, -6], [x, -1.3]], color, 3.2);
+        el(x + 0.5, -1.2, 1.9, 1.3, C.muzzle);
+    }
+    for (const [x, color] of [[5, C.stripe], [8, C.fur]]) {
+        line([[x, -6 - front * 0.6], [x + s * 9, -1.5]], color, 3.2);
+        el(x + 0.5 + s * 9, -1.2, 1.9, 1.3, C.muzzle);
+    }
+    shape(`M-11,-9 C-11,${-14 - s} -6,${-13.6 - s} 0,${-13.2 - front * 0.4} C7,${-13 - front} 11,${-12 - front} 11,${-8 - front} `
+        + `C11,${-4 - front * 0.6} 7,${-3.6 - front * 0.4} 0,-3.6 C-7,-3.6 -11,-4 -11,-9 Z`, C.fur);
+    for (const [x, drop] of [[-5.5, 0.2], [-2.5, 1.5], [0.5, 3]])
+        line([[x, -12.6 + s * drop], [x + 0.4, -9.6 + s * drop]], C.stripe, 1.3);
+    at(10 + s, -15.6 - front * 1.2, -0.12 * s, () => {
+        g.scale(0.94, 0.94);
+        head({ shut: s > 0.3, yawn: s, ear: s * 0.3 });
+    });
+}
+
+function loaf(t) {
+    const breath = sin(t * 1.8) * 0.4;
+    shape(`M-12,-4 C-12.5,${-11 - breath} -7,${-12.5 - breath} 0,${-12.5 - breath} C7,${-12.5 - breath} 12.5,${-11 - breath} 12,-4 C12,-0.5 9,0 0,0 C-9,0 -12,-0.5 -12,-4 Z`, C.fur);
+    el(0, -3.4, 5.5, 2.6, C.muzzle);
+    shape(`M11,-2 C8,0.4 2,-0.2 ${-2 + sin(t * 2)},-1.4`, null, C.stripe, 3);
+    // Slow blinks.
+    at(0, -14 - breath * 0.6, 0, () => head({ shut: t % 5 > 1.6, happy: true }));
+    const k = (t * 0.3) % 1;
+    g.globalAlpha = sin(k * PI);
+    at(14 + sin(k * 7), -13 - k * 10, 0, () =>
+        shape("M0,2.4 C-5,-1 -2,-3.6 0,-1.2 C2,-3.6 5,-1 0,2.4 Z", C.nose));
+    g.globalAlpha = 1;
+}
+
+function yarn(t, age) {
+    // The ball rolls away and comes back to the paw.
+    const roll = abs(sin(age * 1.5));
+    const x = 13 + roll * 14;
+    const hit = max(0, 1 - roll * 3);
+    shape(`M0,-0.6 Q${x * 0.4},${-1.6 - roll} ${x * 0.7},-0.6 T${x},-1`, null, C.yarnThread, 0.9);
+    at(-9, 0, 0, () => sit(t, { look: 1, ear: hit * 0.2, tilt: 0.06, paw: [8 + hit * 6, -2 - (1 - hit) * 3.5] }));
+    at(x, -4.6, roll * 6, () => {
+        el(0, 0, 4.6, 4.6, C.yarn);
+        shape("M-3.6,-1.6 Q0,-3.6 3.4,-2 M-4,0.6 Q0,-1.6 4,0.4 M-3,2.8 Q0,0.8 3.2,2.6", null, C.yarnThread, 0.9);
+    });
+}
+
+function butterfly(t, age) {
+    const x = sin(age * 1.1) * 21;
+    const y = -21 + sin(age * 3.1) * 3.5;
+    const near = max(0, 1 - abs(x - 14) / 7);
+    sit(t, {
+        look: max(-1.6, min(1.6, x / 9)),
+        tilt: x * 0.006,
+        paw: near > 0 ? [5 + near * 6, -4 - near * 11] : null
+    });
+    const flap = 0.35 + abs(sin(t * 11)) * 0.65;
+    at(x, y, 0.2, () => {
+        for (const side of [-1, 1]) {
+            el(side * 2 * flap, -1.2, 2 * flap, 2.1, C.noteLeft);
+            el(side * 1.6 * flap, 1.5, 1.5 * flap, 1.5, C.accent);
+        }
+        line([[0, -1.8], [0, 2]], C.zzz, 0.9);
+    });
+}
+
+function robot(t, o) {
+    const jump = o.done ? abs(sin(t * 7)) * 3.5 : 0;
+    const tap = o.typing ? sin(t * 14) : 0;
+    at(0, -jump, 0, () => {
+        line([[-2, -3], [-2, -0.8]], C.laptopBase, 1.6);
+        line([[2, -3], [2, -0.8]], C.laptopBase, 1.6);
+        box(-3.6, -8, 7.2, 5.6, 1.6, C.robot);
+        el(0, -5.2, 1.1, 1.1, o.done ? C.success : C.accent);
+        // The arms type on the terminal, and go up when the task is done.
+        line([[3.4, -6.4], [6.4, o.done ? -11 : -6 + tap]], C.laptopBase, 1.4);
+        line([[-3.4, -6.4], o.done ? [-6.4, -11] : o.typing ? [5.2, -4.4 - tap] : [-4.6, -3.6]], C.laptopBase, 1.4);
+        line([[0, -15.5], [0, -18]], C.laptopBase, 1);
+        el(0, -18.4, 1.3, 1.3, o.typing && t % 0.8 < 0.4 ? C.accent : C.success);
+        box(-5, -16, 10, 7.4, 2.4, C.robot);
+        box(-3.8, -14.6, 7.6, 4.4, 1.7, C.ink);
+        const look = o.typing ? 0.7 : o.done ? 0 : -0.7;
+        for (const x of [-1.7, 1.7]) {
+            if (o.done)
+                shape(`M${x - 1},-12 Q${x},-13.8 ${x + 1},-12`, null, C.success, 0.9);
+            else
+                el(x + look, -12.4, 0.8, 1.1, C.noteLeft);
+        }
+    });
+}
+
+function terminal(age, o) {
+    box(11, -23, 21, 20, 2, C.laptopBase);
+    box(12, -20, 19, 16, 1.2, C.ink);
+    [C.nose, C.letter, C.success].forEach((color, i) => el(13.4 + i * 2.6, -21.5, 0.8, 0.8, color));
+    box(18, -3, 7, 3, 0.6, C.laptopBase);
+    if (o.done) {
+        const k = min(1, o.done * 3);
+        line([[16.5, -12], [20, -8.5], [20 + 6.5 * k, -8.5 - 7 * k]], C.success, 2.2);
+    } else if (o.typing) {
+        // Four lines fit, and older ones scroll up.
+        const widths = [9, 13, 6, 11, 14, 8, 10, 5, 12];
+        const written = o.typing * 1.5;
+        const last = Math.floor(written);
+        for (let row = max(0, last - 3); row <= last; row++) {
+            const y = -17.8 + (row - max(0, last - 3)) * 3.7;
+            const indent = row % 3 ? 2 : 0;
+            const size = widths[row % widths.length] * (row < last ? 1 : written - last);
+            const color = [C.noteRight, C.noteLeft, C.accent, C.robot][row % 4];
+            line([[14 + indent, y], [14 + indent + size, y]], color, 1.5);
+        }
+    } else {
+        line([[15.5, -16.5], [21, -16.5]], "#ffffff", 1.7);
+        line([[18.2, -16.5], [18.2, -7.8]], "#ffffff", 1.7);
+        shape("M23.4,-16.5 L28,-16.5 L25.6,-13 C30,-13 29.4,-7.8 25.8,-7.8 Q23.8,-7.8 23,-9.4", null, "#ffffff", 1.7);
+    }
+}
+
+// The cat gives a task, a small robot writes the code, and both are glad.
+function agent(t, age, o) {
+    const cycle = age % 11;
+    const typing = max(0, min(cycle, 8.5) - 2);
+    const done = max(0, cycle - 8.5);
+    const point = cycle < 2;
+    terminal(age, { typing, done });
+    at(-16.4, 0, 0, () => sit(t, {
+        shut: done > 0 || o.shut,
+        happy: done > 0,
+        ear: o.ear,
+        look: 1,
+        glasses: true,
+        headphones: o.headphones,
+        sway: done ? sin(t * 7) * 0.8 : 0,
+        mirrored: true,
+        paw: point ? [10.5, -10 + sin(t * 9) * 1.5] : null
+    }));
+    at(3.6, 0, 0, () => robot(t, { typing: typing > 0 && !done, done: done > 0 }));
+}
+
+// pose: walk, run, sit, music, focus, agent, letter, sleep or a key of durations.
+// age: seconds since the pose started.
+function paint(ctx, colors, t, pose, age, options) {
     g = ctx;
     C = colors;
     const shut = t % 3.9 > 3.7;
@@ -194,6 +385,20 @@ function paint(ctx, colors, t, pose, options) {
 
     if (pose === "walk") {
         at(0, 0, 0, () => walk(t, { shut, letter: options.letter }), options.left);
+    } else if (pose === "run") {
+        at(0, 0, 0, () => walk(t, { run: true }), options.left);
+    } else if (pose === "wash") {
+        wash(t, age);
+    } else if (pose === "stretch") {
+        at(0, 0, 0, () => stretch(t, age), options.left);
+    } else if (pose === "loaf") {
+        loaf(t);
+    } else if (pose === "yarn") {
+        at(0, 0, 0, () => yarn(t, age), options.left);
+    } else if (pose === "butterfly") {
+        butterfly(t, age);
+    } else if (pose === "agent") {
+        agent(t, age, { shut, ear, headphones: options.headphones });
     } else if (pose === "sleep") {
         sleep(t);
     } else if (pose === "music") {
