@@ -347,16 +347,10 @@ Pull requests publish what they build. After a merge, `master` builds whatever i
 still missing. Update the laptop once CI has finished, otherwise it compiles
 the missing packages itself.
 
-[`base.nix`](modules/system/base.nix) enables the cache on NixOS, starting with the
-switch after the one that adds it. To use it for that first switch too:
+[`base.nix`](modules/system/base.nix) enables the cache on NixOS. Until such a
+generation is active, `make switch` builds with sudo to use the cache anyway.
 
-```sh
-sudo nixos-rebuild switch --flake .#gklaptop \
-  --option extra-substituters https://gakawarstone.cachix.org \
-  --option extra-trusted-public-keys gakawarstone.cachix.org-1:/7OF/5iTdONA4XPxuCK3jgPORZ6gqVhorrIMn4btW84=
-```
-
-On Arch, add the same two settings to `/etc/nix/nix.conf` and restart `nix-daemon`:
+On Arch, add these settings to `/etc/nix/nix.conf` and restart `nix-daemon`:
 
 ```ini
 extra-substituters = https://gakawarstone.cachix.org

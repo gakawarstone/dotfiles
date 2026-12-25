@@ -45,8 +45,12 @@ class MachineTestCase(unittest.TestCase):
         self.activate(10)
         self.command("nixos-rebuild", "")
         self.command("sudo", 'exec "$@"')
+        self.nix("https://gakawarstone.cachix.org https://cache.nixos.org/")
+
+    def nix(self, substituters):
         # nix build --out-link LINK creates the link, like the real one.
         self.command("nix", f'''
+            [ "$1" != config ] || echo "{substituters}"
             while [ $# -gt 0 ]; do
                 [ "$1" != --out-link ] || ln -s {self.root}/generation-1 "$2"
                 shift
@@ -116,11 +120,25 @@ class NixosTests(MachineTestCase):
                 result = self.make("switch", *arguments)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 calls = self.log.read_text().splitlines()
-                self.assertIn("nixpkgs#nvd -- diff", calls[1])
-                self.assertEqual(calls[2:], [
+                self.assertIn("nixpkgs#nvd -- diff", calls[2])
+                self.assertEqual(calls[3:], [
                     f"sudo nixos-rebuild switch --flake .#gklaptop {self.limits}",
                     f"nixos-rebuild switch --flake .#gklaptop {self.limits}",
                 ])
+
+    def test_first_switch_builds_with_the_binary_cache(self):
+        self.nixos()
+        self.nix("https://cache.nixos.org/")
+        result = self.make("switch")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        build, switch = self.calls("sudo")
+        self.assertTrue(build.startswith("sudo nix build "), build)
+        self.assertIn(self.limits, build)
+        settings = (ROOT / "nix/modules/system/base.nix").read_text()
+        for option in ("extra-substituters", "extra-trusted-public-keys"):
+            value = build.split(f"--option {option} ")[1].split()[0]
+            self.assertIn(f'"{value}"', settings)
+        self.assertEqual(switch, f"sudo nixos-rebuild switch --flake .#gklaptop {self.limits}")
 
     def test_build_keeps_the_result_link_and_limits(self):
         self.nixos()
