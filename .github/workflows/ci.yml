@@ -11,9 +11,15 @@ on:
         description: Commit to check
         required: true
         type: string
+    secrets:
+      CACHIX_AUTH_TOKEN:
+        required: false
 
 permissions:
   contents: read
+
+env:
+  CACHIX_CACHE: gakawarstone
 
 # A new push to a PR replaces its running checks. Every master commit keeps its own.
 concurrency:
@@ -58,9 +64,9 @@ jobs:
           persist-credentials: false
       - run: bash tests/bootstrap/run.sh
 
+  # On master, this finds the packages that the binary cache lacks instead.
   affected:
     name: Find affected packages
-    if: github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     outputs:
@@ -74,10 +80,14 @@ jobs:
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - id: affected
         run: |
-          packages=$(nix/scripts/affected-packages.sh "$(git merge-base origin/master HEAD)")
+          if [[ $GITHUB_EVENT_NAME == push ]]; then
+            packages=$(nix/scripts/uncached-packages.sh "$CACHIX_CACHE")
+          else
+            packages=$(nix/scripts/affected-packages.sh "$(git merge-base origin/master HEAD)")
+          fi
           echo "packages=$packages" >> "$GITHUB_OUTPUT"
           {
-            echo "### Affected packages"
+            echo "### Packages to build"
             jq -r 'if . == [] then "None" else .[] | "- `\(.package)`" end' <<< "$packages"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -93,12 +103,14 @@ jobs:
         include: ${{ fromJSON(needs.affected.outputs.packages) }}
     steps:
       # The marker is saved only after a successful build. The key is the exact
-      # derivation, so later pushes skip packages that are already verified.
+      # derivation, so later pushes skip packages that are already verified. On
+      # master the package is missing from the binary cache and always built.
       - id: built
+        if: github.event_name != 'push'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.built-package
-          key: built-${{ matrix.drv }}
+          key: ${{ matrix.cache && 'cached' || 'built' }}-${{ matrix.drv }}
       - if: steps.built.outputs.cache-hit != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -110,8 +122,19 @@ jobs:
         env:
           PACKAGE: ${{ matrix.package }}
         run: |
-          nix build -L --no-link --no-update-lock-file ".#$PACKAGE"
+          nix build -L --out-link "$RUNNER_TEMP/package" --no-update-lock-file ".#$PACKAGE"
           echo "$PACKAGE" > ~/.built-package
+      # Only this step sees the token. Pull requests from forks do not get it.
+      - if: matrix.cache && steps.built.outputs.cache-hit != 'true'
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          if [[ -z $CACHIX_AUTH_TOKEN ]]; then
+            echo "::warning::CACHIX_AUTH_TOKEN is not available, so the package is not published."
+            exit 0
+          fi
+          nix run --no-update-lock-file --inputs-from . nixpkgs#cachix -- \
+            push "$CACHIX_CACHE" "$(readlink -f "$RUNNER_TEMP/package")"
 
   # The only check that branch protection requires. It always reports a result,
   # also when there is nothing to build or an earlier job fails.
@@ -133,7 +156,8 @@ jobs:
         run: |
           echo "evaluate=$EVALUATE tests=$TESTS bootstrap=$BOOTSTRAP affected=$AFFECTED build=$BUILD packages=$PACKAGES"
           [[ $EVALUATE == success && $TESTS == success ]] || exit 1
-          # The setup is tested and packages are built for pull requests only.
+          # The setup is tested for pull requests only, and a gap in the binary
+          # cache does not make master wrong.
           [[ $EVENT == push ]] && exit 0
           [[ $BOOTSTRAP == success ]] || exit 1
           [[ $AFFECTED == success ]] || exit 1

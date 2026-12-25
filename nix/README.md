@@ -308,20 +308,20 @@ It does not cover:
 ## Continuous integration
 
 [`ci.yml`](../.github/workflows/ci.yml) runs on every pull request and on every
-push to `master`. It needs no secrets: evaluation never decrypts SOPS files, and
-all flake inputs are public.
+push to `master`. Evaluation never decrypts SOPS files, and all flake inputs are
+public. The only secret is `CACHIX_AUTH_TOKEN`, for the [binary cache](#binary-cache).
 
 | Job | What it does |
 | --- | --- |
 | Format and evaluate | `make check` |
 | Tests | `make check-tests` |
 | Bootstrap Arch Linux | Pull requests only. [`make bootstrap` in a container](#arch-bootstrap) |
-| Build `<package>` | Pull requests only. Builds each local package whose derivation differs from `master` |
+| Build `<package>` | On pull requests, builds each local package whose derivation differs from `master`. On `master`, builds what the [binary cache](#binary-cache) lacks |
 | CI | Combines the results above. Branch protection should require only this check |
 
 [`affected-packages.sh`](scripts/affected-packages.sh) compares derivations, so a
 change in `flake.lock`, the overlay or a shared helper counts too. Unfree
-packages are built as well, and their results are not published anywhere. The
+packages are built as well, but never published. The
 only exception is `helvetica-255`: its download site blocks automated clients.
 CI shows a warning when that package changes. Exceptions are listed in the
 script. CI never builds whole systems, nor upstream packages adjusted in the
@@ -335,6 +335,30 @@ because GitHub does not start workflows for that pull request on its own. The
 "Allow GitHub Actions to create and approve pull requests" under
 Settings > Actions > General. GitHub pauses schedules after 60 days without
 repository activity.
+
+### Binary cache
+
+CI publishes the packages in
+[`cached-packages.json`](scripts/cached-packages.json) to
+<https://gakawarstone.cachix.org>, so the laptop downloads them instead of compiling
+them. The cache is public: list only packages whose license allows redistribution.
+
+Pull requests publish what they build. After a merge, `master` builds whatever is
+still missing. Update the laptop once CI has finished, otherwise it compiles
+the missing packages itself.
+
+[`base.nix`](modules/system/base.nix) enables the cache on NixOS. Until such a
+generation is active, `make switch` builds with sudo to use the cache anyway.
+
+On Arch, add these settings to `/etc/nix/nix.conf` and restart `nix-daemon`:
+
+```ini
+extra-substituters = https://gakawarstone.cachix.org
+extra-trusted-public-keys = gakawarstone.cachix.org-1:/7OF/5iTdONA4XPxuCK3jgPORZ6gqVhorrIMn4btW84=
+```
+
+To replace an expired token, create one with write access in the cache's settings
+and run `gh secret set CACHIX_AUTH_TOKEN`.
 
 ## Java development
 

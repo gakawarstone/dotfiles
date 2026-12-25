@@ -15,6 +15,9 @@ configuration=$2
 shift 2
 case $action in build|switch|rollback) ;; *) usage ;; esac
 root=${DOTFILES_TEST_ROOT:-}
+# The same cache as in nix/modules/system/base.nix.
+cache_url=https://gakawarstone.cachix.org
+cache_key=gakawarstone.cachix.org-1:/7OF/5iTdONA4XPxuCK3jgPORZ6gqVhorrIMn4btW84=
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
 if [[ $configuration == *@* ]]; then
@@ -101,7 +104,15 @@ if [[ $action == switch ]]; then
     work_dir=$(mktemp -d)
     trap 'rm -rf -- "$work_dir"' EXIT
     # The link keeps the result from being garbage collected before activation.
-    nix build --no-update-lock-file --out-link "$work_dir/generation" "$attribute" "$@"
+    build=(nix build --no-update-lock-file --out-link "$work_dir/generation" "$attribute" "$@")
+    # Until a generation with the binary cache is active, only root may add it.
+    substituters=$(nix config show substituters)
+    if [[ $kind == nixos && $substituters != *"$cache_url"* ]]; then
+        printf 'This system does not use %s yet. Building with sudo to download from it.\n' "$cache_url"
+        build=(sudo "${build[@]}" --option extra-substituters "$cache_url"
+            --option extra-trusted-public-keys "$cache_key")
+    fi
+    "${build[@]}"
     new=$(readlink -f -- "$work_dir/generation")
     show_changes "$current" "$new"
     [[ ! -v DRY_RUN ]] || finish_dry_run
