@@ -4,12 +4,15 @@ return {
     menu = "wofi --show run",
     lockscreen = "lock",
     screen = "screen area",
-    -- Plain Hyprland does not start graphical-session.target.
-    start_activity_watcher = [[
-        if systemctl --user --quiet is-enabled awatcher.service &&
-            ! (command -v uwsm >/dev/null && uwsm check is-active); then
-            systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE &&
-                systemctl --user restart awatcher.service
+    -- Plain Hyprland before 0.57 does not start graphical-session.target.
+    start_session_services = [[
+        if ! (command -v uwsm >/dev/null && uwsm check is-active) &&
+            systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE; then
+            for service in awatcher.service hypridle.service; do
+                if systemctl --user --quiet is-enabled "$service"; then
+                    systemctl --user restart "$service"
+                fi
+            done
         fi
     ]],
 }

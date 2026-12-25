@@ -1,2 +1,25 @@
 #!/usr/bin/env bash
-exec swaylock --daemonize --color 1e1e2e
+set -euo pipefail
+
+theme="${DOTFILES_THEME_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-theme}/current/swaylock.conf"
+
+# On Arch, only the system build accepts the password: the one from Nix cannot
+# use the system's PAM. NixOS has no such path and takes swaylock from PATH.
+swaylock=/usr/bin/swaylock
+[[ -x $swaylock ]] || swaylock=swaylock
+
+# Two calls at once, such as the idle timer and suspend, wait for each other.
+# Each returns only when the screen is locked, by itself or by the other one.
+exec {guard}>"${XDG_RUNTIME_DIR:?}/dotfiles-lock.guard"
+flock "$guard"
+
+if pgrep -u "$UID" -x swaylock >/dev/null; then
+    exit 0
+fi
+
+# swaylock keeps running after this script and must not hold the guard.
+if [[ -r $theme ]] && "$swaylock" --daemonize --config "$theme" {guard}>&-; then
+    exit 0
+fi
+# A missing or broken theme must not leave the screen open.
+exec "$swaylock" --daemonize --config /dev/null --color 1e1e2e {guard}>&-

@@ -76,6 +76,28 @@ hl.window_rule({
     scrolling_width = 1.0,
 })
 
+-- Hyprland does not see gamepads, so a game played with one looks idle.
+hl.window_rule({
+    name = "keep-awake-game",
+    match = { class = "^(steam_app_.*|steam_proton|gamescope|.*\\.exe)$" },
+    idle_inhibit = "focus",
+})
+
+-- Films and games, including Remote Play and games without a known class.
+hl.window_rule({
+    name = "keep-awake-fullscreen",
+    match = { fullscreen = true },
+    idle_inhibit = "fullscreen",
+})
+
+-- With PS5 PRO HDMI, the picture comes over the cable and this window only
+-- forwards the controller, so it need not be fullscreen or focused.
+hl.window_rule({
+    name = "keep-awake-remote-play",
+    match = { class = "^(chiaki-ng|chiaki-ng-framegen|io\\.github\\.streetpea\\.Chiaki4deck)$" },
+    idle_inhibit = "always",
+})
+
 -- Show the frozen screen from bins/screen at once, without a fade over live popups.
 hl.layer_rule({
     name = "screenshot-freeze",

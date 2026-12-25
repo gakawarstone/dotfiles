@@ -70,6 +70,11 @@ hl.config({
     misc = {
         force_default_wallpaper = 0,
         disable_hyprland_logo = false,
+        -- hypridle turns the monitors on again. These work without it.
+        mouse_move_enables_dpms = true,
+        key_press_enables_dpms = true,
+        -- Run "lock" from another TTY if swaylock crashes.
+        allow_session_lock_restore = true,
     },
 
     input = {
@@ -123,6 +128,7 @@ hl.bind(mainMod .. " + SHIFT + Return", hl.dsp.exec_cmd(programs.terminal))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(programs.screen))
 hl.bind(mainMod .. " + C", hl.dsp.window.close())
 hl.bind(mainMod .. " + M", hl.dsp.exit())
+hl.bind(mainMod .. " + Escape", hl.dsp.exec_cmd(programs.lockscreen))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(programs.file_manager))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd(programs.menu))
@@ -165,7 +171,7 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
-hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("systemctl suspend"), { locked = true })
+-- logind suspends on lid close, and hypridle locks the screen before that.
 hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd(programs.lockscreen), { locked = true })
 
 require("scrolling")

@@ -11,6 +11,12 @@
     blueman.enable = true;
     power-profiles-daemon.enable = true;
     upower.enable = true;
+    # Only logind handles the lid, also with an external monitor. Hypridle locks
+    # the screen first and suspends an idle session (home/gws/desktop/idle.nix).
+    logind.settings.Login = {
+      HandleLidSwitch = "suspend";
+      HandleLidSwitchDocked = "suspend";
+    };
   };
   hardware.bluetooth = {
     enable = true;

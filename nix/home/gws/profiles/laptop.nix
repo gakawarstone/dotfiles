@@ -13,6 +13,7 @@
   ];
 
   dotfiles.defaultApps.profile = "laptop";
+  dotfiles.idle.suspendOnBattery = true;
   home.stateVersion = "26.05";
   home.sessionVariables = {
     EDITOR = "nvim";
