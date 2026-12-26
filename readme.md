@@ -138,6 +138,7 @@ profile on first launch. See the [Zen setup](configs/zen/readme.md).
 - Add an application config under `configs/` and connect it through a Home Manager module.
 - Add a personal command under `bins/` and install it through a Home Manager module.
 - Use [`scripts/clean.sh`](scripts/clean.sh) for Nix garbage collection.
+- Run `make eval` to [score recurring failures](docs/eval.md) without applying changes.
 - See the [test commands](nix/README.md#tests) for flake checks and local scenarios.
 
 For the PS5 PRO launcher, local wake-up, and the patched Chiaki-ng Flatpak,
