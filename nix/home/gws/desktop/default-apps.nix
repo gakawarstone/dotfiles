@@ -47,6 +47,7 @@ let
       "application/x-extension-xht"
     ]
     // forTypes "PortProton.desktop" [
+      "application/vnd.microsoft.portable-executable"
       "application/x-ms-dos-executable"
       "application/x-wine-extension-msp"
       "application/x-msi"
