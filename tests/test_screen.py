@@ -24,7 +24,17 @@ class ScreenTests(unittest.TestCase):
         self.command("slurp", 'printf "10,20 100x80\\n"')
         self.command("grim", 'printf "%s\\n" "$*" > "$TEST_HOME/grim-args"; printf new > "${@: -1}"')
         self.command("wl-copy", 'cat > "$TEST_HOME/clipboard"')
-        self.command("hyprpicker", 'echo $$ > "$TEST_HOME/freeze-pid"; exec sleep 30')
+        # The fake picker is ready as soon as it publishes its PID. Let it
+        # keep running until the screenshot script stops it.
+        sleep = shutil.which("sleep")
+        self.command("hyprpicker", f'echo $$ > "$TEST_HOME/freeze-pid"; exec "{sleep}" 30')
+        self.command("sleep", f'''
+            for attempt in {{1..100}}; do
+                [[ -s "$TEST_HOME/freeze-pid" ]] && exit 0
+                "{sleep}" 0.01
+            done
+            exit 1
+        ''')
 
     def command(self, name, body):
         path = self.bin / name
@@ -32,6 +42,7 @@ class ScreenTests(unittest.TestCase):
         path.chmod(0o755)
 
     def run_screen(self, mode):
+        (self.home / "freeze-pid").unlink(missing_ok=True)
         return subprocess.run([self.bash, str(SCRIPT), mode], env=self.env,
                               capture_output=True, text=True)
 

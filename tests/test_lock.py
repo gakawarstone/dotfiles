@@ -43,7 +43,7 @@ class LockTests(unittest.TestCase):
 
     def swaylock(self, before=""):
         self.command("swaylock", f'echo "$*" >> "{self.calls}"\n{before}\n'
-                                 f'sleep 0.2; : > "{self.home}/locked"')
+                                 f': > "{self.home}/locked"')
 
     def start(self):
         return subprocess.Popen(["bash", str(self.script)], env=self.env)
@@ -53,6 +53,8 @@ class LockTests(unittest.TestCase):
         self.assertEqual(self.calls.read_text(), f"--daemonize --config {self.config}\n")
 
     def test_parallel_calls_start_one_locker_and_return_when_locked(self):
+        # Only this case needs other callers to arrive while the locker starts.
+        self.swaylock("sleep 0.2")
         processes = [self.start() for _ in range(4)]
         for process in processes:
             self.assertEqual(process.wait(10), 0)
