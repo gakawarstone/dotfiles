@@ -23,11 +23,18 @@ derivations() {
       (removeAttrs packages [ "home-manager" "nixos-rebuild" ])'
 }
 
-head_drvs=$(derivations "git+file://$root")
+# Evaluate the two independent package sets together. A failed head evaluation
+# must still fail CI, while a failed base means we build everything.
+head_file=$(mktemp)
+trap 'rm -f "$head_file"' EXIT
+derivations "git+file://$root" > "$head_file" &
+head_pid=$!
 if ! base_drvs=$(derivations "git+file://$root?rev=$base"); then
   echo "Cannot evaluate $base, so every package counts as affected." >&2
   base_drvs='{}'
 fi
+wait "$head_pid"
+head_drvs=$(<"$head_file")
 
 affected=$(jq --compact-output --null-input \
   --argjson base "$base_drvs" --argjson head "$head_drvs" \
