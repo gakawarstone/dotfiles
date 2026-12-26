@@ -4,7 +4,6 @@ return {
     menu = "wofi --show run",
     lockscreen = "lock",
     screen = "screen area",
-    screen_monitor = "screen monitor",
     -- Plain Hyprland before 0.57 does not start graphical-session.target.
     start_session_services = [[
         if ! (command -v uwsm >/dev/null && uwsm check is-active) &&

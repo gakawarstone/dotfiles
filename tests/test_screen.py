@@ -21,7 +21,7 @@ class ScreenTests(unittest.TestCase):
         self.assertIsNotNone(self.bash, "Bash is required")
         self.env = dict(os.environ, HOME=str(self.home), XDG_SESSION_TYPE="wayland",
                         PATH=f"{self.bin}:{os.environ['PATH']}", TEST_HOME=str(self.home))
-        self.command("slurp", 'printf "10,20 100x80\\n"')
+        self.command("slurp", 'printf "10 20 100 80 DP-1\\n"')
         self.command("grim", 'printf "%s\\n" "$*" > "$TEST_HOME/grim-args"; printf new > "${@: -1}"')
         self.command("wl-copy", 'cat > "$TEST_HOME/clipboard"')
         # The fake picker is ready as soon as it publishes its PID. Let it
@@ -50,22 +50,24 @@ class ScreenTests(unittest.TestCase):
         result = self.run_screen("area")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.home / "clipboard").read_text(), "new")
-        self.assertIn("-g 11,21 98x78", (self.home / "grim-args").read_text())
+        self.assertIn("-g 10,20 100x80", (self.home / "grim-args").read_text())
 
-    def test_monitor_captures_only_the_focused_monitor(self):
-        self.command("hyprctl", """echo '[{"name":"DP-1","focused":false},{"name":"HDMI-A-1","focused":true}]'""")
-        result = self.run_screen("monitor")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.home / "clipboard").read_text(), "new")
-        self.assertIn("-o HDMI-A-1 ", (self.home / "grim-args").read_text())
-        self.assertFalse((self.home / "freeze-pid").exists())
+    def test_click_captures_the_monitor_under_the_cursor(self):
+        # slurp 1.5 cancels a click unless -o offers the monitors.
+        for selection, target in (("2560 0 2560 1440", "-g 2560,0 2560x1440 "),
+                                  ("2600 20 4 9", "-o HDMI-A-1 ")):
+            with self.subTest(selection=selection):
+                self.command("slurp", f'[[ "$1" == -o ]] && printf "{selection} HDMI-A-1\\n"')
+                result = self.run_screen("area")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(target, (self.home / "grim-args").read_text())
+                self.assertEqual((self.home / "clipboard").read_text(), "new")
+                self.assert_unfrozen()
 
-    def test_monitor_fails_without_a_focused_monitor(self):
-        for body in ("echo '[]'", "exit 1"):
-            self.command("hyprctl", body)
-            self.assertNotEqual(self.run_screen("monitor").returncode, 0)
-            self.assertFalse((self.home / "grim-args").exists())
-            self.assertFalse((self.home / "clipboard").exists())
+    def test_thin_selection_is_still_an_area(self):
+        self.command("slurp", 'printf "10 20 100 5 DP-1\\n"')
+        self.assertEqual(self.run_screen("area").returncode, 0)
+        self.assertIn("-g 10,20 100x5 ", (self.home / "grim-args").read_text())
 
     def assert_unfrozen(self):
         pid = int((self.home / "freeze-pid").read_text())
@@ -74,7 +76,7 @@ class ScreenTests(unittest.TestCase):
 
     def test_area_is_selected_and_captured_while_frozen(self):
         frozen = 'kill -0 "$(cat "$TEST_HOME/freeze-pid")" || exit 1; '
-        self.command("slurp", frozen + 'printf "10,20 100x80\\n"')
+        self.command("slurp", frozen + 'printf "10 20 100 80 DP-1\\n"')
         self.command("grim", frozen + 'printf new > "${@: -1}"')
         result = self.run_screen("area")
         self.assertEqual(result.returncode, 0, result.stderr)
