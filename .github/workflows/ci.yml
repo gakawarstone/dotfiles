@@ -51,18 +51,11 @@ jobs:
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - run: make check-tests
 
-  # Arch Linux is a rolling release, so this also notices when it breaks the setup.
   bootstrap:
-    name: Bootstrap Arch Linux
     if: github.event_name != 'push'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.ref }}
-          persist-credentials: false
-      - run: bash tests/bootstrap/run.sh
+    uses: ./.github/workflows/bootstrap.yml
+    with:
+      ref: ${{ inputs.ref }}
 
   # On master, this finds the packages that the binary cache lacks instead.
   affected:
@@ -156,8 +149,7 @@ jobs:
         run: |
           echo "evaluate=$EVALUATE tests=$TESTS bootstrap=$BOOTSTRAP affected=$AFFECTED build=$BUILD packages=$PACKAGES"
           [[ $EVALUATE == success && $TESTS == success ]] || exit 1
-          # The setup is tested for pull requests only, and a gap in the binary
-          # cache does not make master wrong.
+          # A push skips bootstrap and may still need to fill the binary cache.
           [[ $EVENT == push ]] && exit 0
           [[ $BOOTSTRAP == success ]] || exit 1
           [[ $AFFECTED == success ]] || exit 1
