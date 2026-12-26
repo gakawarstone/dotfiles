@@ -1,5 +1,5 @@
-// Reads web pages with fcb, the Blood port of Firecrawl Local. fcb cannot search,
-// so web_search from pi-web-access stays the way to find pages.
+// Reads web pages with fcb, the Blood port of Firecrawl Local. fcb cannot search
+// the web, only read known URLs and list or save the pages of a known site.
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -54,10 +54,6 @@ export default function (pi: ExtensionAPI) {
     label: "Firecrawl Scrape",
     description: `Read one public web page as Markdown. It does not run JavaScript. ${limits}`,
     promptSnippet: "Read a web page as Markdown",
-    promptGuidelines: [
-      "Use firecrawl_scrape instead of fetch_content to read web pages, including pages found with web_search.",
-      "Use fetch_content for GitHub repositories, YouTube videos and PDFs, and when firecrawl_scrape fails or returns an incomplete page.",
-    ],
     parameters: Type.Object({
       url: Type.String({ description: "Page URL" }),
       fullPage: Type.Optional(

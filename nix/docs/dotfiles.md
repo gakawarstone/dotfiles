@@ -162,10 +162,9 @@ Some parts are installed by their own tools:
 Pi reads web pages with `fcb` from
 [firecrawl-blood](https://github.com/kllymx/firecrawl-blood) through the
 `firecrawl_scrape`, `firecrawl_map` and `firecrawl_crawl` tools. `fcb` cannot
-search the web, so keep `pi-web-access` installed for `web_search`. Its
-`fetch_content` tool also reads GitHub, YouTube, PDFs and pages that `fcb` cannot
-load. The Nix package turns off the upstream retry through Firecrawl Cloud. Set
-`FIRECRAWL_CLOUD=on` to allow it. The rest of `~/.pi` stays local.
+search the web, so Pi needs a known URL to start from. The Nix package turns off
+the upstream retry through Firecrawl Cloud. Set `FIRECRAWL_CLOUD=on` to allow it.
+The rest of `~/.pi` stays local.
 
 Before the first activation on each machine:
 
