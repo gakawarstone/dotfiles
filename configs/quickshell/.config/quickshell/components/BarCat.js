@@ -10,6 +10,8 @@ const durations = {
     wave: 3.2, knead: 5, laser: 7.2
 };
 
+const sceneDurations = { agent: 11, ball: 8, rope: 9 };
+
 function el(x, y, rx, ry, color) {
     g.fillStyle = color;
     g.beginPath();
@@ -355,21 +357,22 @@ function butterfly(t, age) {
 }
 
 function robot(t, o) {
+    const shell = o.claude ? C.accent : C.robot;
     const jump = o.done ? abs(sin(t * 7)) * 3.5 : 0;
     const tap = o.typing ? sin(t * 14) : 0;
     at(0, -jump, 0, () => {
         line([[-2, -3], [-2, -0.8]], C.laptopBase, 1.6);
         line([[2, -3], [2, -0.8]], C.laptopBase, 1.6);
-        box(-3.6, -8, 7.2, 5.6, 1.6, C.robot);
-        el(0, -5.2, 1.1, 1.1, o.done ? C.success : C.accent);
+        box(-3.6, -8, 7.2, 5.6, 1.6, shell);
+        el(0, -5.2, 1.1, 1.1, o.done ? C.success : o.claude ? C.letter : C.accent);
         // The arms type on the terminal, and go up when the task is done.
-        line([[3.4, -6.4], [6.4, o.done ? -11 : -6 + tap]], C.laptopBase, 1.4);
+        line([[3.4, -6.4], [6.4, o.hand ?? (o.done ? -11 : -6 + tap)]], C.laptopBase, 1.4);
         line([[-3.4, -6.4], o.done ? [-6.4, -11] : o.typing ? [5.2, -4.4 - tap] : [-4.6, -3.6]], C.laptopBase, 1.4);
         line([[0, -15.5], [0, -18]], C.laptopBase, 1);
         el(0, -18.4, 1.3, 1.3, o.typing && t % 0.8 < 0.4 ? C.accent : C.success);
-        box(-5, -16, 10, 7.4, 2.4, C.robot);
+        box(-5, -16, 10, 7.4, o.claude ? 0.8 : 2.4, shell);
         box(-3.8, -14.6, 7.6, 4.4, 1.7, C.ink);
-        const look = o.typing ? 0.7 : o.done ? 0 : -0.7;
+        const look = o.typing || o.hand !== undefined ? 0.7 : o.done ? 0 : -0.7;
         for (const x of [-1.7, 1.7]) {
             if (o.done)
                 shape(`M${x - 1},-12 Q${x},-13.8 ${x + 1},-12`, null, C.success, 0.9);
@@ -408,7 +411,7 @@ function terminal(age, o) {
 
 // The cat gives a task, a small robot writes the code, and both are glad.
 function agent(t, age, o) {
-    const cycle = age % 11;
+    const cycle = age % sceneDurations.agent;
     const typing = max(0, min(cycle, 8.5) - 2);
     const done = max(0, cycle - 8.5);
     const point = cycle < 2;
@@ -427,6 +430,43 @@ function agent(t, age, o) {
     at(3.6, 0, 0, () => robot(t, { typing: typing > 0 && !done, done: done > 0 }));
 }
 
+// Claude and Codex face inward, with their hands 18 units from the cat.
+function teammates(t, hand) {
+    for (const side of [-1, 1])
+        at(side * 24.4, 0, 0, () => robot(t, { claude: side < 0, hand: hand(side) }), side > 0);
+}
+
+function ball(t, age, o) {
+    const x = 17 * sin(age * PI / 2);
+    const reach = abs(x) / 17;
+    const kick = max(0, 1 - abs(abs(x) - 4) / 4);
+    teammates(t, side => -7 + 4 * max(0, side * x / 17) ** 4);
+    sit(t, { shut: o.shut, ear: o.ear, headphones: o.headphones, look: x / 12, sway: x / 22, step: -Math.sign(x) * 2.8 * kick });
+    // The ball hops once on either side of the cat's paws.
+    at(x, -3.1 - 12 * reach * (1 - reach), x / 3, () => {
+        el(0, 0, 3, 3, C.yarn);
+        shape("M-2.6,-1 Q0,1 2.6,-1", null, C.muzzle, 1.1);
+    });
+}
+
+function rope(t, age, o) {
+    const phase = age * 2 * PI / 1.5;
+    const hand = -9 - 2 * cos(phase);
+    const middle = -14 - 13 * cos(phase);
+    const jump = max(0, -cos(phase));
+    const drawRope = () => shape(`M-18,${hand} Q0,${2 * middle - hand} 18,${hand}`, null, C.noteLeft, 1.3);
+    teammates(t, () => hand);
+    // The rope passes in front on the way down and behind on the way up.
+    if (sin(phase) <= 0)
+        drawRope();
+    at(0, -4 * jump, 0, () => {
+        g.scale(1, 0.86);
+        sit(t, { headphones: o.headphones, happy: true, shut: jump > 0.5 || o.shut, ear: jump * 0.25 });
+    });
+    if (sin(phase) > 0)
+        drawRope();
+}
+
 // Horizontal head position in each drawing, relative to the canvas center.
 function headX(pose, left) {
     const side = left ? -1 : 1;
@@ -442,7 +482,7 @@ function headX(pose, left) {
     }
 }
 
-// pose: walk, run, sit, music, focus, agent, letter, sleep or a key of durations.
+// pose: walk, run, sit, music, focus, letter, sleep or a key of durations or sceneDurations.
 // age: seconds since the pose started.
 function paint(ctx, colors, t, pose, age, options) {
     g = ctx;
@@ -471,6 +511,10 @@ function paint(ctx, colors, t, pose, age, options) {
         at(0, 0, 0, () => yarn(t, age), options.left);
     } else if (pose === "butterfly") {
         butterfly(t, age);
+    } else if (pose === "ball") {
+        ball(t, age, { shut, ear, headphones: options.headphones });
+    } else if (pose === "rope") {
+        rope(t, age, { shut, headphones: options.headphones });
     } else if (pose === "agent") {
         agent(t, age, { shut, ear, headphones: options.headphones });
     } else if (pose === "sleep") {

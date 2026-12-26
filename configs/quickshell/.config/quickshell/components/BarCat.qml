@@ -34,10 +34,18 @@ Item {
         : resting || idle.isIdle ? "sleep"
         : "sit"
 
+    // Continue the rotation even across short visits to T3 Code.
+    property string agentScene: "agent"
+    function nextScene(): void {
+        const scenes = Object.keys(Cat.sceneDurations);
+        agentScene = scenes[(scenes.indexOf(agentScene) + 1) % scenes.length];
+    }
+
     // What the cat does between walks when nothing else happens.
     property string trick: ""
     property string lastTrick: ""
     readonly property string pose: walking ? (running ? "run" : "walk")
+        : activity === "agent" ? agentScene
         : activity === "sit" && trick ? trick : activity
 
     property bool placed: false
@@ -97,6 +105,8 @@ Item {
     Component.onCompleted: place()
     onPoseChanged: poseStart = time
     onActivityChanged: {
+        if (activity === "agent")
+            nextScene();
         trick = "";
         if (activity !== "letter")
             target = position;
@@ -149,6 +159,8 @@ Item {
             } else if (root.delivering && !delivered.running) {
                 delivered.start();
             }
+            if (root.activity === "agent" && root.time - root.poseStart >= Cat.sceneDurations[root.pose])
+                root.nextScene();
             if (root.trick && root.time - root.poseStart >= Cat.durations[root.trick])
                 root.trick = "";
             canvas.advance();
@@ -209,7 +221,7 @@ Item {
             const pose = root.pose;
             const left = root.facingLeft;
             const letter = pose === "walk" && root.delivering;
-            const headphones = (pose === "agent" || pose === "focus") && root.playing;
+            const headphones = (root.activity === "agent" || pose === "focus") && root.playing;
             if (live.pose !== pose || live.facingLeft !== left || live.letter !== letter || live.headphones !== headphones) {
                 // Coalesce rapid changes without replacing a visible frame.
                 if (transition.running)
