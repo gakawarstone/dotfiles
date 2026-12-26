@@ -105,6 +105,13 @@ hl.layer_rule({
     no_anim = true,
 })
 
+-- Remove the slurp overlay at once, so that it does not fade out in the capture.
+hl.layer_rule({
+    name = "screenshot-selection",
+    match = { namespace = "^selection$" },
+    no_anim = true,
+})
+
 -- The editable checkout can be loaded before the first Home Manager switch.
 local config = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")
 local game_rules = loadfile(config .. "/dotfiles/game-rules.lua")
