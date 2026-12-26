@@ -1,5 +1,5 @@
 ---
-name: pitch
+name: one-by-one
 description: Use when the user wants to review suggested improvements one at a time and decide which to implement.
 ---
 
