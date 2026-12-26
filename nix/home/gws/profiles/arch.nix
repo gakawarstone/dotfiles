@@ -3,6 +3,7 @@
   imports = [
     ./common.nix
     ../desktop/arch-commands.nix
+    ../desktop/pc-audio.nix
     ../apps/local-models
     ../arch-fonts.nix
     ../arch-mobile-screen.nix
