@@ -161,6 +161,23 @@ class NixosTests(MachineTestCase):
         self.assertNotEqual(self.make("switch").returncode, 0)
         self.assertEqual(self.calls("sudo"), [])
 
+    def test_only_successful_activation_restarts_the_running_panel(self):
+        self.nixos()
+        self.env["WAYLAND_DISPLAY"] = "test"
+        self.command("qs", """if [ "$1" = list ]; then echo '[{"pid":42}]'; fi""")
+        for action in ("switch", "rollback"):
+            with self.subTest(action=action):
+                self.log.write_text("")
+                self.command("nixos-rebuild", "exit 1")
+                self.assertNotEqual(self.make(action).returncode, 0)
+                self.assertEqual(self.calls("qs"), [])
+                self.command("nixos-rebuild", "")
+                self.assertEqual(self.make(action, "DRY_RUN=1").returncode, 0)
+                self.assertEqual(self.calls("qs"), [])
+                result = self.make(action)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.calls("qs"), ["qs list --json", "qs kill", "qs --daemonize"])
+
     def test_rollback_selects_the_newest_earlier_generation(self):
         self.nixos()
         result = self.make("rollback")
