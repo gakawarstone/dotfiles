@@ -28,7 +28,8 @@ unfreeze_screen() {
 
 capture_wayland() {
     local path=~/Images/screenshot.png
-    local selection geometry
+    local selection x y width height monitor
+    local target=()
 
     if [ "$1" = "root" ]; then
         grim -t png "$path" || return 1
@@ -38,14 +39,17 @@ capture_wayland() {
             return 1
         fi
         freeze_screen
-        selection=$(slurp) || return 1
+        # With -o, a click selects the monitor under the cursor.
+        selection=$(slurp -o -f "%x %y %w %h %o") || return 1
         [ -n "$selection" ] || return 1
-        geometry=$(printf '%s\n' "$selection" | awk '{
-            split($1, a, ",");
-            split($2, b, "x");
-            printf "%d,%d %dx%d", a[1]+1, a[2]+1, b[1]-2, b[2]-2
-        }') || return 1
-        grim -t png -g "$geometry" "$path" || return 1
+        read -r x y width height monitor <<< "$selection"
+        # A few pixels are a click during which the mouse moved.
+        if ((width < 10 && height < 10)); then
+            target=(-o "$monitor")
+        else
+            target=(-g "$x,$y ${width}x$height")
+        fi
+        grim -t png "${target[@]}" "$path" || return 1
         unfreeze_screen
     else
         echo "Usage: screen root|area" >&2
