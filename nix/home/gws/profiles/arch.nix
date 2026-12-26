@@ -17,6 +17,7 @@
   ];
 
   home.packages = [
+    pkgs.photocraft
     # Built from source, which takes too long on the laptop.
     pkgs.deckcraft
     pkgs.gridcraft

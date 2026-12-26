@@ -89,6 +89,7 @@ localPackages
   # The versions above and in ../packages are the fallback for these.
   autoUpdating = final.callPackage ../packages/auto-update { inherit (inputs) nixpkgs; };
   opencode = unstable.opencode;
+  photocraft = withHostNvidia unstable.photocraft;
   pi-coding-agent = unstable.pi-coding-agent;
   # Runs the QEMU and glxinfo from Arch, which can use the NVIDIA driver. The links
   # keep the old qemu-img in the Android SDK from coming first in PATH.
