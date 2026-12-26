@@ -41,6 +41,7 @@ and the [tests](../nix/README.md#tests).
 - [SOPS](../nix/docs/sops.md), [SSH](../nix/docs/ssh.md), [password store](../nix/docs/pass.md)
 - [eduroam](../nix/docs/eduroam.md), [HS Flensburg](../nix/docs/hsflensburg.md)
 - [Shared skills](../nix/docs/shared-skills.md), [IDEA plugins](../nix/docs/idea-plugins.md), [Zen](../configs/zen/readme.md), [Catppuccin userstyles](catppuccin-userstyles.md)
+- [Audio devices](audio-devices.md): names, automatic selection, microphone and codec
 - [Idle lock](idle-lock.md): when the screen locks, what holds it back, how to turn it off
 - [Automatic cleanup](automatic-cleanup.md) of Nix generations, Docker images and the pacman cache
 - [Local models](local-models.md) for llama.cpp on the PC

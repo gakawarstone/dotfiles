@@ -30,12 +30,14 @@ let
       test "$(readlink ${hypr}/theme.conf)" = "${current}/theme.conf"
       test "$(readlink ${hypr}/hyprpaper.conf)" = "${current}/hyprpaper.conf"
       test "$(readlink ${shell}/Theme.qml)" = "${current}/Theme.qml"
+      test -s ${profile.xdg.configFile."wireplumber/wireplumber.conf.d/50-bluetooth.conf".source}
       grep -Fxq '  before_sleep_cmd=lock' ${hypr}/hypridle.conf
       test "$(readlink ${profile.xdg.configFile."foot/theme.ini".source})" = "${current}/foot.ini"
       test "$(readlink ${profile.xdg.configFile."gtk-4.0/gtk.css".source})" = "${current}/gtk.css"
     '';
   editable = arch.xdg.configFile.quickshell.source;
   snapshot = laptop.xdg.configFile.quickshell.source;
+  pcAudio = "wireplumber/wireplumber.conf.d/60-pc-devices.conf";
 in
 pkgs.runCommand "desktop-config" { } ''
   test "${pkgs.lib.boolToString arch.xdg.dataFile."applications/mimeapps.list".enable}" = false
@@ -44,6 +46,9 @@ pkgs.runCommand "desktop-config" { } ''
   # The PC must never suspend itself: containers and agents run on it.
   if grep -Fq suspend ${arch.xdg.configFile.hypr.source}/hypridle.conf; then exit 1; fi
   grep -Fq suspend-on-battery ${laptop.xdg.configFile.hypr.source}/hypridle.conf
+  # Without a microphone of its own, the laptop needs the headset mode in calls.
+  test -s ${arch.xdg.configFile.${pcAudio}.source}
+  test "${pkgs.lib.boolToString (laptop.xdg.configFile ? ${pcAudio})}" = false
   test "$(readlink ${editable}/shell.qml)" = "${arch.home.homeDirectory}/dotfiles/configs/quickshell/.config/quickshell/shell.qml"
   for app in kaufland parcels; do
     test "$(readlink ${editable}/$app/Theme.qml)" = "$(readlink ${editable}/Theme.qml)"
