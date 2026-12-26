@@ -18,6 +18,7 @@ in
     ../apps/claude.nix
     ../apps/codex.nix
     ../desktop
+    ../desktop/audio.nix
     ../desktop/default-apps.nix
     ../desktop/gtk.nix
     ../helium-userstyles.nix
