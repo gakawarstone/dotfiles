@@ -10,7 +10,7 @@ const durations = {
     wave: 3.2, knead: 5, laser: 7.2
 };
 
-const sceneDurations = { agent: 11, ball: 8, rope: 9 };
+const sceneDurations = { agent: 11, ball: 8, rope: 9, orbs: 11 };
 
 function el(x, y, rx, ry, color) {
     g.fillStyle = color;
@@ -357,20 +357,19 @@ function butterfly(t, age) {
 }
 
 function robot(t, o) {
-    const shell = o.claude ? C.accent : C.robot;
     const jump = o.done ? abs(sin(t * 7)) * 3.5 : 0;
     const tap = o.typing ? sin(t * 14) : 0;
     at(0, -jump, 0, () => {
         line([[-2, -3], [-2, -0.8]], C.laptopBase, 1.6);
         line([[2, -3], [2, -0.8]], C.laptopBase, 1.6);
-        box(-3.6, -8, 7.2, 5.6, 1.6, shell);
-        el(0, -5.2, 1.1, 1.1, o.done ? C.success : o.claude ? C.letter : C.accent);
+        box(-3.6, -8, 7.2, 5.6, 1.6, C.robot);
+        el(0, -5.2, 1.1, 1.1, o.done ? C.success : C.accent);
         // The arms type on the terminal, and go up when the task is done.
         line([[3.4, -6.4], [6.4, o.hand ?? (o.done ? -11 : -6 + tap)]], C.laptopBase, 1.4);
         line([[-3.4, -6.4], o.done ? [-6.4, -11] : o.typing ? [5.2, -4.4 - tap] : [-4.6, -3.6]], C.laptopBase, 1.4);
         line([[0, -15.5], [0, -18]], C.laptopBase, 1);
         el(0, -18.4, 1.3, 1.3, o.typing && t % 0.8 < 0.4 ? C.accent : C.success);
-        box(-5, -16, 10, 7.4, o.claude ? 0.8 : 2.4, shell);
+        box(-5, -16, 10, 7.4, 2.4, C.robot);
         box(-3.8, -14.6, 7.6, 4.4, 1.7, C.ink);
         const look = o.typing || o.hand !== undefined ? 0.7 : o.done ? 0 : -0.7;
         for (const x of [-1.7, 1.7]) {
@@ -380,6 +379,18 @@ function robot(t, o) {
                 el(x + look, -12.4, 0.8, 1.1, C.noteLeft);
         }
     });
+}
+
+// Claude's mascot: a wide block with square eyes, stub arms and four legs.
+function clawd(t, hand) {
+    for (const x of [-6.4, -3.8, 0.4, 3])
+        box(x, -4, 1.5, 4, 0.2, C.clawd);
+    box(-8.4, -9, 2.4, 2.8, 0.3, C.clawd);
+    box(4, hand - 1.3, 3, 2.8, 0.3, C.clawd);
+    box(-7, -14, 12, 10.8, 0.5, C.clawd);
+    const shut = t % 3.1 > 2.95;
+    for (const x of [-3.8, 1.6])
+        box(x, shut ? -9.8 : -11, 1.5, shut ? 0.7 : 2.8, 0.1, C.ink);
 }
 
 function terminal(age, o) {
@@ -433,7 +444,7 @@ function agent(t, age, o) {
 // Claude and Codex face inward, with their hands 18 units from the cat.
 function teammates(t, hand) {
     for (const side of [-1, 1])
-        at(side * 24.4, 0, 0, () => robot(t, { claude: side < 0, hand: hand(side) }), side > 0);
+        at(side * 24.4, 0, 0, () => side < 0 ? clawd(t, hand(side)) : robot(t, { hand: hand(side) }), side > 0);
 }
 
 function ball(t, age, o) {
@@ -467,6 +478,96 @@ function rope(t, age, o) {
         drawRope();
 }
 
+// T3boii: an egg-shaped doll with T3 on his forehead.
+// gulp: 0 to 1 while he swallows, suck: 0 to 1 while his lips are pursed.
+function t3boii(t, o) {
+    const step = o.dance ? sin(t * 7) : 0;
+    for (const side of [-1, 1]) {
+        const lift = max(0, side * step) * 1.6;
+        line([[side * 3.6, -6], [side * 3.6, -1 - lift]], C.dollShade, 2.4);
+        el(side * 4.1, -0.9 - lift, 2, 1, C.doll);
+        const hand = o.dance ? [side * 12.4, -17 + side * step * 2.5] : [side * 12, -5.6 + sin(t * 2) * 0.4];
+        line([[side * 9.4, -11], hand], C.dollShade, 2);
+        el(hand[0], hand[1], 1.3, 1.3, C.doll);
+    }
+    at(step * 0.6, -3.6, step * 0.05, () => {
+        g.scale(1 + 0.07 * o.gulp, 1 - 0.05 * o.gulp);
+        shape("M-10.6,-10 C-10.6,-16.6 -6.4,-21.4 0,-21.4 C6.4,-21.4 10.6,-16.6 10.6,-10 C10.6,-3.8 6.2,0 0,0 C-6.2,0 -10.6,-3.8 -10.6,-10 Z",
+            C.doll, C.dollShade, 0.7);
+        const logo = o.glow ? C.stripe : C.ink;
+        line([[-3.7, -18.4], [-0.5, -18.4]], logo, 1.2);
+        line([[-2.1, -18.4], [-2.1, -14.4]], logo, 1.2);
+        shape("M0.9,-18.4 L3.6,-18.4 L2.2,-16.8 C4.2,-16.8 4,-14.4 2.2,-14.4 Q1.2,-14.4 0.7,-15.1", null, logo, 1.1);
+        for (const x of [-4.4, 4.4]) {
+            if (o.shut) {
+                shape(`M${x - 1.8},-10.2 Q${x},-8.8 ${x + 1.8},-10.2`, null, C.dollShade, 1);
+                continue;
+            }
+            el(x, -10.4, 2.3, 1.9, C.dollShade);
+            el(x, -10.3, 1.9, 1.5, "#ffffff");
+            if (o.glow)
+                continue;
+            // Heavy lids keep his sleepy stare.
+            el(x + o.look[0], -9.9 + o.look[1], 1.1, 1.1, C.ink);
+            shape(`M${x - 2.4},-10.5 C${x - 2.2},-13 ${x + 2.2},-13 ${x + 2.4},-10.5 Z`, C.doll);
+            line([[x - 2.1, -10.5], [x + 2.1, -10.5]], C.dollShade, 0.8);
+        }
+        if (o.suck > 0.1) {
+            el(0, -5, 1 + 0.7 * o.suck, 1 + 0.9 * o.suck, C.nose);
+            el(0, -5, 0.5 + 0.7 * o.suck, 0.5 + 0.9 * o.suck, C.ink);
+        } else if (o.dance) {
+            shape("M-2.6,-5.8 Q0,-2.6 2.6,-5.8 Z", C.ink, C.nose, 1.1);
+        } else {
+            shape("M-2.8,-5 Q-1,-6.8 0,-6 Q1,-6.8 2.8,-5 Q0,-2.6 -2.8,-5 Z", C.nose);
+            line([[-2.4, -5], [2.4, -5]], C.ink, 0.6);
+        }
+    });
+}
+
+// T3boii sends orbs out of his forehead, the cat bats them back and he swallows
+// them. After the third one he powers up and both dance.
+function orbs(t, age, o) {
+    const cycle = age % sceneDurations.orbs;
+    const throwing = cycle < 6.9;
+    const phase = cycle % 2.3;
+    const dollX = 16;
+    const forehead = [dollX, -20], paw = [-4.5, -9], mouth = [dollX, -8.6];
+    const out = max(0, min(1, phase / 0.9));
+    const back = max(0, min(1, (phase - 1) / 0.6));
+    const hit = throwing ? envelope(phase - 0.65, 0.7, 0.3) : 0;
+    const [from, to, k] = phase < 1 ? [forehead, paw, out] : [paw, mouth, back];
+    const x = from[0] + (to[0] - from[0]) * k;
+    const y = from[1] + (to[1] - from[1]) * k - 4 * k * (1 - k) * (phase < 1 ? 3 : 7);
+    const flying = throwing && back < 1;
+    const beat = sin(t * 7);
+
+    at(-15, 0, 0, () => sit(t, throwing
+        ? { shut: o.shut, ear: o.ear, headphones: o.headphones, look: 1.2, mirrored: true, paw: hit > 0 ? [6 + 4 * hit, -2 - 6 * hit] : null }
+        : { shut: true, happy: true, headphones: o.headphones, mirrored: true, sway: beat, step: beat * 2.4 }));
+    at(dollX, 0, 0, () => t3boii(t, {
+        shut: o.shut && throwing,
+        look: flying ? [max(-0.8, min(0.8, (x - dollX) / 8)), y < -14 ? -0.4 : 0.2] : [0, 0],
+        suck: throwing ? envelope(phase - 1.05, 0.65, 0.2) : 0,
+        gulp: throwing ? envelope(phase - 1.6, 0.6, 0.25) : 0.5 + 0.5 * beat,
+        dance: !throwing,
+        glow: !throwing
+    }));
+    if (flying) {
+        const size = 2.8 * min(1, out * 4, (1 - back) * 4);
+        el(x, y, size, size, [C.robot, C.clawd, C.success][Math.floor(cycle / 2.3)]);
+        el(x - size * 0.3, y - size * 0.35, size * 0.3, size * 0.25, "#ffffff");
+    }
+    if (!throwing) {
+        for (let i = 0; i < 2; i++) {
+            const rise = (cycle * 0.5 + i / 2) % 1;
+            g.globalAlpha = sin(rise * PI);
+            at(1 + sin(rise * 6 + i * 3) * 2, -8 - rise * 15, 0, () =>
+                shape("M0,2.4 C-5,-1 -2,-3.6 0,-1.2 C2,-3.6 5,-1 0,2.4 Z", C.nose));
+        }
+        g.globalAlpha = 1;
+    }
+}
+
 // Horizontal head position in each drawing, relative to the canvas center.
 function headX(pose, left) {
     const side = left ? -1 : 1;
@@ -477,6 +578,7 @@ function headX(pose, left) {
     case "yarn": return -9 * side;
     case "focus": return -8;
     case "agent": return -16.4;
+    case "orbs": return -15;
     case "sleep": return -5.5;
     default: return 0;
     }
@@ -515,6 +617,8 @@ function paint(ctx, colors, t, pose, age, options) {
         ball(t, age, { shut, ear, headphones: options.headphones });
     } else if (pose === "rope") {
         rope(t, age, { shut, headphones: options.headphones });
+    } else if (pose === "orbs") {
+        orbs(t, age, { shut, ear, headphones: options.headphones });
     } else if (pose === "agent") {
         agent(t, age, { shut, ear, headphones: options.headphones });
     } else if (pose === "sleep") {
