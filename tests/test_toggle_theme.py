@@ -75,8 +75,57 @@ class ToggleThemeTests(unittest.TestCase):
 
     def test_link_failure_stops_switching(self):
         self.command(self.bin / "ln", "exit 1")
+        self.command(self.bin / "sync_okular_theme", 'echo called > "$HOME/called"')
         self.assertNotEqual(self.run_toggle().returncode, 0)
         self.assertEqual(self.current.readlink(), Path("mocha"))
+        self.assertFalse((Path(self.env["HOME"]) / "called").exists())
+
+    def test_failed_portal_write_is_reported(self):
+        self.command(self.bin / "gsettings", '''
+case "$1" in
+    writable) echo true ;;
+    set) echo "$4" > "$HOME/preference"; exit 1 ;;
+esac
+''')
+        result = self.run_toggle()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"gsettings", result.stderr)
+        self.assertEqual((Path(self.env["HOME"]) / "preference").read_text(), "prefer-light\n")
+
+    def test_first_okular_write_fails_but_all_keys_are_attempted(self):
+        helper = SCRIPT.parents[1] / "scripts/sync_okular_theme.sh"
+        (self.bin / "sync_okular_theme").symlink_to(helper)
+        self.command(self.bin / "kwriteconfig6", '''
+echo "$6" >> "$HOME/keys"
+[ "$6" != ColorScheme ]
+''')
+        result = self.run_toggle()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"Okular", result.stderr)
+        self.assertEqual((Path(self.env["HOME"]) / "keys").read_text().splitlines(), [
+            "ColorScheme", "ChangeColors", "RenderMode", "RecolorForeground",
+            "RecolorBackground", "UseCustomBackgroundColor", "BackgroundColor",
+        ])
+
+    def test_reports_multiple_failures_through_last_component(self):
+        (self.shell / "shell.qml").touch()
+        for name in ("sync_okular_theme", "hyprctl", "pkill", "qs"):
+            self.command(self.bin / name, "exit 1")
+        self.command(self.bin / "pgrep", "exit 0")
+        self.command(self.bin / "hyprpaper", "exit 0")
+        result = self.run_toggle()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.current.readlink(), Path("latte"))
+        for name in (b"Okular", b"Hyprland", b"hyprpaper", b"foot", b"Quickshell"):
+            self.assertIn(name, result.stderr)
+
+    def test_skips_unavailable_components(self):
+        (self.bin / "gsettings").unlink()
+        (self.shell / "shell.qml").touch()
+        (self.bin / "sync_okular_theme").symlink_to(SCRIPT.parents[1] / "scripts/sync_okular_theme.sh")
+        result = self.run_toggle()
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, b"")
 
     def test_uses_managed_okular_helper_when_available(self):
         marker = Path(self.env["HOME"]) / "managed-theme"
