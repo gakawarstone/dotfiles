@@ -129,8 +129,20 @@ function sit(t, o) {
         el(3.6, -1.3 - max(0, -step), 2.3, 1.5, C.muzzle);
     at(o.sway || 0, -16.4 + abs(o.sway || 0), (o.sway || 0) * 0.12 + (o.tilt || 0), () => head(o));
     if (o.paw) {
-        line([[4, -7], o.paw], C.stripe, 3.4);
-        el(o.paw[0], o.paw[1], 2.1, 1.8, C.muzzle);
+        const [x, y] = o.paw;
+        // Bend the elbow below the shoulder and shade only the underside.
+        const lift = max(0, min(1, (-y - 2) / 8));
+        const elbowX = (4 + x) / 2 + lift * 4;
+        const elbowY = min(-3, y + 3 + lift * 6);
+        const arm = `M4,-6.6 Q${elbowX},${elbowY} ${x},${y}`;
+        at(0, 0.6, 0, () => shape(arm, null, C.stripe, 3.6));
+        shape(arm, null, C.fur, 3.8);
+        el(x, y, 2.3, o.wave ? 2.3 : 1.8, C.muzzle);
+        if (o.wave) {
+            el(x, y + 0.6, 1.1, 0.8, C.ear);
+            for (const toe of [-1, 0, 1])
+                el(x + toe * 1.2, y - 1 + abs(toe) * 0.5, 0.45, 0.5, C.ear);
+        }
     }
 }
 
@@ -230,8 +242,8 @@ function wave(t, age) {
     const lift = envelope(age, durations.wave, 0.6);
     const swing = sin(age * 8);
     sit(t, {
-        shut: lift > 0.8, happy: true, tilt: -0.1 * lift,
-        paw: [3.6 + lift * (9 + 1.8 * swing), -1.3 - lift * (13 + cos(age * 8))]
+        shut: lift > 0.8, happy: true, tilt: -0.1 * lift, wave: lift > 0.6, mirrored: true,
+        paw: [3.6 + lift * (8.6 + 1.5 * swing), -1.3 - lift * (13 + cos(age * 8))]
     });
 }
 
@@ -251,7 +263,7 @@ function laser(t, age) {
     el(x, y, 2.4, 2.4, C.yarn);
     el(x, y, 1, 1, C.letter);
     sit(t, {
-        look: 1.5, tilt: 0.12 * reach, ear: 0.25 * tap,
+        mirrored: true, look: 1.5, tilt: 0.12 * reach, ear: 0.25 * tap,
         paw: [3.6 + 5 * reach + 6 * tap, -1.3 - 6 * reach + 5.5 * tap]
     });
 }
