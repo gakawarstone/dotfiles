@@ -7,7 +7,7 @@ rules into `~/.config`, so they work with pacman's PipeWire and on NixOS.
 | --- | --- | --- |
 | [50-bluetooth.conf](../configs/wireplumber/.config/wireplumber/wireplumber.conf.d/50-bluetooth.conf) | all | Name and codec of the WH-CH720N, priority of Bluetooth outputs |
 | [50-bluetooth-switch.conf](../configs/pipewire/.config/pipewire/pipewire-pulse.conf.d/50-bluetooth-switch.conf) | all | Switches to Bluetooth headphones on each connection |
-| [60-pc-devices.conf](../configs/wireplumber/.config/wireplumber/wireplumber.conf.d/60-pc-devices.conf) | PC | Names of the PC's devices, speakers, Wave 3 microphone, no headset mode |
+| [60-pc-devices.conf](../configs/wireplumber/.config/wireplumber/wireplumber.conf.d/60-pc-devices.conf) | PC | Wave 3 as the microphone, webcam as its fallback, no headset mode, unused devices hidden |
 
 When the PC moves to NixOS, import [pc-audio.nix](../nix/home/gws/desktop/pc-audio.nix)
 in its new Home Manager profile.
@@ -28,7 +28,7 @@ stay out of the repository and win over the rules:
 - **Volume** is only stored there.
 - **Default device.** An output picked in the panel stays until Bluetooth
   headphones connect. When they disconnect, the last picked output that is still
-  present returns. The speakers follow if none was picked.
+  present returns.
 - **Codec.** A saved profile hides the AAC rule. Select AAC once to replace it.
   `wpctl status` shows the device ID and `pw-cli enum-params <id> EnumProfile`
   the index of the AAC profile:
@@ -41,4 +41,9 @@ stay out of the repository and win over the rules:
 
 This repository is public. Match by model or with a mask. Node names of Bluetooth
 devices contain the MAC address, those of USB devices often the serial number.
-To hide a device, set `node.disabled = true` in its rule.
+To hide a single input or output, set `node.disabled = true` in its rule.
+
+The PC plays only through Bluetooth headphones. Its motherboard jacks and the
+monitors are hidden with `device.disabled = true`, so without headphones only
+PipeWire's silent "Dummy Output" is left. To use wired headphones or speakers,
+remove the first match of that rule and restart WirePlumber.
