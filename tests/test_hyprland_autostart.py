@@ -36,6 +36,12 @@ printf '%s' "$n" > "$TEST_COUNT"
         for name in ('zen-browser', 'legcord', 't3code-nightly'):
             self.command(name, f'printf "{name} %s\\n" "$*" >> "$TEST_LOG"\n')
         self.command('sleep', ':\n')
+        # Exercise the first, second and final poll. A changed timeout must
+        # still fail the poll-count assertions below.
+        self.command('seq', '''\
+[ "$*" = "1 300" ] || exit 1
+echo "1 2 300"
+''')
         self.env = dict(os.environ, PATH=f'{self.bin}:{os.environ["PATH"]}',
                         TEST_LOG=str(self.log), TEST_RESPONSES=str(self.responses),
                         TEST_COUNT=str(self.root / 'count'),
@@ -87,7 +93,7 @@ printf '%s' "$n" > "$TEST_COUNT"
         (self.bin / 't3code-nightly').unlink()
         self.command('t3code', 'printf "t3code %s\\n" "$*" >> "$TEST_LOG"\n')
         # Leave out the real PATH, which may contain t3code-nightly.
-        for tool in ('cat', 'jq', 'seq'):
+        for tool in ('cat', 'jq'):
             (self.bin / tool).symlink_to(shutil.which(tool))
         self.env['PATH'] = str(self.bin)
         result, log = self.run_script('autostart-t3code')
@@ -103,7 +109,7 @@ printf '%s' "$n" > "$TEST_COUNT"
                 (self.root / 'count').unlink(missing_ok=True)
                 self.log.unlink(missing_ok=True)
                 result, log = self.run_script(script)
-                self.assertEqual((self.root / 'count').read_text(), '300')
+                self.assertEqual((self.root / 'count').read_text(), '3')
                 self.assertFalse(any(line.startswith('dispatch ') for line in log))
                 if script == 'autostart-t3code':
                     self.assertEqual(result.returncode, 0, result.stderr)
@@ -117,7 +123,7 @@ printf '%s' "$n" > "$TEST_COUNT"
         result, log = self.run_script('autostart-zen')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('second Zen window', result.stderr)
-        self.assertEqual((self.root / 'count').read_text(), '301')
+        self.assertEqual((self.root / 'count').read_text(), '4')
         self.assertFalse(any(line.startswith('dispatch ') for line in log))
 
     def test_failed_second_zen_launch_stops_without_moving_windows(self):
