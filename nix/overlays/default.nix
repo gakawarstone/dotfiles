@@ -18,7 +18,6 @@ let
   };
   withHostNvidia = final.callPackage ../packages/with-host-nvidia.nix { };
   localPackages = {
-    chatgpt-linux = final.callPackage ../packages/chatgpt-linux.nix { };
     chiller = withHostNvidia (final.callPackage ../packages/chiller { });
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
     deckcraft = withHostNvidia (final.callPackage ../packages/deckcraft.nix { });

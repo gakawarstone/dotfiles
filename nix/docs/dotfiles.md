@@ -155,8 +155,9 @@ Some parts are installed by their own tools:
   new machine, and again when `herdr integration status` reports them as outdated.
   Codex asks to review a new hook before running it.
 - Run `codex plugin marketplace upgrade` once on a new machine to download the
-  WakaTime plugin. `codex plugin list` fails until then. The ChatGPT desktop app
-  supplies the `openai-*` plugins.
+  WakaTime plugin. `codex plugin list` fails until then. The `openai-*` plugins
+  came with the ChatGPT desktop app, which is no longer installed. Machines that
+  had it use their cached copies. A new machine does not get them.
 - `openspec init` generates the `opsx-*` prompts in `~/.codex/prompts`.
 
 Pi reads web pages with `fcb` from
