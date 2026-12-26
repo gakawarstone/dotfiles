@@ -46,7 +46,7 @@ class ToggleThemeTests(unittest.TestCase):
         path.chmod(0o755)
 
     def run_toggle(self):
-        return subprocess.run(["bash", str(SCRIPT)], env=self.env, capture_output=True)
+        return subprocess.run(["bash", str(SCRIPT)], env=self.env, capture_output=True, timeout=10)
 
     def test_switches_all_palettes_without_writing_to_checkout(self):
         legacy = Path(self.env["HOME"]) / "dotfiles/configs/hyprland/.config/hypr/theme.conf"
@@ -109,6 +109,21 @@ class ToggleThemeTests(unittest.TestCase):
                 break
             time.sleep(0.1)
         self.assertTrue(marker.exists())
+
+    def test_stuck_panel_does_not_get_a_duplicate(self):
+        (self.shell / "shell.qml").touch()
+        self.command(self.bin / "sleep", "exit 0")
+        self.command(self.bin / "qs", """
+            case "$1" in
+                list) echo '[{"id":"stuck"}]' ;;
+                kill) exit 0 ;;
+                *) echo started > "$HOME/duplicate" ;;
+            esac
+        """)
+        result = self.run_toggle()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"did not stop", result.stderr)
+        self.assertFalse((Path(self.env["HOME"]) / "duplicate").exists())
 
     def test_waits_for_the_running_panels_to_exit_before_restarting(self):
         calls = self.bin / 'calls'
