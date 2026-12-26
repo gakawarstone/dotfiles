@@ -10,7 +10,6 @@
     zathura
     kdePackages.okular
     klartext
-    chatgpt-linux
     tgsend
   ];
 }
