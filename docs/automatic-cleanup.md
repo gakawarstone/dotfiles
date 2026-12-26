@@ -31,6 +31,9 @@ Volumes are never touched.
 
 - An image starts its 30 days when it is first seen, so nothing is removed in the
   first month.
+- Cleanup removes images by ID without forcing removal, so a tag moved to a
+  newer image cannot cause that image to be deleted. Both cleanup and dry runs
+  skip images with multiple tags, digests or repositories.
 - Two uses go unnoticed: a container that starts and disappears between two hourly
   checks, and an image used only as a base for builds.
 - To keep an image, leave a stopped container: `docker create --name keep-<name> <image>`.

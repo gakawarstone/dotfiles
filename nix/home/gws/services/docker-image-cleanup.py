@@ -86,15 +86,11 @@ def update(state, images, used, now):
     }
 
 
-def remove(image, tags, digests):
-    # Docker refuses an ID that several tags or repositories refer to. Never
-    # force: that would also remove images of stopped containers.
+def has_multiple_references(tags, digests):
+    # A tag and its digest in the same repository can be removed together.
     repositories = {tag.rpartition(":")[0] for tag in tags}
     repositories |= {digest.partition("@")[0] for digest in digests}
-    # A digest left over after removing the tags goes with the next run.
-    by_tag = tags and (len(tags) > 1 or len(repositories) > 1)
-    targets = tags if by_tag else [image]
-    return subprocess.run(["docker", "image", "rm", *targets]).returncode == 0
+    return len(tags) > 1 or len(digests) > 1 or len(repositories) > 1
 
 
 def main():
@@ -126,9 +122,15 @@ def main():
             if now - seen < MAX_AGE:
                 continue
             tags, digests = images[image]
+            if has_multiple_references(tags, digests):
+                continue
             days = int((now - seen) / DAY)
             print(f"{', '.join(tags) or image}: unused for {days} days", flush=True)
-            if not args.dry_run and not remove(image, tags, digests):
+            # Tags can move after inspect. Use only the ID and let Docker
+            # refuse removal if a container or another tag appeared meanwhile.
+            if args.dry_run:
+                continue
+            if subprocess.run(["docker", "image", "rm", image]).returncode:
                 failed = True
         return int(failed)
 

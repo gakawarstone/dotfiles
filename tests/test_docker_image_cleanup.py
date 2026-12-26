@@ -107,10 +107,10 @@ class DockerImageCleanupTest(unittest.TestCase):
             ],
             containers={"c": "used"},
         )
-        self.assertCountEqual(self.removed, ["image rm old", "image rm x:1 y:1"])
+        self.assertCountEqual(self.removed, ["image rm old"])
         self.assertAlmostEqual(self.age("used"), 0, places=2)
 
-    def test_removes_by_tag_when_repositories_differ(self):
+    def test_skips_references_in_different_repositories(self):
         self.write_state({"one": 31, "both": 31, "digest": 31})
         self.run_script(
             "clean",
@@ -122,8 +122,21 @@ class DockerImageCleanupTest(unittest.TestCase):
         )
         self.assertCountEqual(
             self.removed,
-            ["image rm one", "image rm host:5000/b:1", "image rm digest"],
+            ["image rm one", "image rm digest"],
         )
+
+    def test_never_targets_tags_that_could_move_after_inspect(self):
+        self.write_state({"old": 31, "shared": 31, "digests": 31})
+        images = [
+            image("old", ["app:latest"]),
+            image("shared", ["base:latest", "base:stable"]),
+            image("digests", digests=["a@sha256:1", "a@sha256:2"]),
+        ]
+        preview = self.run_script("clean", "--dry-run", images=images)
+        self.assertEqual(preview, "app:latest: unused for 31 days\n")
+        self.assertEqual(self.removed, [])
+        self.assertEqual(self.run_script("clean", images=images), preview)
+        self.assertEqual(self.removed, ["image rm old"])
 
     def test_track_records_usage_without_removing(self):
         self.write_state({"old": 31, "used": 31, "gone": 5})
