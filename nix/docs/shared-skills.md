@@ -7,9 +7,10 @@ Codex and OpenCode read `~/.agents/skills`. Claude Code reads only
 `~/.claude/skills`, so [claude.nix](../home/gws/apps/claude.nix) links every shared
 skill there too.
 
-Codex and Claude Code can select `unslop` automatically. Invoke `grilling`,
-`to-tasks`, `typst` and `wizard` by name. Codex takes this from each skill's
-`agents/openai.yaml`, and Claude Code from `skillOverrides` in
+Codex and Claude Code can select `unslop` automatically. Invoke
+`grill-with-docs`, `grilling`, `to-tasks`, `typst` and `wizard` by name. Codex
+takes this from each skill's `agents/openai.yaml`, and Claude Code from
+`skillOverrides` in
 [shared-settings.json](../../configs/claude/shared-settings.json).
 
 Run `nix flake update gkstack` from the dotfiles root to update the pinned source.
@@ -19,6 +20,13 @@ Home Manager also installs local directories under
 the old local copy of `wizard`. Use only one source per skill. To enable a
 local copy, remove its name from the gkstack list and stage the move into
 `skills/` before rebuilding.
+
+`grill-with-docs` is a local skill adapted from
+[mattpocock/skills](https://github.com/mattpocock/skills) at `688f28b`. It reads the
+installed `grilling` skill as a file, because Claude Code cannot call a skill that
+only the user may invoke. Keep `grilling` enabled with it. Upstream's
+`domain-modeling` skill is bundled as a reference file, so it is not listed as a
+separate skill.
 
 If `~/.agents/skills/unslop` still points to a local checkout, move that link
 to a backup outside the skills directory before the first switch. Remove a
