@@ -52,6 +52,21 @@ class ScreenTests(unittest.TestCase):
         self.assertEqual((self.home / "clipboard").read_text(), "new")
         self.assertIn("-g 11,21 98x78", (self.home / "grim-args").read_text())
 
+    def test_monitor_captures_only_the_focused_monitor(self):
+        self.command("hyprctl", """echo '[{"name":"DP-1","focused":false},{"name":"HDMI-A-1","focused":true}]'""")
+        result = self.run_screen("monitor")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.home / "clipboard").read_text(), "new")
+        self.assertIn("-o HDMI-A-1 ", (self.home / "grim-args").read_text())
+        self.assertFalse((self.home / "freeze-pid").exists())
+
+    def test_monitor_fails_without_a_focused_monitor(self):
+        for body in ("echo '[]'", "exit 1"):
+            self.command("hyprctl", body)
+            self.assertNotEqual(self.run_screen("monitor").returncode, 0)
+            self.assertFalse((self.home / "grim-args").exists())
+            self.assertFalse((self.home / "clipboard").exists())
+
     def assert_unfrozen(self):
         pid = int((self.home / "freeze-pid").read_text())
         with self.assertRaises(ProcessLookupError):

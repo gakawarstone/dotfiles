@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # deps for wayland
-# grim slurp wl-clipboard hyprpicker
+# grim slurp wl-clipboard hyprpicker jq
 
 freeze_pid=""
 
@@ -28,10 +28,16 @@ unfreeze_screen() {
 
 capture_wayland() {
     local path=~/Images/screenshot.png
-    local selection geometry
+    local selection geometry monitor
 
     if [ "$1" = "root" ]; then
         grim -t png "$path" || return 1
+    elif [ "$1" = "monitor" ]; then
+        monitor=$(hyprctl monitors -j | jq -er '.[] | select(.focused).name') || {
+            echo "Error: could not find the focused Hyprland monitor" >&2
+            return 1
+        }
+        grim -t png -o "$monitor" "$path" || return 1
     elif [ "$1" = "area" ]; then
         if ! command -v slurp >/dev/null; then
             echo "Error: slurp is required for area selection in Wayland"
@@ -48,7 +54,7 @@ capture_wayland() {
         grim -t png -g "$geometry" "$path" || return 1
         unfreeze_screen
     else
-        echo "Usage: screen root|area" >&2
+        echo "Usage: screen root|monitor|area" >&2
         return 2
     fi
     wl-copy < "$path"
