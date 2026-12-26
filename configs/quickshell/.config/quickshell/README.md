@@ -68,9 +68,10 @@ A cat walks in the widest free space of the bar and uses the colors of the curre
 theme. It reacts to the desktop, and the first matching state wins:
 
 - A new notification: it carries a letter to the middle of the free space.
-- T3 Code is the active window: it takes turns coding with a robot, playing ball
-  and jumping rope with Claude's mascot and the Codex robot, and batting orbs back
-  to [T3boii](https://t3boii-viewer.vercel.app/), who swallows them and dances.
+- T3 Code is the active window: it takes turns playing ball and jumping rope with
+  the Claude and Codex mascots, batting orbs back to
+  [T3boii](https://t3boii-viewer.vercel.app/), who swallows them and dances, and
+  watching Claude wake Codex and run from him around the cat.
 - Pomodoro is running: it types on a laptop.
 - A player is playing: it listens to music.
 - Pomodoro is on a break, or there was no input for five minutes: it sleeps.

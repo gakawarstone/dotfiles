@@ -10,7 +10,7 @@ const durations = {
     wave: 3.2, knead: 5, laser: 7.2
 };
 
-const sceneDurations = { agent: 11, ball: 8, rope: 9, orbs: 11 };
+const sceneDurations = { ball: 8, rope: 9, orbs: 11, tag: 13 };
 
 function el(x, y, rx, ry, color) {
     g.fillStyle = color;
@@ -100,14 +100,6 @@ function head(o) {
     }
     if (o.tongue)
         el(0.6, 4.9, 1.1, 1.3, C.nose);
-    if (o.glasses) {
-        for (const x of [-4.4, 4.4]) {
-            g.beginPath();
-            g.arc(x, 0, 3.2, 0, 2 * PI);
-            stroke(C.glasses, 1);
-        }
-        line([[-1.2, -0.4], [1.2, -0.4]], C.glasses, 1);
-    }
     if (o.headphones) {
         g.beginPath();
         g.arc(0, 0.6, 9.8, PI * 1.08, PI * 1.92);
@@ -356,102 +348,102 @@ function butterfly(t, age) {
     });
 }
 
-function robot(t, o) {
-    const jump = o.done ? abs(sin(t * 7)) * 3.5 : 0;
-    const tap = o.typing ? sin(t * 14) : 0;
-    at(0, -jump, 0, () => {
-        line([[-2, -3], [-2, -0.8]], C.laptopBase, 1.6);
-        line([[2, -3], [2, -0.8]], C.laptopBase, 1.6);
-        box(-3.6, -8, 7.2, 5.6, 1.6, C.robot);
-        el(0, -5.2, 1.1, 1.1, o.done ? C.success : C.accent);
-        // The arms type on the terminal, and go up when the task is done.
-        line([[3.4, -6.4], [6.4, o.hand ?? (o.done ? -11 : -6 + tap)]], C.laptopBase, 1.4);
-        line([[-3.4, -6.4], o.done ? [-6.4, -11] : o.typing ? [5.2, -4.4 - tap] : [-4.6, -3.6]], C.laptopBase, 1.4);
-        line([[0, -15.5], [0, -18]], C.laptopBase, 1);
-        el(0, -18.4, 1.3, 1.3, o.typing && t % 0.8 < 0.4 ? C.accent : C.success);
-        box(-5, -16, 10, 7.4, 2.4, C.robot);
-        box(-3.8, -14.6, 7.6, 4.4, 1.7, C.ink);
-        const look = o.typing || o.hand !== undefined ? 0.7 : o.done ? 0 : -0.7;
-        for (const x of [-1.7, 1.7]) {
-            if (o.done)
-                shape(`M${x - 1},-12 Q${x},-13.8 ${x + 1},-12`, null, C.success, 0.9);
-            else
-                el(x + look, -12.4, 0.8, 1.1, C.noteLeft);
-        }
+// The eyes of both mascots: open, wide, shut or happy.
+function mascotEyes(t, o, xs, y, color, square) {
+    const mood = o.eyes || "open";
+    const blink = mood === "open" && t % 3.1 > 2.95;
+    for (const eyeX of xs) {
+        const x = eyeX + (o.look || 0) * 0.8;
+        if (mood === "happy")
+            shape(`M${x - 1.1},${y + 0.7} L${x},${y - 0.9} L${x + 1.1},${y + 0.7}`, null, color, 0.9);
+        else if (mood === "shut" || blink)
+            shape(`M${x - 1.1},${y - 0.2} Q${x},${y + 1.3} ${x + 1.1},${y - 0.2}`, null, color, 0.8);
+        else if (square)
+            box(x - 0.75, y - (mood === "wide" ? 1.8 : 1.4), 1.5, mood === "wide" ? 3.6 : 2.8, 0.1, color);
+        else
+            el(x, y, mood === "wide" ? 1.1 : 0.8, mood === "wide" ? 1.7 : 1.2, color);
+    }
+}
+
+// Both mascots face right and share these options:
+// hand and back: heights of the front and back hands, run: scuttle on the spot,
+// hop: height above the floor, squash: flatten the body, eyes and look.
+function mascot(o, draw) {
+    at(0, -(o.hop || 0), o.lean || 0, () => {
+        g.scale(1 + (o.squash || 0), 1 - (o.squash || 0));
+        draw();
     });
 }
 
 // Claude's mascot: a wide block with square eyes, stub arms and four legs.
-function clawd(t, hand) {
-    for (const x of [-6.4, -3.8, 0.4, 3])
-        box(x, -4, 1.5, 4, 0.2, C.clawd);
-    box(-8.4, -9, 2.4, 2.8, 0.3, C.clawd);
-    box(4, hand - 1.3, 3, 2.8, 0.3, C.clawd);
-    box(-7, -14, 12, 10.8, 0.5, C.clawd);
-    const shut = t % 3.1 > 2.95;
-    for (const x of [-3.8, 1.6])
-        box(x, shut ? -9.8 : -11, 1.5, shut ? 0.7 : 2.8, 0.1, C.ink);
+function clawd(t, o) {
+    mascot(o, () => {
+        [-6.4, -3.8, 0.4, 3].forEach((x, i) => {
+            const lift = o.run ? max(0, sin(t * 22 + i * PI)) * 1.6 : 0;
+            box(x, -4, 1.5, 4 - lift, 0.2, C.clawd);
+        });
+        box(-8.4, (o.back ?? -7.7) - 1.3, 2.4, 2.8, 0.3, C.clawd);
+        box(4, (o.hand ?? -7.7) - 1.3, 3, 2.8, 0.3, C.clawd);
+        box(-7, -14, 12, 10.8, 0.5, C.clawd);
+        mascotEyes(t, o, [-3, 2.4], -9.6, C.ink, true);
+    });
 }
 
-function terminal(age, o) {
-    box(11, -23, 21, 20, 2, C.laptopBase);
-    box(12, -20, 19, 16, 1.2, C.ink);
-    [C.nose, C.letter, C.success].forEach((color, i) => el(13.4 + i * 2.6, -21.5, 0.8, 0.8, color));
-    box(18, -3, 7, 3, 0.6, C.laptopBase);
-    if (o.done) {
-        const k = min(1, o.done * 3);
-        line([[16.5, -12], [20, -8.5], [20 + 6.5 * k, -8.5 - 7 * k]], C.success, 2.2);
-    } else if (o.typing) {
-        // Four lines fit, and older ones scroll up.
-        const widths = [9, 13, 6, 11, 14, 8, 10, 5, 12];
-        const written = o.typing * 1.5;
-        const last = Math.floor(written);
-        for (let row = max(0, last - 3); row <= last; row++) {
-            const y = -17.8 + (row - max(0, last - 3)) * 3.7;
-            const indent = row % 3 ? 2 : 0;
-            const size = widths[row % widths.length] * (row < last ? 1 : written - last);
-            const color = [C.noteRight, C.noteLeft, C.accent, C.robot][row % 4];
-            line([[14 + indent, y], [14 + indent + size, y]], color, 1.5);
+// Codex's mascot: a cloud head with a screen for a face and a prompt on the belly.
+function codex(t, o, flipped) {
+    mascot(o, () => {
+        for (const side of [-1, 1]) {
+            const lift = o.run ? max(0, side * sin(t * 18)) * 1.4 : 0;
+            box(side * 1.8 - 1.2, -3, 2.4, 3 - lift, 0.9, C.codexShade);
         }
-    } else {
-        line([[15.5, -16.5], [21, -16.5]], "#ffffff", 1.7);
-        line([[18.2, -16.5], [18.2, -7.8]], "#ffffff", 1.7);
-        shape("M23.4,-16.5 L28,-16.5 L25.6,-13 C30,-13 29.4,-7.8 25.8,-7.8 Q23.8,-7.8 23,-9.4", null, "#ffffff", 1.7);
-    }
-}
-
-// The cat gives a task, a small robot writes the code, and both are glad.
-function agent(t, age, o) {
-    const cycle = age % sceneDurations.agent;
-    const typing = max(0, min(cycle, 8.5) - 2);
-    const done = max(0, cycle - 8.5);
-    const point = cycle < 2;
-    terminal(age, { typing, done });
-    at(-16.4, 0, 0, () => sit(t, {
-        shut: done > 0 || o.shut,
-        happy: done > 0,
-        ear: o.ear,
-        look: 1,
-        glasses: true,
-        headphones: o.headphones,
-        sway: done ? sin(t * 7) * 0.8 : 0,
-        mirrored: true,
-        paw: point ? [10.5, -10 + sin(t * 9) * 1.5] : null
-    }));
-    at(3.6, 0, 0, () => robot(t, { typing: typing > 0 && !done, done: done > 0 }));
+        const arm = (side, y) => {
+            line([[side * 3, -5.4], y === undefined ? [side * 5.2, -2.8] : [side * 6.2, y]], C.codexShade, 2);
+            // A light fist stands out against the head.
+            if (y !== undefined)
+                el(side * 6.2, y, 1.6, 1.6, C.codex);
+        };
+        box(-3.5, -6.6, 7, 4.9, 2.1, C.codexShade);
+        // The prompt stays readable when Codex faces left.
+        at(0, 0, 0, () => {
+            line([[-1.7, -5.3], [-0.5, -4.3], [-1.7, -3.3]], "#ffffff", 0.7);
+            line([[0.5, -4.3], [2, -4.3]], "#ffffff", 0.7);
+        }, flipped);
+        g.globalAlpha = 0.4;
+        el(0, -6, 3.4, 0.8, C.codexScreen);
+        g.globalAlpha = 1;
+        const fur = g.createLinearGradient(0, -18.5, 0, -6);
+        fur.addColorStop(0, C.codex);
+        fur.addColorStop(1, C.codexShade);
+        for (const [x, y, size] of [[-1.6, -15.2, 3.2], [2.7, -14.9, 3], [-4.3, -12.5, 3], [4.1, -11.8, 3.3], [-3.3, -9.4, 3.3], [3.6, -9.5, 3.4]])
+            el(x, y, size, size, fur);
+        box(-4.6, -14.4, 9.2, 8.3, 1.5, fur);
+        box(-3.8, -13.6, 9, 6.2, 1.7, C.codexScreen);
+        mascotEyes(t, o, [-1.3, 2.7], -10.5, C.codexEye);
+        arm(-1, o.back);
+        arm(1, o.hand);
+    });
 }
 
 // Claude and Codex face inward, with their hands 18 units from the cat.
-function teammates(t, hand) {
-    for (const side of [-1, 1])
-        at(side * 24.4, 0, 0, () => side < 0 ? clawd(t, hand(side)) : robot(t, { hand: hand(side) }), side > 0);
+function teammates(t, options) {
+    at(-24.4, 0, 0, () => clawd(t, options(-1)));
+    at(24.4, 0, 0, () => codex(t, options(1), true), true);
 }
 
 function ball(t, age, o) {
     const x = 17 * sin(age * PI / 2);
     const reach = abs(x) / 17;
     const kick = max(0, 1 - abs(abs(x) - 4) / 4);
-    teammates(t, side => -7 + 4 * max(0, side * x / 17) ** 4);
+    teammates(t, side => {
+        const catching = max(0, side * x / 17) ** 4;
+        return {
+            hand: -7 + 4 * catching,
+            hop: 1.2 * catching,
+            squash: 0.03 * sin(t * 5 + side),
+            look: 0.8 - 0.5 * catching,
+            eyes: catching > 0.4 ? "happy" : "open"
+        };
+    });
     sit(t, { shut: o.shut, ear: o.ear, headphones: o.headphones, look: x / 12, sway: x / 22, step: -Math.sign(x) * 2.8 * kick });
     // The ball hops once on either side of the cat's paws.
     at(x, -3.1 - 12 * reach * (1 - reach), x / 3, () => {
@@ -466,7 +458,7 @@ function rope(t, age, o) {
     const middle = -14 - 13 * cos(phase);
     const jump = max(0, -cos(phase));
     const drawRope = () => shape(`M-18,${hand} Q0,${2 * middle - hand} 18,${hand}`, null, C.noteLeft, 1.3);
-    teammates(t, () => hand);
+    teammates(t, side => ({ hand, look: 0.6, back: -5 - side * sin(phase), eyes: jump > 0.5 ? "happy" : "open" }));
     // The rope passes in front on the way down and behind on the way up.
     if (sin(phase) <= 0)
         drawRope();
@@ -554,7 +546,7 @@ function orbs(t, age, o) {
     }));
     if (flying) {
         const size = 2.8 * min(1, out * 4, (1 - back) * 4);
-        el(x, y, size, size, [C.robot, C.clawd, C.success][Math.floor(cycle / 2.3)]);
+        el(x, y, size, size, [C.codex, C.clawd, C.success][Math.floor(cycle / 2.3)]);
         el(x - size * 0.3, y - size * 0.35, size * 0.3, size * 0.25, "#ffffff");
     }
     if (!throwing) {
@@ -568,6 +560,72 @@ function orbs(t, age, o) {
     }
 }
 
+// Claude wakes Codex with a poke, Codex chases him around the cat, and all dance.
+function tag(t, age, o) {
+    const cycle = age % sceneDurations.tag;
+    const beat = sin(t * 7);
+    const poke = envelope(cycle - 2.4, 0.6, 0.2);
+    const awake = cycle > 2.7;
+    const chase = max(0, min(1, (cycle - 3.6) / 5.4));
+    const dancing = chase === 1;
+    const chasing = chase > 0 && !dancing;
+    const eased = chase * chase * (3 - 2 * chase);
+
+    // Both run left in front of the cat and right behind it.
+    const start = Math.acos(10 / 24);
+    const runner = (from, to) => {
+        const angle = from + (to - from) * eased;
+        return { x: 24 * cos(angle), depth: chasing ? sin(angle) : 1, left: chasing ? sin(angle) > 0 : null };
+    };
+    const claude = runner(start, 5 * PI);
+    const other = runner(0, 4 * PI);
+    const sneak = max(0, min(1, (cycle - 0.4) / 1.9));
+    if (!chase)
+        claude.x = -24 + 34 * sneak;
+    const claudePose = dancing
+        ? { hop: max(0, beat) * 3, squash: max(0, -beat) * 0.12, hand: -11 - beat, back: -11 + beat, eyes: "happy" }
+        : chasing
+            ? { run: true, hop: abs(sin(t * 11)) * 1.2, lean: 0.08, hand: -10, back: -10, eyes: "happy" }
+            : { run: sneak > 0 && sneak < 1, hand: -7.7 - poke, lean: 0.1 * poke, look: 0.8,
+                hop: awake ? abs(sin(t * 9)) * 2 : 0, eyes: awake ? "happy" : "open" };
+    const otherPose = dancing
+        ? { hop: max(0, -beat) * 3, squash: max(0, beat) * 0.1, hand: -9 + 3 * beat, back: -9 - 3 * beat, eyes: "happy" }
+        : chasing
+            ? { run: true, hop: abs(sin(t * 9)) * 1.4, lean: 0.12, hand: -8 + sin(t * 18), look: 0.7 }
+            : awake
+                ? { hop: 2.5 * envelope(cycle - 2.7, 0.6, 0.3), hand: -9, back: -9, eyes: "wide" }
+                : { squash: 0.03 + 0.03 * sin(t * 1.8), eyes: "shut" };
+    const drawMascot = (draw, place, pose, left) => at(place.x, min(0, place.depth) * 1.5, 0, () => {
+        const size = 0.95 + 0.05 * place.depth;
+        g.scale(size, size);
+        draw(t, pose, left);
+    }, left);
+    const cast = [
+        [codex, other, otherPose, other.left ?? true],
+        [clawd, claude, claudePose, claude.left ?? false]
+    ];
+
+    cast.filter(([, place]) => place.depth < 0).forEach(entry => drawMascot(...entry));
+    const watched = chasing ? other.x : awake ? 20 : claude.x;
+    sit(t, dancing
+        ? { shut: true, happy: true, headphones: o.headphones, sway: beat, step: beat * 2.4 }
+        : { shut: o.shut, ear: awake ? 0.2 : o.ear, headphones: o.headphones, look: watched / 14, tilt: watched * 0.004 });
+    cast.filter(([, place]) => place.depth >= 0).forEach(entry => drawMascot(...entry));
+
+    if (dancing)
+        notes(t);
+    else if (awake && !chasing) {
+        box(23.6, -27.8, 1.6, 3.4, 0.8, C.nose);
+        el(24.4, -23.1, 0.9, 0.9, C.nose);
+    } else if (!awake) {
+        const k = (t * 0.4) % 1;
+        const x = 25 + k * 3, y = -20 - k * 5;
+        g.globalAlpha = sin(k * PI);
+        line([[x, y], [x + 2.6, y], [x, y + 2.6], [x + 2.6, y + 2.6]], C.zzz, 1);
+        g.globalAlpha = 1;
+    }
+}
+
 // Horizontal head position in each drawing, relative to the canvas center.
 function headX(pose, left) {
     const side = left ? -1 : 1;
@@ -577,7 +635,6 @@ function headX(pose, left) {
     case "stretch": return 10 * side;
     case "yarn": return -9 * side;
     case "focus": return -8;
-    case "agent": return -16.4;
     case "orbs": return -15;
     case "sleep": return -5.5;
     default: return 0;
@@ -619,8 +676,8 @@ function paint(ctx, colors, t, pose, age, options) {
         rope(t, age, { shut, headphones: options.headphones });
     } else if (pose === "orbs") {
         orbs(t, age, { shut, ear, headphones: options.headphones });
-    } else if (pose === "agent") {
-        agent(t, age, { shut, ear, headphones: options.headphones });
+    } else if (pose === "tag") {
+        tag(t, age, { shut, ear, headphones: options.headphones });
     } else if (pose === "sleep") {
         sleep(t);
     } else if (pose === "music") {

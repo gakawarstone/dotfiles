@@ -35,7 +35,7 @@ Item {
         : "sit"
 
     // Continue the rotation even across short visits to T3 Code.
-    property string agentScene: "agent"
+    property string agentScene: ""
     function nextScene(): void {
         const scenes = Object.keys(Cat.sceneDurations);
         agentScene = scenes[(scenes.indexOf(agentScene) + 1) % scenes.length];
@@ -146,7 +146,7 @@ Item {
     Timer {
         id: clock
         // Slow poses need fewer frames.
-        interval: ({ sleep: 125, loaf: 125, sit: 80, agent: 60 })[root.pose] ?? 40
+        interval: ({ sleep: 125, loaf: 125, sit: 80 })[root.pose] ?? 40
         running: root.fits
         repeat: true
         onTriggered: {
@@ -184,8 +184,10 @@ Item {
             laptop: dark ? Theme.surface2 : Theme.overlay2,
             laptopBase: dark ? Theme.subtext0 : Theme.overlay0,
             accent: Theme.peach,
-            glasses: dark ? Theme.crust : Theme.text,
-            robot: dark ? Theme.blue : "#7aa2f7",
+            codex: "#82aaff",
+            codexShade: "#5876f2",
+            codexScreen: "#262b63",
+            codexEye: "#9ff3ee",
             clawd: "#d97757",
             doll: dark ? "#e6e1ee" : "#ddd5ea",
             dollShade: dark ? "#b5abc6" : "#9a8cb3",
