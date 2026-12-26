@@ -52,30 +52,43 @@ class LockTests(unittest.TestCase):
         self.assertEqual(self.start().wait(10), 0)
         self.assertEqual(self.calls.read_text(), f"--daemonize --config {self.config}\n")
 
-    def test_parallel_calls_start_one_locker_and_return_when_locked(self):
-        # Only this case needs other callers to arrive while the locker starts.
-        self.swaylock("sleep 0.2")
+    def assert_parallel_calls(self, expected, before=""):
+        self.swaylock(before + "\nsleep 0.2")
         processes = [self.start() for _ in range(4)]
         for process in processes:
             self.assertEqual(process.wait(10), 0)
             self.assertTrue((self.home / "locked").exists())
-        self.assertEqual(len(self.calls.read_text().splitlines()), 1)
+        self.assertEqual(self.calls.read_text().splitlines(), expected)
 
-    def test_locks_without_a_theme(self):
+    def test_parallel_calls_start_one_locker_and_return_when_locked(self):
+        self.assert_parallel_calls([f"--daemonize --config {self.config}"])
+
+    def test_parallel_calls_without_a_theme(self):
         self.theme.unlink()
-        self.assertEqual(self.start().wait(10), 0)
-        self.assertEqual(self.calls.read_text(), "--daemonize --config /dev/null --color 1e1e2e\n")
+        self.assert_parallel_calls(["--daemonize --config /dev/null --color 1e1e2e"])
 
-    def test_locks_when_swaylock_rejects_the_theme(self):
-        self.swaylock('case "$*" in *latte*|*current*) exit 1 ;; esac')
-        self.assertEqual(self.start().wait(10), 0)
-        self.assertEqual(len(self.calls.read_text().splitlines()), 2)
-        self.assertTrue((self.home / "locked").exists())
+    def test_parallel_calls_when_swaylock_rejects_the_theme(self):
+        self.assert_parallel_calls(
+            [f"--daemonize --config {self.config}", "--daemonize --config /dev/null --color 1e1e2e"],
+            before='[ "$3" = /dev/null ] || exit 1',
+        )
 
-    def test_the_locker_does_not_hold_the_guard(self):
+    def test_fallback_failure_is_propagated(self):
+        self.theme.unlink()
+        self.swaylock("exit 42")
+        self.assertEqual(self.start().wait(10), 42)
+
+    def assert_guard_released(self):
         self.swaylock("sleep 8 >/dev/null 2>&1 &")
         self.assertEqual(self.start().wait(10), 0)
         self.assertEqual(self.start().wait(4), 0)
+
+    def test_the_locker_does_not_hold_the_guard(self):
+        self.assert_guard_released()
+
+    def test_fallback_does_not_hold_the_guard(self):
+        self.theme.unlink()
+        self.assert_guard_released()
 
 
 if __name__ == "__main__":

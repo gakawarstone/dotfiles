@@ -22,4 +22,4 @@ if [[ -r $theme ]] && "$swaylock" --daemonize --config "$theme" {guard}>&-; then
     exit 0
 fi
 # A missing or broken theme must not leave the screen open.
-exec "$swaylock" --daemonize --config /dev/null --color 1e1e2e {guard}>&-
+"$swaylock" --daemonize --config /dev/null --color 1e1e2e {guard}>&-
