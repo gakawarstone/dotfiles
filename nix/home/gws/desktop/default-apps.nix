@@ -53,12 +53,10 @@ let
       "application/x-msdos-program"
       "text/win-bat"
     ]
-    // forTypes "io.github.ZacharyZhang_NY.OmaPhoto.desktop" [
+    // forTypes "ai.storyteller.photocraft.desktop" [
       "image/jpeg"
       "image/png"
       "image/tiff"
-    ]
-    // forTypes "ai.storyteller.photocraft.desktop" [
       "image/bmp"
       "image/gif"
       "image/webp"

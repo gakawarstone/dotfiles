@@ -60,8 +60,8 @@ files in `~/dotfiles`.
 
    Existing files are never replaced. If one is in the way, activation stops
    before changing anything and names it. Move the file aside and run the
-   command again. The only files it edits are the settings of Claude Code and
-   Codex, where it [sets the shared keys](nix/docs/dotfiles.md) and keeps the rest.
+   command again. The only files it edits are the settings of Claude Code,
+   Codex and Pi, where it [sets the shared keys](nix/docs/dotfiles.md) and keeps the rest.
 
    No secrets are needed. If the SOPS key is missing, the setup says how to
    restore it. Until then WakaTime, tgsend and GitLab have no credentials, and Git
@@ -83,10 +83,10 @@ files in `~/dotfiles`.
    | `zen-policy` | [Extensions and settings for Zen](configs/zen/readme.md) |
    | `ps5-pro`, `ps5-framegen`, `ps5-games` | [PS5 streaming](configs/ps5-pro/README.md) |
    | `ipad-screen` | [iPad as a screen](configs/sunshine-ipad/README.md), from inside Hyprland |
+   | `energy-meter` | Access to the CPU energy counter for [Energy Meter](nix/docs/energy-meter.md) |
 
-4. **Install the remaining apps.** The profile expects Zen, Thunderbird, and
-   Telegram in `~/.local/opt/Telegram`, but does not install them. Then log in
-   again.
+4. **Install the remaining apps.** The profile expects Zen and Thunderbird, but does not
+   install them. Then log in again.
 
 Apply later changes with `make switch`.
 
@@ -137,6 +137,7 @@ profile on first launch. See the [Zen setup](configs/zen/readme.md).
 
 - Add an application config under `configs/` and connect it through a Home Manager module.
 - Add a personal command under `bins/` and install it through a Home Manager module.
+- Run `make check-overrides` to find links and programs in the home directory that bypass this repository.
 - Use [`scripts/clean.sh`](scripts/clean.sh) for Nix garbage collection.
 - See the [test commands](nix/README.md#tests) for flake checks and local scenarios.
 

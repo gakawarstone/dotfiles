@@ -133,8 +133,10 @@ Changes take effect after applying a new Home Manager generation.
 | `~/.codex/config.toml` | `configs/codex/shared-config.toml` | Merged on activation |
 | `~/.claude/settings.json` | `configs/claude/shared-settings.json` | Merged on activation |
 | `~/.pi/agent/extensions/firecrawl.ts` | `configs/pi/firecrawl.ts` | Read-only link |
+| `~/.pi/agent/settings.json` (PC) | `configs/pi/shared-settings.json` | Merged on activation |
+| `~/.pi/agent/themes/catppuccin-mocha.json` (PC) | `configs/pi/themes/catppuccin-mocha.json` | Read-only link |
 
-Codex and Claude Code write to their own settings files, and a link into the Nix
+Codex, Claude Code and Pi write to their own settings files, and a link into the Nix
 store makes those writes fail. Home Manager instead sets the declared keys and
 leaves every other key alone. A declared key changed in the agent, such as the
 Codex model, returns to the repository value on the next activation. Change it
@@ -165,7 +167,8 @@ Pi reads web pages with `fcb` from
 `firecrawl_scrape`, `firecrawl_map` and `firecrawl_crawl` tools. `fcb` cannot
 search the web, so Pi needs a known URL to start from. The Nix package turns off
 the upstream retry through Firecrawl Cloud. Set `FIRECRAWL_CLOUD=on` to allow it.
-The rest of `~/.pi` stays local.
+The rest of `~/.pi` stays local. `pi install` adds to the `packages` list in the
+settings, which the next activation resets, so add packages in the repository.
 
 Before the first activation on each machine:
 
@@ -197,12 +200,12 @@ profile defaults there. Yazi keeps its own opening rules.
 | Message links (`mid:`) | Thunderbird | Thunderbird |
 | Plain text | Existing Neovim launcher | Neovim in Foot |
 | PDF | Okular | Zathura |
-| JPEG and PNG | OmaPhoto | feh |
+| JPEG and PNG | PhotoCraft | feh |
 | MP4 and Matroska | mpv | mpv |
 | WebM | Firefox | mpv |
 
 The old Arch file had no explicit video or image entries. The mappings capture
-the installed XDG choices, including PhotoCraft for WebP and GIF. The laptop
+the installed XDG choices, including PhotoCraft for images. The laptop
 previously specified only the browser. Its other defaults follow the installed
 apps and Yazi's first PDF and image rules. Arch-specific schemes and PortProton
 stay on Arch. Each Windows MIME type now has its own entry.

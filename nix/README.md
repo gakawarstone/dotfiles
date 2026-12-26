@@ -91,6 +91,7 @@ Run these commands from the repository root, `~/dotfiles`.
 | `make -C nix fmt-check` | Check formatting without changing files |
 | `make check` | Check formatting and fully evaluate both host derivations and flake outputs |
 | `make check-tests` | Run the behavioral flake checks |
+| `make check-overrides` | Find broken links into the checkout, links into other worktrees, and programs in `~/.local/bin` that hide the Nix version |
 | `make -C nix check-build` | Build local packages and run the flake checks |
 | `make -C nix update` | Update `flake.lock` without activating the system |
 | `make build` | Build this machine's configuration and create a `result` link in the repository root |
@@ -180,6 +181,10 @@ an update deletes the one before it. The versions in this repository are the
 fallback, and they take over again once they are newer.
 `DOTFILES_PINNED=1 claude` starts the version from the repository.
 
+Do not run `claude update` or the official installer. Both create a separate
+installation behind `~/.local/bin/claude`, which hides this launcher.
+`make check-overrides` finds it. On the PC, Home Manager owns that path.
+
 ## Game library
 
 Edit the shared list in [games.nix](home/gws/desktop/games.nix) and rebuild the
@@ -233,7 +238,7 @@ checks below. `make check` checks formatting and evaluates the flake.
 | `fish-config` | `tests/check_fish.py` with Fish from Nix |
 | `mutable-config-targets` | All `tests/test_*_ownership.py` |
 | `thunderbird-policy` | `tests/test_thunderbird_policy.py` |
-| `machine-commands` | `tests/test_machine_commands.py` checks how `make` chooses a configuration and what it runs on NixOS |
+| `machine-commands` | `tests/test_machine_commands.py` checks how `make` chooses a configuration and what it runs on NixOS. `tests/test_check_overrides.py` checks the scan for overrides |
 | `desktop-config` | `nix/checks/desktop-config.nix` verifies both profiles, shared theme links and bundled widgets |
 | `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_docker_image_cleanup.py`, `tests/test_lock.py`, `tests/test_media_spectrum.py`, `tests/test_screen.py`, `tests/test_screen_time.py`, `tests/test_toggle_theme.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
 | `auto-update` | `tests/test_auto_update.py` |

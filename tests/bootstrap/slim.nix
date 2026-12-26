@@ -19,5 +19,6 @@ in
   );
   xdg.dataFile."applications/localsend.desktop".source = lib.mkForce (lib.getExe (stub "localsend"));
   home.file.".local/bin/nvim".source = lib.mkForce (lib.getExe (stub "nvim"));
+  home.file.".local/bin/claude".source = lib.mkForce (lib.getExe (stub "claude"));
   systemd.user.services.local-qwen.Service.ExecStart = lib.mkForce (lib.getExe (stub "llama-server"));
 }
