@@ -8,24 +8,42 @@
 let
   quickshell = import ../modules/desktop/quickshell.nix { inherit pkgs; };
   archConfig = homes."gws@arch".config.xdg.configFile;
+  # Keep the repository layout used by the tests, but let Nix reuse each
+  # result when an unrelated file in the flake changes.
+  sourceFor =
+    paths:
+    pkgs.lib.fileset.toSource {
+      root = ../..;
+      fileset = pkgs.lib.fileset.unions paths;
+    };
   tests = {
     desktop-config = import ./desktop-config.nix { inherit pkgs hosts homes; };
 
     git-config = import ./git-config.nix { inherit pkgs hosts homes; };
 
     agent-settings = import ./agent-settings.nix {
-      inherit
-        pkgs
-        source
-        hosts
-        homes
-        ;
+      inherit pkgs hosts homes;
+      source = sourceFor [
+        ../../tests/test_merge_settings.py
+        ../home/gws/lib/merge-settings.py
+        ../../configs/agents/AGENTS.md
+        ../../configs/codex/shared-config.toml
+        ../../configs/claude/shared-settings.json
+      ];
     };
 
-    shared-skill-targets = pkgs.runCommand "shared-skill-targets" { } ''
-      bash ${source}/tests/shared-skill-targets.sh
-      touch "$out"
-    '';
+    shared-skill-targets =
+      pkgs.runCommand "shared-skill-targets"
+        {
+          src = sourceFor [
+            ../../tests/shared-skill-targets.sh
+            ../home/gws/check-shared-skill-targets.sh
+          ];
+        }
+        ''
+          bash "$src"/tests/shared-skill-targets.sh
+          touch "$out"
+        '';
 
     fish-config =
       pkgs.runCommand "fish-config"
@@ -36,13 +54,20 @@ let
           ];
         }
         ''
-          python3 -B ${source}/tests/check_fish.py ${source}/configs/fish/.config/fish ${pkgs.fish}/bin/fish
+          python3 -B ${../../tests/check_fish.py} ${../../configs/fish/.config/fish} ${pkgs.fish}/bin/fish
           touch "$out"
         '';
 
     mutable-config-targets =
       pkgs.runCommand "mutable-config-targets"
         {
+          src = sourceFor [
+            ../../tests
+            ../home/gws
+            ../../configs/zen
+            ../../scripts/install_zen_policy.sh
+          ];
+
           nativeBuildInputs = [
             pkgs.bash
             pkgs.coreutils
@@ -51,13 +76,19 @@ let
           ];
         }
         ''
-          python3 -B -m unittest discover -s ${source}/tests -p 'test_*_ownership.py'
+          python3 -B -m unittest discover -s "$src"/tests -p 'test_*_ownership.py'
           touch "$out"
         '';
 
     thunderbird-policy =
       pkgs.runCommand "thunderbird-policy"
         {
+          src = sourceFor [
+            ../../tests/test_thunderbird_policy.py
+            ../../scripts/install_thunderbird_policy.sh
+            ../home/gws/lib/check-files.sh
+          ];
+
           nativeBuildInputs = [
             pkgs.bash
             pkgs.coreutils
@@ -65,13 +96,23 @@ let
           ];
         }
         ''
-          python3 -B ${source}/tests/test_thunderbird_policy.py
+          python3 -B "$src"/tests/test_thunderbird_policy.py
           touch "$out"
         '';
 
     machine-commands =
       pkgs.runCommand "machine-commands"
         {
+          src = sourceFor [
+            ../../tests/test_machine_commands.py
+            ../../Makefile
+            ../Makefile
+            ../hosts
+            ../modules/system/base.nix
+            ../../scripts/detect-configuration.sh
+            ../../scripts/generation.sh
+          ];
+
           nativeBuildInputs = [
             pkgs.bash
             pkgs.coreutils
@@ -81,13 +122,22 @@ let
           ];
         }
         ''
-          python3 -B ${source}/tests/test_machine_commands.py
+          python3 -B "$src"/tests/test_machine_commands.py
           touch "$out"
         '';
 
     desktop-scripts =
       pkgs.runCommand "desktop-scripts"
         {
+          src = sourceFor [
+            ../../tests
+            ../../bins
+            ../../configs/hyprland
+            ../../configs/quickshell/.config/quickshell/scripts
+            ../home/gws/services/docker-image-cleanup.py
+            ../../packages/screen-time/screen-time.py
+          ];
+
           nativeBuildInputs = [
             pkgs.bash
             pkgs.coreutils
@@ -101,7 +151,7 @@ let
           ];
         }
         ''
-          cd ${source}
+          cd "$src"
           python3 -B -c 'from PIL import Image, ImageChops, ImageOps'
           lua tests/test_hyprland_profiles.lua ${archConfig."dotfiles/game-rules.lua".source}
           python3 -B tests/test_game_library.py ${archConfig."dotfiles/games.json".source}
@@ -121,6 +171,11 @@ let
     auto-update =
       pkgs.runCommand "auto-update"
         {
+          src = sourceFor [
+            ../../tests/test_auto_update.py
+            ../packages/auto-update/launch.sh
+          ];
+
           nativeBuildInputs = [
             pkgs.bash
             pkgs.coreutils
@@ -130,13 +185,18 @@ let
           ];
         }
         ''
-          python3 -B ${source}/tests/test_auto_update.py
+          python3 -B "$src"/tests/test_auto_update.py
           touch "$out"
         '';
 
     local-models =
       pkgs.runCommand "local-models"
         {
+          src = sourceFor [
+            ../../tests/test_download_models.py
+            ../../scripts/download-models.sh
+          ];
+
           nativeBuildInputs = [
             pkgs.bash
             pkgs.coreutils
@@ -147,13 +207,22 @@ let
           ];
         }
         ''
-          python3 -B ${source}/tests/test_download_models.py
+          python3 -B "$src"/tests/test_download_models.py
           touch "$out"
         '';
 
     sunshine-config-sync =
       pkgs.runCommand "sunshine-config-sync"
         {
+          src = sourceFor [
+            ../../tests/test_sunshine_config_sync.py
+            ../home/gws/sync-sunshine-config.sh
+            ../home/gws/check-sunshine-templates.sh
+            ../../scripts/install_ipad_screen.sh
+            ../../bins/ipad-screen
+            ../../configs/sunshine-ipad
+          ];
+
           nativeBuildInputs = [
             pkgs.bash
             pkgs.coreutils
@@ -163,7 +232,7 @@ let
           ];
         }
         ''
-          python3 -B ${source}/tests/test_sunshine_config_sync.py
+          python3 -B "$src"/tests/test_sunshine_config_sync.py
           touch "$out"
         '';
   };
