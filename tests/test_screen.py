@@ -116,8 +116,44 @@ class ScreenTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.home / "clipboard").read_text(), "new")
 
+    def test_capture_creates_missing_images_directory(self):
+        self.command("xwd", 'printf new > "$3"')
+        self.command("import", 'printf new > "$1"')
+        self.command("convert", 'cat "$1" > "$2"')
+        self.command("xclip", 'cat > "$TEST_HOME/clipboard"')
+        images = self.home / "Images"
+        for session, extension in (("wayland", "png"), ("x11", "jpg")):
+            self.env.update(XDG_SESSION_TYPE=session, WAYLAND_DISPLAY="")
+            for mode in ("root", "area"):
+                with self.subTest(session=session, mode=mode):
+                    if images.exists():
+                        shutil.rmtree(images)
+                    (self.home / "clipboard").unlink(missing_ok=True)
+                    result = self.run_screen(mode)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    screenshot = images / f"screenshot.{extension}"
+                    self.assertEqual(screenshot.read_text(), "new")
+                    self.assertEqual((self.home / "clipboard").read_text(), "new")
+
+    def test_images_file_blocks_capture(self):
+        images = self.home / "Images"
+        images.rmdir()
+        images.write_text("keep")
+        for name in ("grim", "xwd", "convert", "wl-copy", "xclip"):
+            self.command(name, 'echo called > "$TEST_HOME/called"')
+        for session in ("wayland", "x11"):
+            self.env.update(XDG_SESSION_TYPE=session, WAYLAND_DISPLAY="")
+            self.assertNotEqual(self.run_screen("root").returncode, 0)
+            self.assertFalse((self.home / "called").exists())
+            self.assertEqual(images.read_text(), "keep")
+
     def test_invalid_mode_fails(self):
-        self.assertNotEqual(self.run_screen("other").returncode, 0)
+        images = self.home / "Images"
+        images.rmdir()
+        result = self.run_screen("other")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Usage: screen root|area", result.stderr)
+        self.assertFalse(images.exists())
         self.assertFalse((self.home / "clipboard").exists())
 
 

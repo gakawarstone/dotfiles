@@ -33,7 +33,7 @@ capture_wayland() {
 
     if [ "$1" = "root" ]; then
         grim -t png "$path" || return 1
-    elif [ "$1" = "area" ]; then
+    else
         if ! command -v slurp >/dev/null; then
             echo "Error: slurp is required for area selection in Wayland"
             return 1
@@ -51,9 +51,6 @@ capture_wayland() {
         fi
         grim -t png "${target[@]}" "$path" || return 1
         unfreeze_screen
-    else
-        echo "Usage: screen root|area" >&2
-        return 2
     fi
     wl-copy < "$path"
 }
@@ -61,16 +58,19 @@ capture_wayland() {
 capture_x11() {
     if [ "$1" = "root" ]; then
         xwd -root -out ~/Images/screenshot.xwd || return 1
-    elif [ "$1" = "area" ]; then
-        import ~/Images/screenshot.xwd || return 1
     else
-        echo "Usage: screen root|area" >&2
-        return 2
+        import ~/Images/screenshot.xwd || return 1
     fi
     convert ~/Images/screenshot.xwd ~/Images/screenshot.jpg || return 1
     rm ~/Images/screenshot.xwd || return 1
     xclip -sel clipboard -t image/jpg < ~/Images/screenshot.jpg
 }
+
+if [ "$1" != "root" ] && [ "$1" != "area" ]; then
+    echo "Usage: screen root|area" >&2
+    exit 2
+fi
+mkdir -p ~/Images || exit 1
 
 if [ "$XDG_SESSION_TYPE" = "wayland" ] || [ -n "$WAYLAND_DISPLAY" ]; then
     capture_wayland "$1"
