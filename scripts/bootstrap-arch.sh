@@ -23,7 +23,7 @@ desktop_packages=(
 
 # Optional installers in the order they run. Each needs sudo, a device or a
 # manual step, so none of them runs unless it is named.
-installers=(desktop orbit thunderbird-policy zen-policy ps5-pro ps5-framegen ps5-games ipad-screen)
+installers=(desktop orbit thunderbird-policy zen-policy ps5-pro ps5-framegen ps5-games ipad-screen energy-meter)
 declare -A about=(
     [desktop]="Hyprland, Quickshell and other parts of the session (sudo)"
     [orbit]="SDDM login screen, enabled at boot (sudo, after desktop)"
@@ -33,6 +33,7 @@ declare -A about=(
     [ps5-framegen]="Chiaki-ng with frame generation, built from source"
     [ps5-games]="PS5 game shortcuts, need ps5-framegen (sudo for ImageMagick)"
     [ipad-screen]="Sunshine for the iPad, then pair it, inside Hyprland (sudo)"
+    [energy-meter]="Access to the CPU energy counter for Energy Meter (sudo)"
 )
 
 is_installed() {
@@ -45,6 +46,7 @@ is_installed() {
         ps5-framegen) [[ -x $HOME/.local/opt/chiaki-ng-framegen/chiaki ]] ;;
         ps5-games) [[ -e $HOME/.local/bin/ps5-game ]] ;;
         ipad-screen) pacman -Q sunshine &> /dev/null ;;
+        energy-meter) [[ -e /etc/udev/rules.d/99-omarchy-energy-rapl.rules ]] ;;
     esac
 }
 
@@ -70,6 +72,7 @@ run_installer() {
                 bash scripts/install_ps5_game_shortcuts.sh
             ;;
         ipad-screen) bash scripts/install_ipad_screen.sh ;;
+        energy-meter) bash packages/energy-meter/install.sh ;;
     esac
 }
 
@@ -163,7 +166,7 @@ fi
 if [[ $(getent passwd gws) != */fish ]]; then
     printf '%s\n' '- Make fish the login shell: sudo pacman -S --needed fish && chsh -s /usr/bin/fish'
 fi
-printf '%s\n' '- Install Zen, Thunderbird, Telegram and other desktop apps, see readme.md.' \
+printf '%s\n' '- Install Zen, Thunderbird and other desktop apps, see readme.md.' \
     '- Download the local language models with make models if you want them.' \
     '- Log in again so that the session finds the Nix profile.'
 
