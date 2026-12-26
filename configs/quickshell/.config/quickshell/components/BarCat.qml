@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell.Services.Mpris
 import Quickshell.Wayland
@@ -98,7 +100,6 @@ Item {
         trick = "";
         if (activity !== "letter")
             target = position;
-        canvas.requestPaint();
     }
 
     IdleMonitor {
@@ -150,11 +151,11 @@ Item {
             }
             if (root.trick && root.time - root.poseStart >= Cat.durations[root.trick])
                 root.trick = "";
-            canvas.requestPaint();
+            canvas.advance();
         }
     }
 
-    Canvas {
+    Item {
         id: canvas
 
         readonly property bool dark: Theme.base.hslLightness < 0.5
@@ -186,17 +187,76 @@ Item {
         x: Math.round(root.position - width / 2)
         width: Math.ceil(66 * root.unit)
         height: root.height
-        onColorsChanged: requestPaint()
-        onPaint: {
-            const ctx = getContext("2d");
-            ctx.reset();
-            ctx.translate(width / 2, height - 1.8);
-            ctx.scale(root.unit, root.unit);
-            Cat.paint(ctx, colors, root.time, root.pose, root.time - root.poseStart, {
-                left: root.facingLeft,
-                letter: root.delivering,
-                headphones: root.playing
-            });
+        clip: true
+
+        // Keep the outgoing frame frozen. Only the live canvas repaints.
+        property var live: first
+        property var previous: second
+        property real blend: 1
+        readonly property real headX: previous.headX * (1 - blend) + live.headX * blend
+        readonly property real headY: previous.headY * (1 - blend) + live.headY * blend
+
+        NumberAnimation on blend {
+            id: transition
+            running: false
+            from: 0
+            to: 1
+            duration: 320
+            easing.type: Easing.InOutQuad
         }
+
+        function advance(): void {
+            const pose = root.pose;
+            const left = root.facingLeft;
+            const letter = pose === "walk" && root.delivering;
+            const headphones = (pose === "agent" || pose === "focus") && root.playing;
+            if (live.pose !== pose || live.facingLeft !== left || live.letter !== letter || live.headphones !== headphones) {
+                // Coalesce rapid changes without replacing a visible frame.
+                if (transition.running)
+                    return;
+                if (live.pose) {
+                    const next = previous;
+                    previous = live;
+                    live = next;
+                    transition.start();
+                }
+                live.pose = pose;
+                live.facingLeft = left;
+                live.letter = letter;
+                live.headphones = headphones;
+            }
+            live.time = root.time;
+            live.age = root.time - root.poseStart;
+            live.requestPaint();
+        }
+
+        component Frame: Canvas {
+            property string pose: ""
+            property bool facingLeft: false
+            property bool letter: false
+            property bool headphones: false
+            property real time: 0
+            property real age: 0
+            readonly property real headX: Cat.headX(pose, facingLeft)
+            readonly property real headY: pose === "sleep" ? -7 : pose === "loaf" ? -14 : -16.4
+
+            width: canvas.width
+            height: canvas.height
+            x: (canvas.headX - headX) * root.unit
+            y: (canvas.headY - headY) * root.unit
+            opacity: canvas.live === this ? canvas.blend : 1 - canvas.blend
+            onPaint: {
+                if (!pose)
+                    return;
+                const ctx = getContext("2d");
+                ctx.reset();
+                ctx.translate(width / 2, height - 1.8);
+                ctx.scale(root.unit, root.unit);
+                Cat.paint(ctx, canvas.colors, time, pose, age, { left: facingLeft, letter, headphones });
+            }
+        }
+
+        Frame { id: first }
+        Frame { id: second }
     }
 }

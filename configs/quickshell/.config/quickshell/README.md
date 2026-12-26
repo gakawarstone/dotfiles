@@ -73,8 +73,11 @@ theme. It reacts to the desktop, and the first matching state wins:
 - A player is playing: it listens to music.
 - Pomodoro is on a break, or there was no input for five minutes: it sleeps.
   Without input it also sleeps when T3 Code is active.
-- Otherwise it walks, runs, washes, stretches, rests like a loaf, plays with yarn
-  or watches a butterfly, in random order.
+- Otherwise it walks, runs, washes, stretches, rests like a loaf, plays with yarn,
+  watches a butterfly, waves, kneads or chases a red dot, in random order.
+
+Poses blend over 320 ms. The two drawings line up at the head as the cat moves
+into the new pose.
 
 The cat is hidden when the free space is too narrow. Turn it off with **Кот** in the
 bar widget settings. `components/BarCat.js` draws the poses and

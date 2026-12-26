@@ -5,7 +5,10 @@ let g, C;
 const { sin, cos, PI, abs, max, min } = Math;
 
 // Length in seconds of the things the cat does between walks.
-const durations = { wash: 6, stretch: 3.6, loaf: 14, yarn: 8.4, butterfly: 11.4 };
+const durations = {
+    wash: 6, stretch: 3.6, loaf: 14, yarn: 8.4, butterfly: 11.4,
+    wave: 3.2, knead: 5, laser: 7.2
+};
 
 function el(x, y, rx, ry, color) {
     g.fillStyle = color;
@@ -223,6 +226,36 @@ function envelope(age, length, ramp) {
     return k * k * (3 - 2 * k);
 }
 
+function wave(t, age) {
+    const lift = envelope(age, durations.wave, 0.6);
+    const swing = sin(age * 8);
+    sit(t, {
+        shut: lift > 0.8, happy: true, tilt: -0.1 * lift,
+        paw: [3.6 + lift * (9 + 1.8 * swing), -1.3 - lift * (13 + cos(age * 8))]
+    });
+}
+
+function knead(t, age) {
+    const press = envelope(age, durations.knead, 0.6);
+    const step = sin(age * 8) * press;
+    sit(t, { shut: press > 0.5, happy: true, sway: step, step: 3 * step });
+}
+
+function laser(t, age) {
+    // The dot pauses just within reach, then escapes as the paw lands.
+    const phase = age % 2.4;
+    const reach = envelope(phase, 1.4, 0.45);
+    const tap = envelope(phase - 0.65, 0.65, 0.24);
+    const x = 26 - 13 * reach + 2 * sin(age * 5) + 10 * tap;
+    const y = -3 - (1 - reach) * (6 + 4 * sin(age * 4));
+    el(x, y, 2.4, 2.4, C.yarn);
+    el(x, y, 1, 1, C.letter);
+    sit(t, {
+        look: 1.5, tilt: 0.12 * reach, ear: 0.25 * tap,
+        paw: [3.6 + 5 * reach + 6 * tap, -1.3 - 6 * reach + 5.5 * tap]
+    });
+}
+
 function wash(t, age) {
     // Licks the paw, then wipes the ear with it.
     const wipe = age % 3 > 1.5;
@@ -374,6 +407,21 @@ function agent(t, age, o) {
     at(3.6, 0, 0, () => robot(t, { typing: typing > 0 && !done, done: done > 0 }));
 }
 
+// Horizontal head position in each drawing, relative to the canvas center.
+function headX(pose, left) {
+    const side = left ? -1 : 1;
+    switch (pose) {
+    case "walk":
+    case "run":
+    case "stretch": return 10 * side;
+    case "yarn": return -9 * side;
+    case "focus": return -8;
+    case "agent": return -16.4;
+    case "sleep": return -5.5;
+    default: return 0;
+    }
+}
+
 // pose: walk, run, sit, music, focus, agent, letter, sleep or a key of durations.
 // age: seconds since the pose started.
 function paint(ctx, colors, t, pose, age, options) {
@@ -387,6 +435,12 @@ function paint(ctx, colors, t, pose, age, options) {
         at(0, 0, 0, () => walk(t, { shut, letter: options.letter }), options.left);
     } else if (pose === "run") {
         at(0, 0, 0, () => walk(t, { run: true }), options.left);
+    } else if (pose === "wave") {
+        at(0, 0, 0, () => wave(t, age), options.left);
+    } else if (pose === "knead") {
+        knead(t, age);
+    } else if (pose === "laser") {
+        at(0, 0, 0, () => laser(t, age), options.left);
     } else if (pose === "wash") {
         wash(t, age);
     } else if (pose === "stretch") {
