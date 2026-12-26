@@ -98,11 +98,11 @@ Run these commands from the repository root, `~/dotfiles`.
 | `make switch` | Show the package changes, activate the configuration and, on NixOS, update the boot default |
 | `make rollback` | Show the package changes and activate the previous generation |
 | `make -C nix switch-install-bootloader CONFIGURATION=<host>` | Activate a host, explicitly install the bootloader, and update its boot default |
-| `make clean` | Clear Gradle, IntelliJ IDEA, npm, uv and Yarn caches for idle apps, delete old generations and optimize the Nix store |
+| `make clean` | Clear Gradle, IntelliJ IDEA, npm, uv and Yarn caches for idle apps, keep the current generation and one rollback, collect unused paths and optimize the Nix store |
 
 Old generations and unused Docker images also expire weekly, see [automatic cleanup](../docs/automatic-cleanup.md).
 
-`build`, `switch` and `rollback` work on both machines and
+`build`, `switch`, `rollback` and `clean` work on both machines and
 [choose the configuration](../scripts/detect-configuration.sh) themselves.
 `CONFIGURATION=<host>` overrides the choice, for example to build another host.
 `test` and `switch-install-bootloader` exist only for NixOS. With `DRY_RUN=1`,

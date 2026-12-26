@@ -109,6 +109,7 @@ let
             ../Makefile
             ../hosts
             ../modules/system/base.nix
+            ../../scripts/clean-user-caches.sh
             ../../scripts/detect-configuration.sh
             ../../scripts/generation.sh
           ];
