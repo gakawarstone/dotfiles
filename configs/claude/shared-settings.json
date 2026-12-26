@@ -1,6 +1,7 @@
 {
   "theme": "auto",
   "skillOverrides": {
+    "grill-with-docs": "user-invocable-only",
     "grilling": "user-invocable-only",
     "to-tasks": "user-invocable-only",
     "typst": "user-invocable-only",
