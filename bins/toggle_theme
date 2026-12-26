@@ -94,6 +94,10 @@ apply_theme() {
     fi
 }
 
+# Serialize the selection and all desktop updates for this user's theme state.
+exec {guard}>>"$THEME_STATE/toggle.lock" || exit 1
+flock "$guard" || exit 1
+
 case "$(readlink -- "$THEME_STATE/current")" in
     mocha) TARGET=latte ;;
     latte) TARGET=mocha ;;
@@ -109,11 +113,14 @@ done
 echo "Switching theme to: $TARGET"
 ln -sfnT -- "$TARGET" "$THEME_STATE/current" || exit 1
 
-reload_status=0
-apply_theme "portal (gsettings)" sync_portal_preference
-apply_theme Okular sync_okular
-apply_theme Hyprland hyprctl reload
-apply_theme hyprpaper restart_hyprpaper
-apply_theme foot signal_foot
-apply_theme Quickshell restart_quickshell
-exit "$reload_status"
+# Only the waiting parent holds the lock, so daemons cannot inherit it.
+(
+    reload_status=0
+    apply_theme "portal (gsettings)" sync_portal_preference
+    apply_theme Okular sync_okular
+    apply_theme Hyprland hyprctl reload
+    apply_theme hyprpaper restart_hyprpaper
+    apply_theme foot signal_foot
+    apply_theme Quickshell restart_quickshell
+    exit "$reload_status"
+) {guard}>&-

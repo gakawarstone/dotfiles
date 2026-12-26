@@ -32,7 +32,7 @@ class ToggleThemeTests(unittest.TestCase):
         self.command(home / "bin/hyprctl", "exit 0")
         self.command(repo / "scripts/sync_okular_theme.sh", "exit 0")
         # Do not let real desktop helpers from the user's PATH enter the test.
-        for tool in ("bash", "cat", "jq", "ln", "mkdir", "readlink"):
+        for tool in ("bash", "cat", "flock", "jq", "ln", "mkdir", "readlink", "sleep"):
             (home / "bin" / tool).symlink_to(shutil.which(tool))
         self.env = dict(os.environ, HOME=str(home), PATH=str(home / "bin"),
                         XDG_CONFIG_HOME=str(home / ".config"), XDG_STATE_HOME=str(home / ".local/state"),
@@ -46,7 +46,48 @@ class ToggleThemeTests(unittest.TestCase):
         path.chmod(0o755)
 
     def run_toggle(self):
-        return subprocess.run(["bash", str(SCRIPT)], env=self.env, capture_output=True)
+        return subprocess.run(["bash", str(SCRIPT)], env=self.env, capture_output=True, timeout=5)
+
+    def test_lock_failure_preserves_selection(self):
+        self.command(self.bin / "flock", "exit 1")
+        self.command(self.bin / "readlink", 'echo read > "$HOME/bin/read"; echo mocha')
+        self.assertNotEqual(self.run_toggle().returncode, 0)
+        self.assertFalse((self.bin / "read").exists())
+        self.assertEqual(self.current.readlink(), Path("mocha"))
+
+    def test_overlapping_toggles_finish_updates_in_order(self):
+        (self.shell / "shell.qml").touch()
+        self.command(self.bin / "sync_okular_theme", 'echo "okular $1" >> "$HOME/calls"')
+        self.command(self.bin / "qs", '''
+theme=$(readlink "$XDG_STATE_HOME/dotfiles-theme/current")
+if [ "$theme" = latte ]; then
+    echo ready > "$HOME/ready"
+    read -r release
+fi
+echo "qs $theme" >> "$HOME/calls"
+echo 'No running instances for "shell.qml"'
+''')
+        home = Path(self.env["HOME"])
+        cmd = ["bash", str(SCRIPT)]
+        with subprocess.Popen(cmd, env=self.env, stdin=subprocess.PIPE) as first:
+            for _ in range(100):
+                if (home / "ready").exists():
+                    break
+                time.sleep(0.02)
+            self.assertTrue((home / "ready").exists())
+            with subprocess.Popen(cmd, env=self.env, stdin=subprocess.DEVNULL) as second:
+                try:
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        second.wait(0.25)
+                    self.assertEqual(self.current.readlink(), Path("latte"))
+                finally:
+                    first.communicate(b"continue\n", timeout=5)
+                self.assertEqual(first.returncode, 0)
+                self.assertEqual(second.wait(5), 0)
+        self.assertEqual(self.current.readlink(), Path("mocha"))
+        self.assertEqual((home / "calls").read_text().splitlines(), [
+            "okular latte", "qs latte", "okular mocha", "qs mocha",
+        ])
 
     def test_switches_all_palettes_without_writing_to_checkout(self):
         legacy = Path(self.env["HOME"]) / "dotfiles/configs/hyprland/.config/hypr/theme.conf"
@@ -149,15 +190,21 @@ echo "$6" >> "$HOME/keys"
         self.assertEqual(self.current.readlink(), Path("latte"))
         self.assertEqual(marker.read_text(), "reload")
 
-    def test_starts_hyprpaper_when_it_is_not_running(self):
+    def test_starts_missing_hyprpaper_without_leaking_lock(self):
         marker = self.bin / "wallpaper-started"
-        self.command(self.bin / "hyprpaper", f'echo started > "{marker}"')
+        self.command(self.bin / "hyprpaper", f'''
+echo started > "{marker}"
+while [ -f "{marker}" ]; do sleep 0.1; done
+''')
         self.assertEqual(self.run_toggle().returncode, 0)
         for _ in range(50):
             if marker.exists():
                 break
             time.sleep(0.1)
         self.assertTrue(marker.exists())
+        (self.bin / "hyprpaper").unlink()
+        self.assertEqual(self.run_toggle().returncode, 0)
+        self.assertEqual(self.current.readlink(), Path("mocha"))
 
     def test_waits_for_the_running_panels_to_exit_before_restarting(self):
         calls = self.bin / 'calls'
