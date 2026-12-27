@@ -7,7 +7,7 @@ Codex and OpenCode read `~/.agents/skills`. Claude Code reads only
 `~/.claude/skills`, so [claude.nix](../home/gws/apps/claude.nix) links every shared
 skill there too.
 
-Codex and Claude Code can select `unslop` automatically. Invoke
+Codex and Claude Code can select `one-by-one` and `unslop` automatically. Invoke
 `blast-radius`, `grill-with-docs`, `grilling`, `to-tasks`, `typst` and `wizard`
 by name. Codex takes this from each skill's `agents/openai.yaml`, and Claude Code from
 `skillOverrides` in
