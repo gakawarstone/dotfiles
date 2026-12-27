@@ -18,3 +18,4 @@
 | `picom` `wmname` `x11vnc` `xorg-xwd` `xf86-video-dummy` `xorg-server-devel` | Удалить, остались от X11. `xorg-server` нужен SDDM | Готово 27.12.2026 |
 | `alacritty` `kitty` `ghostty` | Удалить, основной терминал `foot` из Nix. Ярлык Neovim переведён на `foot` | Готово 27.12.2026 |
 | DWM: `dwm` `dmenu` `st` `slstatus` `stest`, собраны вручную | Удалить программы, сборку, `~/.xinitrc`, пункт на экране входа и `packages/dwm` | Готово 27.12.2026 |
+| `tmux` `ranger` `nnn` `vis` | Удалить, их заменили `herdr`, `yazi` и Neovim | Готово 27.12.2026 |
