@@ -38,25 +38,26 @@
 | Настройки и кэш удалённых программ в домашней папке | Удалить | Готово 27.12.2026 |
 | `amberol` `audacious` `easytag` `gnome-music` `gst-libav` `gst-plugins-ugly` | Удалить, музыку открывает Gapless из Nix | Готово 27.12.2026 |
 | `nushell` `aichat` `neomutt` `msmtp` `w3m` `figlet` `entr` `ttyd` `hping` `lsd` `duf` `pngquant` `tldr` `inxi` `dialog` `wgcf` `ueberzugpp` | Удалить, не используются | Готово 27.12.2026 |
-| `watchexec` | Перенести в Nix: `make` в проектах GKBOT перезапускает через него бота | Добавлен в репозиторий. Из pacman удалить после `make switch` |
+| `watchexec` | Перенести в Nix: `make` в проектах GKBOT перезапускает через него бота | Готово 27.12.2026 |
 | `ncdu` `lazydocker` `speedtest-cli` `shfmt` `tuicr` `pv` `onefetch` | Удалить, не используются | Готово 27.12.2026 |
-| `ripgrep` `unzip` `zip` `7zip` `wget` `github-cli` `fzf` `gdu` `yt-dlp` `aria2` `rclone` `xh` `just` `gitleaks` `eza` `fastfetch` | Перенести в Nix для обеих машин. `7z` даёт `_7zz-rar`: `p7zip` не открывает RAR. `wget` остаётся и в pacman: от него зависит `lxc` | Добавлены в репозиторий. Из pacman удалить после `make switch` |
+| `ripgrep` `unzip` `zip` `7zip` `wget` `github-cli` `fzf` `gdu` `yt-dlp` `aria2` `rclone` `xh` `just` `gitleaks` `eza` `fastfetch` | Перенести в Nix для обеих машин. `7z` даёт `_7zz-rar`: `p7zip` не открывает RAR. `wget` остаётся и в pacman: от него зависит `lxc` | Готово 27.12.2026 |
 | `podman` `virt-manager` | Удалить вместе с данными Podman. Контейнеры работают в Docker, машины в `~/vms` запускает quickemu | Готово 27.12.2026 |
 | `virtualbox` `virtualbox-guest-iso` | Удалить вместе с настройками: файлов машин уже не было. Для машин есть quickemu | Готово 27.12.2026 |
 | `qemu-full` | Заменить на `qemu-desktop` и `qemu-system-aarch64`: их использует quickemu | Готово 27.12.2026 |
 | `gnome-calendar` `yaak` `freerdp` `tigervnc` `xorg-xinit` `rpi-imager` `imv`, FreeRDP из Flatpak | Удалить, не используются | Готово 27.12.2026 |
 | Системный Flatpak: jamovi, вторая копия Chiaki, неиспользуемые среды | Удалить. Chiaki для PS5 остаётся в Flatpak пользователя | Готово 27.12.2026 |
 | `papirus-icon-theme` `otf-latin-modern` `ttf-linux-libertine` | Удалить, не используются | Готово 27.12.2026 |
-| `opendesktop-fonts` `otf-ipafont` `ttf-arphic-ukai` `ttf-hannom` `ttf-sazanami` `ttf-vlgothic` `wqy-bitmapfont` `wqy-microhei` `wqy-zenhei` | Заменить на Noto Sans CJK из Nix для обеих машин | Добавлен в репозиторий. Из pacman удалить после `make switch` |
+| `opendesktop-fonts` `otf-ipafont` `ttf-arphic-ukai` `ttf-hannom` `ttf-sazanami` `ttf-vlgothic` `wqy-bitmapfont` `wqy-microhei` `wqy-zenhei` | Заменить на Noto Sans CJK из Nix для обеих машин | Готово 27.12.2026 |
 | `clang` `jupyterlab` `jupyter-notebook` `gradle` `yarn` `nvm` `python-pipx` `python-distutils-extra` `repo` | Удалить. Языки берутся из Nix, проекты запускают свой `gradlew`, Jupyter доступен через `uvx` | Готово 27.12.2026 |
 | `xclip` `xsel` `hdparm` `evtest` `openbsd-netcat` `paprefs` `hyprlock` `ex-vi-compat` | Удалить, не используются | Готово 27.12.2026 |
 | `stow` | Удалить: не запускался с марта 2025, скрипты его не используют | Готово 27.12.2026 |
-| `zathura` `zathura-pdf-mupdf` `tesseract-data-*` `feh` | Перенести в Nix для обеих машин | Добавлены в репозиторий. Из pacman удалить после `make switch` |
-| `okular` `scrcpy` | Перенести в Nix только на ПК | Добавлены в репозиторий. Из pacman удалить после `make switch` |
+| `zathura` `zathura-pdf-mupdf` `tesseract-data-*` `feh` | Перенести в Nix для обеих машин | Готово 27.12.2026 |
+| `okular` `scrcpy` | Перенести в Nix только на ПК | Готово 27.12.2026 |
 | `wireshark-qt` `whisper-cpp` `espeak-ng` | Удалить, не используются | Готово 27.12.2026 |
-| `lan-mouse` `nmap` | Перенести в Nix для обеих машин. `lan-mouse` запускает виджет Quickshell | Добавлены в репозиторий. Из pacman удалить после `make switch` |
+| `lan-mouse` `nmap` | Перенести в Nix для обеих машин. `lan-mouse` запускает виджет Quickshell | Готово 27.12.2026 |
 | `gparted` | Оставить в pacman: работает с дисками от root | Решено 27.12.2026 |
 | `neovim` | Удалить, `nvim` запускает сборку из репозитория. `vim` остаётся для системных файлов | Готово 27.12.2026 |
-| `nautilus` | Перенести в Nix для обеих машин вместо Dolphin. `gvfs` на ПК остаётся в pacman | Добавлен в репозиторий. Из pacman удалить после `make switch` |
+| `nautilus` | Перенести в Nix для обеих машин вместо Dolphin. `gvfs` на ПК остаётся в pacman | Готово 27.12.2026 |
 | Зависимости, которые больше никому не нужны | Удалить 541 пакет, около 2,8 ГБ. Для программ вне pacman оставлены `libayatana-appindicator`, `libxml2-legacy`, `python-tomlkit`, `rpcbind`, `xorg-server-xvfb`, `xorg-xwininfo`, `inetutils`, `hyprland-qt-support`, `webp-pixbuf-loader`, `ttf-nerd-fonts-symbols`. `miniupnpc` возвращён для Chiaki с генерацией кадров | Готово 27.12.2026 |
-| `pnpm` | Перенести в Nix для обеих машин | Добавлен в репозиторий. Из pacman удалить после `make switch` |
+| `pnpm` | Перенести в Nix для обеих машин | Готово 27.12.2026 |
+| `android-udev` `libnotify` `udisks2` `upower` `gvfs` `qt6-webengine` `qt6-multimedia` | Оставить в pacman: нужны `scrcpy`, панели, Nautilus и Chiaki | Решено 27.12.2026 |
