@@ -399,19 +399,19 @@ extra-trusted-public-keys = gakawarstone.cachix.org-1:/7OF/5iTdONA4XPxuCK3jgPORZ
 To replace an expired token, create one with write access in the cache's settings
 and run `gh secret set CACHIX_AUTH_TOKEN`.
 
-## Java development
+## Java SDKs
 
-The laptop provides Java 25 as the default (`java`, `javac`, and `JAVA_HOME`),
+Both machines provide Java 25 as the default (`java` and `javac`),
 with Java 21 and Java 24 available alongside it. Stable SDK paths for IntelliJ and
 Gradle are `~/.jdks/java-21`, `~/.jdks/java-24`, and `~/.jdks/java-25`;
-`JAVA_21_HOME`, `JAVA_24_HOME`, and `JAVA_25_HOME` also point to the corresponding
-JDKs. After applying the configuration, log in again to
+on the laptop, `JAVA_HOME`, `JAVA_21_HOME`, `JAVA_24_HOME`, and `JAVA_25_HOME` also
+point to the corresponding JDKs. After applying the configuration, log in again to
 refresh the session variables.
 
-Use Java 24 for a project in its terminal:
+Use Java 24 for a project in its terminal, in Bash:
 
 ```sh
-export JAVA_HOME="$JAVA_24_HOME"
+export JAVA_HOME="$HOME/.jdks/java-24"
 export PATH="$JAVA_HOME/bin:$PATH"
 ./gradlew build
 ```
@@ -444,5 +444,5 @@ the Java 24 SDK; the rest of the system stays on the main package inputs.
 
 Feature guides: [dotfiles](docs/dotfiles.md), [shared skills](docs/shared-skills.md), [SOPS](docs/sops.md),
 [HS Flensburg Git](docs/hsflensburg.md), [eduroam](docs/eduroam.md),
-[SSH](docs/ssh.md), [password store](docs/pass.md), and
+[SSH](docs/ssh.md), [languages](docs/languages.md), [password store](docs/pass.md), and
 [Energy Meter](docs/energy-meter.md).
