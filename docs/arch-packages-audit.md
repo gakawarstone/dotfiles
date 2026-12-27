@@ -40,7 +40,7 @@
 | `nushell` `aichat` `neomutt` `msmtp` `w3m` `figlet` `entr` `ttyd` `hping` `lsd` `duf` `pngquant` `tldr` `inxi` `dialog` `wgcf` `ueberzugpp` | Удалить, не используются | Готово 27.12.2026 |
 | `watchexec` | Перенести в Nix: `make` в проектах GKBOT перезапускает через него бота | Добавлен в репозиторий. Из pacman удалить после `make switch` |
 | `ncdu` `lazydocker` `speedtest-cli` `shfmt` `tuicr` `pv` `onefetch` | Удалить, не используются | Готово 27.12.2026 |
-| `ripgrep` `unzip` `zip` `7zip` `wget` `github-cli` `fzf` `gdu` `yt-dlp` `aria2` `rclone` `xh` `just` `gitleaks` `eza` `fastfetch` | Перенести в Nix для обеих машин. `7z` даёт `p7zip`. `wget` остаётся и в pacman: от него зависит `lxc` | Добавлены в репозиторий. Из pacman удалить после `make switch` |
+| `ripgrep` `unzip` `zip` `7zip` `wget` `github-cli` `fzf` `gdu` `yt-dlp` `aria2` `rclone` `xh` `just` `gitleaks` `eza` `fastfetch` | Перенести в Nix для обеих машин. `7z` даёт `_7zz-rar`: `p7zip` не открывает RAR. `wget` остаётся и в pacman: от него зависит `lxc` | Добавлены в репозиторий. Из pacman удалить после `make switch` |
 | `podman` `virt-manager` | Удалить вместе с данными Podman. Контейнеры работают в Docker, машины в `~/vms` запускает quickemu | Готово 27.12.2026 |
 | `virtualbox` `virtualbox-guest-iso` | Удалить вместе с настройками: файлов машин уже не было. Для машин есть quickemu | Готово 27.12.2026 |
 | `qemu-full` | Заменить на `qemu-desktop` и `qemu-system-aarch64`: их использует quickemu | Готово 27.12.2026 |

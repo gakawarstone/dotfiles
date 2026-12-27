@@ -1,4 +1,11 @@
 { pkgs, ... }:
+let
+  # p7zip cannot open RAR archives. Scripts and PortProton call the program 7z.
+  sevenZip = pkgs.runCommand "7z" { } ''
+    mkdir -p "$out/bin"
+    ln -s ${pkgs.lib.getExe pkgs._7zz-rar} "$out/bin/7z"
+  '';
+in
 {
   # Command-line tools shared by the PC and the laptop.
   home.packages = with pkgs; [
@@ -22,13 +29,12 @@
     mistral-vibe
     nmap
     opencode
-    # Provides the 7z command.
-    p7zip
     pi-coding-agent
     pnpm_12
     prettier
     rclone
     ripgrep
+    sevenZip
     testgram
     tree-sitter
     typst
