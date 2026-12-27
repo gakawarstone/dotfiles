@@ -112,6 +112,11 @@ PATH=$PATH:/nix/var/nix/profiles/default/bin
 command -v nix > /dev/null || packages+=(nix)
 install_packages "${packages[@]}"
 
+step "Swaylock PAM policy"
+if ! cmp -s configs/swaylock/arch.pam /etc/pam.d/swaylock; then
+    sudo bash scripts/install-swaylock-pam.sh
+fi
+
 step "Nix"
 if pacman -Q nix &> /dev/null &&
     ! systemctl is-enabled --quiet nix-daemon.service &&

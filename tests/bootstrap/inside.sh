@@ -47,6 +47,7 @@ passes make bootstrap YES=1
 logged "First generation"
 logged "SOPS key ~/.config/sops/age/keys.txt is missing"
 pacman -Q nix base-devel python-pillow swaylock
+cmp configs/swaylock/arch.pam /etc/pam.d/swaylock
 systemctl --user is-enabled --quiet sops-nix.service
 ! systemctl --user is-failed --quiet sops-nix.service || fail "sops-nix fails without a key"
 systemctl is-enabled --quiet nix-daemon.service
@@ -58,10 +59,10 @@ systemctl --user is-active --quiet nix-gc.timer
 bash -lc 'command -v starship' | grep -q nix-profile || fail "the login shell does not find the profile"
 
 begin "A second run changes nothing"
-before=$(generation; sha256sum /etc/nix/nix.conf; wc -l < /var/log/pacman.log)
+before=$(generation; sha256sum /etc/nix/nix.conf /etc/pam.d/swaylock; wc -l < /var/log/pacman.log)
 passes make bootstrap YES=1
 logged "No changes."
-after=$(generation; sha256sum /etc/nix/nix.conf; wc -l < /var/log/pacman.log)
+after=$(generation; sha256sum /etc/nix/nix.conf /etc/pam.d/swaylock; wc -l < /var/log/pacman.log)
 [[ $before == "$after" ]] || fail "the second run changed: $before -> $after"
 
 begin "Unknown installers are rejected"
