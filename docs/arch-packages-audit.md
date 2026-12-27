@@ -42,3 +42,4 @@
 | `ncdu` `lazydocker` `speedtest-cli` `shfmt` `tuicr` `pv` `onefetch` | Удалить, не используются | Готово 27.12.2026 |
 | `ripgrep` `unzip` `zip` `7zip` `wget` `github-cli` `fzf` `gdu` `yt-dlp` `aria2` `rclone` `xh` `just` `gitleaks` `eza` `fastfetch` | Перенести в Nix для обеих машин. `7z` даёт `p7zip`. `wget` остаётся и в pacman: от него зависит `lxc` | Добавлены в репозиторий. Из pacman удалить после `make switch` |
 | `podman` `virt-manager` | Удалить вместе с данными Podman. Контейнеры работают в Docker, машины в `~/vms` запускает quickemu | Готово 27.12.2026 |
+| `virtualbox` `virtualbox-guest-iso` | Удалить вместе с настройками: файлов машин уже не было. Для машин есть quickemu | Готово 27.12.2026 |
