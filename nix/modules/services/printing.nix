@@ -21,4 +21,22 @@
   # mDNS before /etc/hosts and hide .local names from networking.extraHosts.
   system.nssModules = [ pkgs.nssmdns ];
   system.nssDatabases.hosts = lib.mkOrder 999 [ "mdns4_minimal [NOTFOUND=return]" ];
+
+  # The printer's scanner speaks eSCL and is found over mDNS as well.
+  hardware.sane = {
+    enable = true;
+    extraBackends = [ pkgs.sane-airscan ];
+    # scanimage uses the first device it finds. Hide webcams, and leave eSCL
+    # scanners to airscan so that each is listed once.
+    disabledDefaultBackends = [
+      "escl"
+      "v4l"
+    ];
+  };
+
+  # Used by the interactive scanner script to build PDF files.
+  environment.systemPackages = [
+    pkgs.ghostscript
+    pkgs.imagemagick
+  ];
 }
