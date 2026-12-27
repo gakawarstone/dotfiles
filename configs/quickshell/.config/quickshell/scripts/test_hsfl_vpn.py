@@ -148,42 +148,33 @@ class VpnTests(unittest.TestCase):
 
     def test_existing_private_profile_is_repaired_before_login(self):
         with patch.object(vpn, "profile_uuid", return_value="vpn-id"), \
-                patch.object(vpn, "setup_method", return_value="nixos"), \
                 patch.object(vpn, "nmcli", return_value="user:gws") as nmcli:
             self.assertEqual(vpn.ensure_profile(), "vpn-id")
         self.assertEqual(nmcli.call_count, 3)
         nmcli.assert_any_call(
             "connection", "modify", "uuid", "vpn-id", "connection.permissions", ""
         )
-        nmcli.assert_called_with("connection", "modify", "uuid", "vpn-id", "+vpn.data", "mtu=1280,disable_udp=yes")
+        nmcli.assert_called_with("connection", "modify", "uuid", "vpn-id", "+vpn.data", "mtu=1280,disable_udp=yes", *vpn.ROUTING)
 
-    def test_existing_shared_profile_gets_transport_settings_without_replacing_other_settings(self):
+    def test_existing_shared_profile_gets_transport_and_routing_settings(self):
         with patch.object(vpn, "profile_uuid", return_value="vpn-id"), \
-                patch.object(vpn, "setup_method", return_value="nixos"), \
                 patch.object(vpn, "nmcli", return_value="") as nmcli:
             self.assertEqual(vpn.ensure_profile(), "vpn-id")
         self.assertEqual(nmcli.call_count, 2)
         nmcli.assert_any_call(
             "-g", "connection.permissions", "connection", "show", "uuid", "vpn-id"
         )
-        nmcli.assert_called_with("connection", "modify", "uuid", "vpn-id", "+vpn.data", "mtu=1280,disable_udp=yes")
+        nmcli.assert_called_with("connection", "modify", "uuid", "vpn-id", "+vpn.data", "mtu=1280,disable_udp=yes", *vpn.ROUTING)
 
-    def test_only_arch_limits_the_tunnel_to_the_university_network(self):
+    def test_new_and_existing_profiles_route_only_the_university_network(self):
         routing = ("ipv4.routes", "193.175.176.0/20", "ipv4.never-default", "yes",
                    "ipv6.never-default", "yes")
         for uuids in ([None, "vpn-id"], ["vpn-id"]):
-            for setup in ("arch", "nixos"):
-                with self.subTest(uuids=uuids, setup=setup), \
-                        patch.object(vpn, "profile_uuid", side_effect=uuids), \
-                        patch.object(vpn, "setup_method", return_value=setup), \
-                        patch.object(vpn, "nmcli", return_value="") as nmcli:
-                    vpn.ensure_profile()
-                    args = nmcli.call_args.args
-                    if setup == "arch":
-                        self.assertEqual(args[-len(routing):], routing)
-                    else:
-                        self.assertNotIn("ipv4.routes", args)
-                        self.assertNotIn("ipv4.never-default", args)
+            with self.subTest(uuids=uuids), \
+                    patch.object(vpn, "profile_uuid", side_effect=uuids), \
+                    patch.object(vpn, "nmcli", return_value="") as nmcli:
+                vpn.ensure_profile()
+                self.assertEqual(nmcli.call_args.args[-len(routing):], routing)
 
     def test_connection_status_tracks_only_our_uuid(self):
         with patch.object(vpn, "nmcli", return_value="other:activated\nvpn-id:activating"):

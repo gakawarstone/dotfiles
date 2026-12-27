@@ -15,7 +15,9 @@ PROFILE = "HS Flensburg VPN"
 GATEWAY = "https://vpn.hs-flensburg.de"
 GROUP = "HSFL-Studierende"
 TRANSPORT = "mtu=1280,disable_udp=yes"
-UNIVERSITY_NETWORK = "193.175.176.0/20"
+# Keep traffic outside the university network off the tunnel.
+ROUTING = ("ipv4.routes", "193.175.176.0/20", "ipv4.never-default", "yes",
+           "ipv6.never-default", "yes")
 SERVICE = "org.freedesktop.NetworkManager.openconnect"
 PLUGIN_DIRS = (
     Path("/run/current-system/sw/lib/NetworkManager/VPN"),
@@ -104,14 +106,6 @@ def status():
     return result
 
 
-def split_routing():
-    # Only the Arch PC keeps other traffic off the tunnel.
-    if setup_method() != "arch":
-        return ()
-    return ("ipv4.routes", UNIVERSITY_NETWORK, "ipv4.never-default", "yes",
-            "ipv6.never-default", "yes")
-
-
 def ensure_profile():
     uuid = profile_uuid()
     if uuid:
@@ -121,14 +115,14 @@ def ensure_profile():
         if permissions:
             nmcli("connection", "modify", "uuid", uuid, "connection.permissions", "")
         # Larger DTLS packets are dropped on this gateway/path, stalling HTTPS.
-        nmcli("connection", "modify", "uuid", uuid, "+vpn.data", TRANSPORT, *split_routing())
+        nmcli("connection", "modify", "uuid", uuid, "+vpn.data", TRANSPORT, *ROUTING)
         return uuid
     nmcli(
         "connection", "add", "type", "vpn", "vpn-type", "openconnect",
         "con-name", PROFILE, "ifname", "*", "connection.autoconnect", "no",
         "connection.permissions", "",
         "vpn.data", f"gateway={GATEWAY},protocol=anyconnect,{TRANSPORT},cookie-flags=2,"
-        "gateway-flags=2,gwcert-flags=2,resolve-flags=2", *split_routing(),
+        "gateway-flags=2,gwcert-flags=2,resolve-flags=2", *ROUTING,
     )
     uuid = profile_uuid()
     if not uuid:
