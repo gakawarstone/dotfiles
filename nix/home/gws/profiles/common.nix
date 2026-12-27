@@ -44,6 +44,7 @@ in
     pkgs.lan-mouse
     pkgs.legcord
     pkgs.mailcraft
+    pkgs.nautilus
     pkgs.rar
     pkgs.spotifast
     pkgs.stud-gk
@@ -65,6 +66,7 @@ in
   # The session bus on Arch does not search the Nix profile for services.
   dbus.packages = [
     pkgs.gapless
+    pkgs.nautilus
     pkgs.telegram-desktop
   ];
 

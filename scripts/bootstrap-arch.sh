@@ -17,7 +17,7 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 # Parts of the session that depend on the system's GPU driver, portals or
 # libraries. Home Manager installs the rest, such as Foot and Grim.
 desktop_packages=(
-    hyprland hyprpaper quickshell qt6-5compat wofi dolphin brightnessctl
+    hyprland hyprpaper quickshell qt6-5compat wofi gvfs brightnessctl
     xdg-desktop-portal-hyprland
 )
 
