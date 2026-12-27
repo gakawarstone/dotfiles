@@ -103,7 +103,7 @@ case "$(readlink -- "$THEME_STATE/current")" in
     latte) TARGET=mocha ;;
     *) echo "Invalid desktop theme selection: $THEME_STATE/current" >&2; exit 1 ;;
 esac
-for file in theme.conf hyprpaper.conf Theme.qml foot.ini gtk.css; do
+for file in theme.conf hyprpaper.conf swaylock.conf Theme.qml foot.ini gtk.css; do
     if [[ ! -f $THEME_STATE/$TARGET/$file ]]; then
         echo "Desktop theme file is missing: $THEME_STATE/$TARGET/$file" >&2
         exit 1

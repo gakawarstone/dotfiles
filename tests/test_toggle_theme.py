@@ -23,7 +23,7 @@ class ToggleThemeTests(unittest.TestCase):
         for name in ("mocha", "latte"):
             palette = self.state / name
             palette.mkdir(parents=True)
-            for file in ("theme.conf", "hyprpaper.conf", "Theme.qml", "foot.ini", "gtk.css"):
+            for file in ("theme.conf", "hyprpaper.conf", "swaylock.conf", "Theme.qml", "foot.ini", "gtk.css"):
                 (palette / file).write_text(name)
         self.current = self.state / "current"
         self.current.symlink_to("mocha")
@@ -112,6 +112,13 @@ echo 'No running instances for "shell.qml"'
     def test_incomplete_palette_preserves_selection(self):
         (self.state / "latte/gtk.css").unlink()
         self.assertNotEqual(self.run_toggle().returncode, 0)
+        self.assertEqual(self.current.readlink(), Path("mocha"))
+
+    def test_missing_swaylock_config_preserves_selection(self):
+        (self.state / "latte/swaylock.conf").unlink()
+        result = self.run_toggle()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"latte/swaylock.conf", result.stderr)
         self.assertEqual(self.current.readlink(), Path("mocha"))
 
     def test_link_failure_stops_switching(self):
