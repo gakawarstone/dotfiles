@@ -53,3 +53,6 @@
 | `stow` | Удалить: не запускался с марта 2025, скрипты его не используют | Готово 27.12.2026 |
 | `zathura` `zathura-pdf-mupdf` `tesseract-data-*` `feh` | Перенести в Nix для обеих машин | Добавлены в репозиторий. Из pacman удалить после `make switch` |
 | `okular` `scrcpy` | Перенести в Nix только на ПК | Добавлены в репозиторий. Из pacman удалить после `make switch` |
+| `wireshark-qt` `whisper-cpp` `espeak-ng` | Удалить, не используются | Готово 27.12.2026 |
+| `lan-mouse` `nmap` | Перенести в Nix для обеих машин. `lan-mouse` запускает виджет Quickshell | Добавлены в репозиторий. Из pacman удалить после `make switch` |
+| `gparted` | Оставить в pacman: работает с дисками от root | Решено 27.12.2026 |

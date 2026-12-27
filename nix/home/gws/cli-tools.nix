@@ -20,6 +20,7 @@
     just
     lazygit
     mistral-vibe
+    nmap
     opencode
     # Provides the 7z command.
     p7zip

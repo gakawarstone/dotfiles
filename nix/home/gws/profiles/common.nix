@@ -40,6 +40,8 @@ in
     pkgs.gapless
     pkgs.helium
     pkgs.herdr-app
+    # Started by the LanMouse widget in Quickshell.
+    pkgs.lan-mouse
     pkgs.legcord
     pkgs.mailcraft
     pkgs.rar
