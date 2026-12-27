@@ -132,6 +132,7 @@ let
           src = sourceFor [
             ../../tests
             ../../bins
+            ../../scripts/sync_okular_theme.sh
             ../../configs/hyprland
             ../../configs/quickshell/.config/quickshell/scripts
             ../home/gws/services/docker-image-cleanup.py
