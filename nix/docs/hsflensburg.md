@@ -41,6 +41,12 @@ applies on a fresh installation and after future rebuilds. Verify with
 `ip link show tun0` and `curl -I https://gitlab.hs-flensburg.de`; GitLab should
 redirect to `/users/sign_in`.
 
+The Arch PC uses the same helper and has no MTU hook. On 27 December 2026 its
+tunnel came up with MTU 1303, and HTTPS to GitLab worked through it. If HTTPS
+stalls there later, check the MTU with `ip link show vpn0`. GitLab also answers
+without the VPN, so send the request through the tunnel explicitly:
+`curl --interface vpn0 -I https://gitlab.hs-flensburg.de`.
+
 `home/gws/secrets.nix` installs the Git identities and GitLab HTTPS credential.
 `home/gws/git.nix` configures the credential helper through Home Manager. The
 laptop separately imports `modules/services/eduroam.nix` for Wi-Fi. The identities,
