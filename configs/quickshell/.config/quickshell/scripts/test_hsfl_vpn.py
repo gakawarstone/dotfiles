@@ -168,7 +168,7 @@ class VpnTests(unittest.TestCase):
 
     def test_new_and_existing_profiles_route_only_the_university_network(self):
         routing = ("ipv4.routes", "193.175.176.0/20", "ipv4.never-default", "yes",
-                   "ipv6.never-default", "yes")
+                   "ipv6.never-default", "yes", "ipv4.dns-search", "~hs-flensburg.de")
         for uuids in ([None, "vpn-id"], ["vpn-id"]):
             with self.subTest(uuids=uuids), \
                     patch.object(vpn, "profile_uuid", side_effect=uuids), \

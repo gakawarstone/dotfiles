@@ -20,7 +20,12 @@
   # CUPS resolves the printer's .local name through NSS. nssmdns4 would place
   # mDNS before /etc/hosts and hide .local names from networking.extraHosts.
   system.nssModules = [ pkgs.nssmdns ];
-  system.nssDatabases.hosts = lib.mkOrder 999 [ "mdns4_minimal [NOTFOUND=return]" ];
+  # Both must come before systemd-resolved, which has order 501 and does not
+  # answer .local names.
+  system.nssDatabases.hosts = lib.mkOrder 500 [
+    "files"
+    "mdns4_minimal [NOTFOUND=return]"
+  ];
 
   # The printer's scanner speaks eSCL and is found over mDNS as well.
   hardware.sane = {

@@ -15,9 +15,9 @@ PROFILE = "HS Flensburg VPN"
 GATEWAY = "https://vpn.hs-flensburg.de"
 GROUP = "HSFL-Studierende"
 TRANSPORT = "mtu=1280,disable_udp=yes"
-# Keep traffic outside the university network off the tunnel.
+# Keep other traffic and, with systemd-resolved, other DNS queries off the VPN.
 ROUTING = ("ipv4.routes", "193.175.176.0/20", "ipv4.never-default", "yes",
-           "ipv6.never-default", "yes")
+           "ipv6.never-default", "yes", "ipv4.dns-search", "~hs-flensburg.de")
 SERVICE = "org.freedesktop.NetworkManager.openconnect"
 PLUGIN_DIRS = (
     Path("/run/current-system/sw/lib/NetworkManager/VPN"),

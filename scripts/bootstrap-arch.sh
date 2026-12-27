@@ -23,7 +23,7 @@ desktop_packages=(
 
 # Optional installers in the order they run. Each needs sudo, a device or a
 # manual step, so none of them runs unless it is named.
-installers=(desktop orbit thunderbird-policy zen-policy ps5-pro ps5-framegen ps5-games ipad-screen energy-meter)
+installers=(desktop orbit thunderbird-policy zen-policy ps5-pro ps5-framegen ps5-games ipad-screen energy-meter split-dns)
 declare -A about=(
     [desktop]="Hyprland, Quickshell and other parts of the session (sudo)"
     [orbit]="SDDM login screen, enabled at boot (sudo, after desktop)"
@@ -34,6 +34,7 @@ declare -A about=(
     [ps5-games]="PS5 game shortcuts, need ps5-framegen (sudo for ImageMagick)"
     [ipad-screen]="Sunshine for the iPad, then pair it, inside Hyprland (sudo)"
     [energy-meter]="Access to the CPU energy counter for Energy Meter (sudo)"
+    [split-dns]="Only university names use the DNS servers of the HSFL VPN (sudo)"
 )
 
 is_installed() {
@@ -47,6 +48,7 @@ is_installed() {
         ps5-games) [[ -e $HOME/.local/bin/ps5-game ]] ;;
         ipad-screen) pacman -Q sunshine &> /dev/null ;;
         energy-meter) [[ -e /etc/udev/rules.d/99-omarchy-energy-rapl.rules ]] ;;
+        split-dns) [[ $(readlink -f /etc/resolv.conf) == /run/systemd/resolve/stub-resolv.conf ]] ;;
     esac
 }
 
@@ -73,6 +75,7 @@ run_installer() {
             ;;
         ipad-screen) bash scripts/install_ipad_screen.sh ;;
         energy-meter) bash packages/energy-meter/install.sh ;;
+        split-dns) sudo bash scripts/install_split_dns.sh ;;
     esac
 }
 
