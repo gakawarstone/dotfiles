@@ -44,6 +44,9 @@ let
       inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
     };
     omaenergy = final.callPackage ../packages/omaenergy.nix { };
+    python-for-wheels = final.callPackage ../packages/python-for-wheels.nix {
+      python = final.python314;
+    };
     screen-time = final.callPackage ../packages/screen-time.nix {
       inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
     };
