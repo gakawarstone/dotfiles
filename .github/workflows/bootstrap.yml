@@ -1,0 +1,50 @@
+name: Bootstrap Arch Linux
+
+on:
+  # Catch changes in rolling Arch even when the setup hasn't changed.
+  schedule:
+    - cron: "23 4 * * 4"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit proposed by the flake.lock update
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap:
+    name: Bootstrap Arch Linux
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 2
+          persist-credentials: false
+      # Compare the PR merge commit with its first parent (the base branch).
+      # Manual, scheduled and automated lock updates always run the full test.
+      - name: Check for setup changes
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- \
+            .github/workflows/{bootstrap,ci}.yml Makefile nix/Makefile flake.{nix,lock} \
+            scripts/{bootstrap-arch,detect-configuration,generation}.sh 'scripts/install*.sh' \
+            tests/bootstrap nix/home/gws/profiles/{arch,common}.nix nix/home/gws/lib \
+            'nix/home/gws/*.sh' 'nix/home/gws/arch-*.nix' \
+            nix/home/gws/{herdr,idea-plugins,shared-skills}.nix \
+            nix/home/gws/desktop/{default,foot,theme}.nix nix/home/gws/apps/arch-zen.nix \
+            nix/home/gws/services/{arch-sunshine,energy-meter}.nix; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "No setup changes. Skipping the Arch container." >> "$GITHUB_STEP_SUMMARY"
+          else
+            status=$?
+            [[ $status == 1 ]] || exit "$status"
+          fi
+      - if: steps.changes.outputs.skip != 'true'
+        run: bash tests/bootstrap/run.sh
