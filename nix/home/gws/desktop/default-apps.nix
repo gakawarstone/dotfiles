@@ -34,6 +34,18 @@ let
     // forTypes "io.github.billsecond.mailcraft.desktop" mailTypes
     // forTypes "dotfiles-thunderbird.desktop" messageLinkTypes
     // forTypes "dotfiles-nvim.desktop" [ "text/plain" ]
+    // forTypes "com.github.neithern.g4music.desktop" [
+      "audio/mpeg"
+      "audio/flac"
+      "audio/ogg"
+      "audio/x-vorbis+ogg"
+      "audio/x-opus+ogg"
+      "audio/mp4"
+      "audio/x-m4a"
+      "audio/wav"
+      "audio/x-wav"
+      "audio/vnd.wave"
+    ]
     // forTypes "mpv.desktop" [
       "video/mp4"
       "video/x-matroska"

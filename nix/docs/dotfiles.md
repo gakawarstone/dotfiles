@@ -202,6 +202,7 @@ profile defaults there. Yazi keeps its own opening rules.
 | PDF | Okular | Zathura |
 | JPEG and PNG | PhotoCraft | feh |
 | MP4, Matroska and WebM | mpv | mpv |
+| MP3, FLAC, OGG, M4A and WAV | Gapless | Gapless |
 
 The old Arch file had no explicit video or image entries. The mappings capture
 the installed XDG choices, including PhotoCraft for images. The laptop
