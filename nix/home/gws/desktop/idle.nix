@@ -6,6 +6,7 @@
 }:
 let
   cfg = config.dotfiles.idle;
+  locked = ''${pkgs.procps}/bin/pgrep -u "$(${pkgs.coreutils}/bin/id -u)" -x swaylock'';
   dpms = action: "hyprctl eval 'hl.dispatch(hl.dsp.dpms({ action = \"${action}\" }))'";
 
   # A film or a game holds back the first rule. The second one ignores them and
@@ -19,7 +20,7 @@ let
     {
       inherit timeout;
       ignore_inhibit = true;
-      on-timeout = "pgrep -x swaylock && ${start}";
+      on-timeout = "${locked} && ${start}";
       on-resume = stop;
     }
   ];
@@ -29,7 +30,7 @@ let
   suspendOnBattery = pkgs.writeShellScript "suspend-on-battery" ''
     while ${pkgs.systemd}/bin/systemd-ac-power; do
       ${pkgs.coreutils}/bin/sleep 60
-      ${pkgs.procps}/bin/pgrep -x swaylock >/dev/null || exit 0
+      ${locked} >/dev/null || exit 0
     done
     exec ${pkgs.systemd}/bin/systemctl suspend
   '';

@@ -6,6 +6,7 @@
 let
   arch = homes."gws@arch".config;
   laptop = hosts.gklaptop.config.home-manager.users.gws;
+  lockCheck = ''pgrep -u "$(${pkgs.coreutils}/bin/id -u)" -x swaylock'';
   check =
     profile: browser: pdf:
     let
@@ -32,6 +33,7 @@ let
       test "$(readlink ${shell}/Theme.qml)" = "${current}/Theme.qml"
       test -s ${profile.xdg.configFile."wireplumber/wireplumber.conf.d/50-bluetooth.conf".source}
       grep -Fxq '  before_sleep_cmd=lock' ${hypr}/hypridle.conf
+      grep -Fq '${lockCheck} && hyprctl' ${hypr}/hypridle.conf
       test "$(readlink ${profile.xdg.configFile."foot/theme.ini".source})" = "${current}/foot.ini"
       test "$(readlink ${profile.xdg.configFile."gtk-4.0/gtk.css".source})" = "${current}/gtk.css"
     '';
@@ -45,7 +47,8 @@ pkgs.runCommand "desktop-config" { } ''
   ${check laptop "helium.desktop" "org.pwmt.zathura.desktop"}
   # The PC must never suspend itself: containers and agents run on it.
   if grep -Fq suspend ${arch.xdg.configFile.hypr.source}/hypridle.conf; then exit 1; fi
-  grep -Fq suspend-on-battery ${laptop.xdg.configFile.hypr.source}/hypridle.conf
+  grep -Fq '${lockCheck} && systemctl --user start --no-block suspend-on-battery.service' ${laptop.xdg.configFile.hypr.source}/hypridle.conf
+  grep -Fq '${lockCheck} >/dev/null || exit 0' ${builtins.head laptop.systemd.user.services.suspend-on-battery.Service.ExecStart}
   # Without a microphone of its own, the laptop needs the headset mode in calls.
   test -s ${arch.xdg.configFile.${pcAudio}.source}
   test "${pkgs.lib.boolToString (laptop.xdg.configFile ? ${pcAudio})}" = false
