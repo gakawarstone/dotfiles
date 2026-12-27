@@ -5,13 +5,17 @@
 # checks the password through the system's PAM.
 ARCH_PACKAGES := curl flatpak libpulse python python-pillow swaylock
 
-.PHONY: init bootstrap check check-tests build switch rollback clean
+.PHONY: init bootstrap check-overrides check check-tests build switch rollback clean
 init:
 	sudo pacman -S --needed --noconfirm $(ARCH_PACKAGES)
 
 # Optional: INSTALLERS="name ..." and YES=1 to skip pacman's questions.
 bootstrap:
 	INSTALLERS="$(INSTALLERS)" YES="$(YES)" bash scripts/bootstrap-arch.sh $(ARCH_PACKAGES)
+
+# Reports links and programs in the home directory that bypass this repository.
+check-overrides:
+	@bash scripts/check-overrides.sh
 
 check check-tests build switch rollback clean:
 	$(MAKE) -C nix $@

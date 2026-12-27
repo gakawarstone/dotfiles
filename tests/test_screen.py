@@ -21,7 +21,7 @@ class ScreenTests(unittest.TestCase):
         self.assertIsNotNone(self.bash, "Bash is required")
         self.env = dict(os.environ, HOME=str(self.home), XDG_SESSION_TYPE="wayland",
                         PATH=f"{self.bin}:{os.environ['PATH']}", TEST_HOME=str(self.home))
-        self.command("slurp", 'printf "10,20 100x80\\n"')
+        self.command("slurp", 'printf "10 20 100 80 DP-1\\n"')
         self.command("grim", 'printf "%s\\n" "$*" > "$TEST_HOME/grim-args"; printf new > "${@: -1}"')
         self.command("wl-copy", 'cat > "$TEST_HOME/clipboard"')
         # The fake picker is ready as soon as it publishes its PID. Let it
@@ -50,7 +50,43 @@ class ScreenTests(unittest.TestCase):
         result = self.run_screen("area")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.home / "clipboard").read_text(), "new")
-        self.assertIn("-g 11,21 98x78", (self.home / "grim-args").read_text())
+        self.assertIn("-g 10,20 100x80", (self.home / "grim-args").read_text())
+
+    def test_click_and_small_drag_on_frozen_frame(self):
+        self.env["SCREEN_FROZEN"] = "1"
+        for geometry in ("0,0 1440x960", "10,20 4x9"):
+            with self.subTest(geometry=geometry):
+                self.command("slurp", f'[[ "$*" == "-o -b 00000066 -B 00000066" ]] && echo "{geometry}"')
+                result = self.run_screen("area")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"-g {geometry} ", (self.home / "grim-args").read_text())
+                self.assertEqual((self.home / "clipboard").read_text(), "new")
+                self.assertFalse((self.home / "freeze-pid").exists())
+
+    def test_cancel_on_frozen_frame_skips_capture(self):
+        self.env["SCREEN_FROZEN"] = "1"
+        for command in ("exit 1", "exit 0"):
+            self.command("slurp", command)
+            self.assertNotEqual(self.run_screen("area").returncode, 0)
+            self.assertFalse((self.home / "grim-args").exists())
+            self.assertFalse((self.home / "clipboard").exists())
+
+    def test_click_captures_the_monitor_under_the_cursor(self):
+        # slurp 1.5 cancels a click unless -o offers the monitors.
+        for selection, target in (("2560 0 2560 1440", "-g 2560,0 2560x1440 "),
+                                  ("2600 20 4 9", "-o HDMI-A-1 ")):
+            with self.subTest(selection=selection):
+                self.command("slurp", f'[[ "$1" == -o ]] && printf "{selection} HDMI-A-1\\n"')
+                result = self.run_screen("area")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(target, (self.home / "grim-args").read_text())
+                self.assertEqual((self.home / "clipboard").read_text(), "new")
+                self.assert_unfrozen()
+
+    def test_thin_selection_is_still_an_area(self):
+        self.command("slurp", 'printf "10 20 100 5 DP-1\\n"')
+        self.assertEqual(self.run_screen("area").returncode, 0)
+        self.assertIn("-g 10,20 100x5 ", (self.home / "grim-args").read_text())
 
     def assert_unfrozen(self):
         pid = int((self.home / "freeze-pid").read_text())
@@ -59,7 +95,7 @@ class ScreenTests(unittest.TestCase):
 
     def test_area_is_selected_and_captured_while_frozen(self):
         frozen = 'kill -0 "$(cat "$TEST_HOME/freeze-pid")" || exit 1; '
-        self.command("slurp", frozen + 'printf "10,20 100x80\\n"')
+        self.command("slurp", frozen + 'printf "10 20 100 80 DP-1\\n"')
         self.command("grim", frozen + 'printf new > "${@: -1}"')
         result = self.run_screen("area")
         self.assertEqual(result.returncode, 0, result.stderr)

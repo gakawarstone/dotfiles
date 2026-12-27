@@ -12,7 +12,11 @@
     ../arch-xdg-links.nix
     ../apps/arch-thunderbird-theme.nix
     ../services/arch-sunshine.nix
+    ../services/energy-meter.nix
+    ../apps/arch-claude.nix
+    ../apps/arch-pi.nix
     ../apps/arch-portproton.nix
+    ../apps/arch-telegram.nix
     ../apps/arch-zen.nix
     ../idea-plugins.nix
   ];

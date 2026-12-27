@@ -39,6 +39,7 @@ local env = setmetatable({
     hl = {
         monitor = function() monitor_count = monitor_count + 1 end,
         device = function() end,
+        layer_rule = function() end,
         workspace_rule = function(rule) workspace_rules[#workspace_rules + 1] = rule end,
         on = function(event, callback)
             assert(event == "hyprland.start" and startup == nil)
