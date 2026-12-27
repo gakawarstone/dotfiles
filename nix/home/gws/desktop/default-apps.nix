@@ -30,6 +30,7 @@ let
     // forTypes "dotfiles-telegram.desktop" telegramTypes
     // forTypes "io.github.billsecond.mailcraft.desktop" mailTypes
     // forTypes "dotfiles-thunderbird.desktop" messageLinkTypes
+    // forTypes "dotfiles-nvim.desktop" [ "text/plain" ]
     // forTypes "mpv.desktop" [
       "video/mp4"
       "video/x-matroska"
@@ -79,7 +80,6 @@ let
     // {
       "video/webm" = "firefox.desktop";
       "image/svg+xml" = "firefox.desktop";
-      "text/plain" = "nvim.desktop";
       "application/pdf" = "okularApplication_pdf.desktop";
       "inode/directory" = "foot-directory.desktop";
       "x-scheme-handler/about" = "vivaldi-stable.desktop";
@@ -90,7 +90,6 @@ let
       "x-scheme-handler/codex" = "chatgpt-web.desktop";
     };
   laptopDefaults = {
-    "text/plain" = "dotfiles-nvim.desktop";
     "application/pdf" = "org.pwmt.zathura.desktop";
     "image/jpeg" = "feh.desktop";
     "image/png" = "feh.desktop";
@@ -138,7 +137,7 @@ in
         mimeType = mailTypes ++ messageLinkTypes;
         noDisplay = true;
       };
-      dotfiles-nvim = lib.mkIf (!arch) {
+      dotfiles-nvim = {
         name = "Neovim";
         exec = "foot -e nvim %F";
         mimeType = [ "text/plain" ];
