@@ -37,3 +37,5 @@
 | `discord` `element-desktop` `obsidian` | Удалить. Discord заменил Legcord из Nix. `~/Notes` не тронута | Готово 27.12.2026 |
 | Настройки и кэш удалённых программ в домашней папке | Удалить | Готово 27.12.2026 |
 | `amberol` `audacious` `easytag` `gnome-music` `gst-libav` `gst-plugins-ugly` | Удалить, музыку открывает Gapless из Nix | Готово 27.12.2026 |
+| `nushell` `aichat` `neomutt` `msmtp` `w3m` `figlet` `entr` `ttyd` `hping` `lsd` `duf` `pngquant` `tldr` `inxi` `dialog` `wgcf` `ueberzugpp` | Удалить, не используются | Готово 27.12.2026 |
+| `watchexec` | Перенести в Nix: `make` в проектах GKBOT перезапускает через него бота | Добавлен в репозиторий. Из pacman удалить после `make switch` |

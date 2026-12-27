@@ -19,6 +19,7 @@
     tree-sitter
     typst
     uv
+    watchexec
     yazi
   ];
 }
