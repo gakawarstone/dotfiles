@@ -200,6 +200,8 @@ let
         {
           src = sourceFor [
             ../../tests/test_download_models.py
+            ../../tests/test_local_qwen_server.py
+            ../../bins/local-qwen-server
             ../../scripts/download-models.sh
           ];
 
@@ -214,6 +216,7 @@ let
         }
         ''
           python3 -B "$src"/tests/test_download_models.py
+          python3 -B "$src"/tests/test_local_qwen_server.py
           touch "$out"
         '';
 
