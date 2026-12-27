@@ -58,5 +58,5 @@
 | `gparted` | Оставить в pacman: работает с дисками от root | Решено 27.12.2026 |
 | `neovim` | Удалить, `nvim` запускает сборку из репозитория. `vim` остаётся для системных файлов | Готово 27.12.2026 |
 | `nautilus` | Перенести в Nix для обеих машин вместо Dolphin. `gvfs` на ПК остаётся в pacman | Добавлен в репозиторий. Из pacman удалить после `make switch` |
-| Зависимости, которые больше никому не нужны | Удалить 541 пакет, около 2,8 ГБ. Для программ вне pacman оставлены `libayatana-appindicator`, `libxml2-legacy`, `python-tomlkit`, `rpcbind`, `xorg-server-xvfb`, `xorg-xwininfo`, `inetutils`, `hyprland-qt-support`, `webp-pixbuf-loader`, `ttf-nerd-fonts-symbols` | Готово 27.12.2026 |
+| Зависимости, которые больше никому не нужны | Удалить 541 пакет, около 2,8 ГБ. Для программ вне pacman оставлены `libayatana-appindicator`, `libxml2-legacy`, `python-tomlkit`, `rpcbind`, `xorg-server-xvfb`, `xorg-xwininfo`, `inetutils`, `hyprland-qt-support`, `webp-pixbuf-loader`, `ttf-nerd-fonts-symbols`. `miniupnpc` возвращён для Chiaki с генерацией кадров | Готово 27.12.2026 |
 | `pnpm` | Перенести в Nix для обеих машин | Добавлен в репозиторий. Из pacman удалить после `make switch` |
