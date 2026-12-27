@@ -3,8 +3,6 @@ set -euo pipefail
 
 repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/sunshine-ipad"
-sunshine_version=2026.914.233613-1
-sunshine_sha256=17eb8c4d823a2693038f40aeeab56943ef0d5d6ace8ac90b3693905b0acbba87
 
 case "${1:-}" in
     ""|--configure-only) ;;
@@ -13,18 +11,12 @@ esac
 [[ $EUID -ne 0 ]] || { printf 'Run as your desktop user, without sudo.\n' >&2; exit 1; }
 
 if [[ "${1:-}" != --configure-only ]]; then
-    [[ $(uname -m) == x86_64 ]] || { printf 'This installer requires Arch x86_64.\n' >&2; exit 1; }
-    sudo pacman -S --needed curl jq
-    installed_version=$(pacman -Q sunshine 2>/dev/null | awk '{print $2}' || true)
-    if [[ -z "$installed_version" ]] || (( $(vercmp "$installed_version" "$sunshine_version") < 0 )); then
-        download_dir=$(mktemp -d)
-        trap 'rm -rf -- "$download_dir"' EXIT
-        package="$download_dir/sunshine-$sunshine_version-x86_64.pkg.tar.zst"
-        curl --fail --location --retry 3 --output "$package" \
-            "https://github.com/LizardByte/Sunshine/releases/download/v${sunshine_version%-1}/sunshine-$sunshine_version-x86_64.pkg.tar.zst"
-        printf '%s  %s\n' "$sunshine_sha256" "$package" | sha256sum --check
-        sudo pacman -U --needed "$package"
-    fi
+    command -v sunshine >/dev/null || {
+        printf 'Sunshine comes from Nix. Run make switch first.\n' >&2; exit 1;
+    }
+    # steam-devices gives the desktop user access to /dev/uinput, which
+    # Sunshine needs for touch and keyboard input.
+    sudo pacman -S --needed jq steam-devices
 fi
 
 mkdir -p "$HOME/.local/bin" "$config_dir/credentials"

@@ -100,6 +100,7 @@ Programs come from Nix where that works on Arch. These stay in pacman:
 | `wofi` | The Nix version passes its library paths to every program it starts |
 | `flatpak`, `sddm` | Need system services |
 | `yad`, `cabextract`, `perl-image-exiftool`, `mesa-utils`, `vulkan-tools`, `lib32-gnutls`, `jq` | PortProton in `~/PortProton` runs the system's programs and 32-bit libraries |
+| `steam-devices` | Its udev rule lets Sunshine send touch and keyboard input from the iPad |
 | `dolphin`, `brightnessctl` | Not tested from Nix on Arch yet |
 
 A pacman copy of a program that now comes from Nix does no harm, because the Nix

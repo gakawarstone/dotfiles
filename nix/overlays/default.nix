@@ -112,6 +112,8 @@ localPackages
           assert prev.lib.hasInfix smbd old.postPatch;
           prev.lib.replaceStrings [ smbd ] [ "" ] old.postPatch;
       });
+  # Encodes the picture for the iPad with the host's NVENC library.
+  sunshine = withHostNvidia prev.sunshine;
   uxplay = withHostNvidia unstable.uxplay;
   zapfast = withHostNvidia unstable.zapfast;
   rar = final.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/ra/rar/package.nix" { };
