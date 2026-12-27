@@ -104,11 +104,14 @@ let
       pkgs.runCommand "machine-commands"
         {
           src = sourceFor [
+            ../../tests/test_check_overrides.py
             ../../tests/test_machine_commands.py
             ../../Makefile
             ../Makefile
             ../hosts
             ../modules/system/base.nix
+            ../../scripts/check-overrides.sh
+            ../../scripts/check-telegram.py
             ../../scripts/detect-configuration.sh
             ../../scripts/generation.sh
           ];
@@ -116,6 +119,8 @@ let
           nativeBuildInputs = [
             pkgs.bash
             pkgs.coreutils
+            pkgs.findutils
+            pkgs.git
             pkgs.gnumake
             pkgs.python3
             pkgs.ripgrep
@@ -123,6 +128,7 @@ let
         }
         ''
           python3 -B "$src"/tests/test_machine_commands.py
+          python3 -B "$src"/tests/test_check_overrides.py
           touch "$out"
         '';
 
