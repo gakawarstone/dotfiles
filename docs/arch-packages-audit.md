@@ -44,3 +44,4 @@
 | `podman` `virt-manager` | Удалить вместе с данными Podman. Контейнеры работают в Docker, машины в `~/vms` запускает quickemu | Готово 27.12.2026 |
 | `virtualbox` `virtualbox-guest-iso` | Удалить вместе с настройками: файлов машин уже не было. Для машин есть quickemu | Готово 27.12.2026 |
 | `qemu-full` | Заменить на `qemu-desktop` и `qemu-system-aarch64`: их использует quickemu | Готово 27.12.2026 |
+| `gnome-calendar` `yaak` `freerdp` `tigervnc` `xorg-xinit` `rpi-imager` `imv`, FreeRDP из Flatpak | Удалить, не используются | Готово 27.12.2026 |
