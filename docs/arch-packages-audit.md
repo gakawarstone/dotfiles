@@ -50,3 +50,6 @@
 | `opendesktop-fonts` `otf-ipafont` `ttf-arphic-ukai` `ttf-hannom` `ttf-sazanami` `ttf-vlgothic` `wqy-bitmapfont` `wqy-microhei` `wqy-zenhei` | Заменить на Noto Sans CJK из Nix для обеих машин | Добавлен в репозиторий. Из pacman удалить после `make switch` |
 | `clang` `jupyterlab` `jupyter-notebook` `gradle` `yarn` `nvm` `python-pipx` `python-distutils-extra` `repo` | Удалить. Языки берутся из Nix, проекты запускают свой `gradlew`, Jupyter доступен через `uvx` | Готово 27.12.2026 |
 | `xclip` `xsel` `hdparm` `evtest` `openbsd-netcat` `paprefs` `hyprlock` `ex-vi-compat` | Удалить, не используются | Готово 27.12.2026 |
+| `stow` | Удалить: не запускался с марта 2025, скрипты его не используют | Готово 27.12.2026 |
+| `zathura` `zathura-pdf-mupdf` `tesseract-data-*` `feh` | Перенести в Nix для обеих машин | Добавлены в репозиторий. Из pacman удалить после `make switch` |
+| `okular` `scrcpy` | Перенести в Nix только на ПК | Добавлены в репозиторий. Из pacman удалить после `make switch` |

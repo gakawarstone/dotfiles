@@ -35,6 +35,7 @@ in
   home.packages = [
     pkgs.chiller
     pkgs.autoUpdating.claude-code
+    pkgs.feh
     pkgs.figcraft
     pkgs.gapless
     pkgs.helium
@@ -47,6 +48,7 @@ in
     pkgs.telegram-desktop
     pkgs.uxplay
     pkgs.zapfast
+    pkgs.zathura
     localsend
   ];
 

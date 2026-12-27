@@ -29,6 +29,11 @@
     pkgs.wordcraft
     # Needs QEMU from the Arch repositories.
     pkgs.quickemu
+    # Used by the webcam command.
+    pkgs.scrcpy
+    # sync_okular_theme calls kwriteconfig6 from kconfig.
+    pkgs.kdePackages.kconfig
+    pkgs.kdePackages.okular
   ];
 
   dotfiles.protectStowFiles = true;

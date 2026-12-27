@@ -303,11 +303,11 @@ listed prerequisites.
 | Fish | `python3 -B tests/check_fish.py configs/fish/.config/fish` | Arch system Fish at `/usr/bin/fish` |
 | GTK 4 | `xvfb-run -a /usr/bin/python3 -B tests/check_gtk4.py ~/.config/gtk-4.0` | System Python with PyGObject, GTK 4, Xvfb, and the active Mocha theme |
 | Lazygit | `python3 -B tests/check_lazygit.py` | Git, Lazygit configured to call `gkpager`, and `gkpager` in `PATH` |
-| Okular | `xvfb-run -a python3 -B tests/check_okular.py` | Arch system Okular, installed color schemes, Xvfb, and `xwininfo` |
+| Okular | `xvfb-run -a python3 -B tests/check_okular.py` | `okular` in `PATH`, installed color schemes, Xvfb, and `xwininfo` |
 | OpenCode | `python3 -B tests/check_opencode.py` | Node.js and the installed OpenCode config. The Python script runs the JavaScript check with isolated state. |
 | Thunderbird | `python3 -B tests/check_thunderbird_theme.py` | `thunderbird` in `PATH`. Pass the path to the policy-enabled launcher as an argument to check policy installation. |
 | Yazi | `python3 -B tests/check_yazi.py configs/yazi/.config/yazi` | `yazi` in `PATH` |
-| Zathura | `xvfb-run -a python3 -B tests/check_zathura.py` | Arch system Zathura with a PDF plugin, installed config, Xvfb, and `xwininfo` |
+| Zathura | `xvfb-run -a python3 -B tests/check_zathura.py` | `zathura` with a PDF plugin in `PATH`, installed config, Xvfb, and `xwininfo` |
 
 Complete Lazygit's first-run prompt before running its check. The repository
 config uses `git.diffRenderers`, which requires Lazygit 0.64 or newer.
