@@ -75,6 +75,21 @@ class MachineTestCase(unittest.TestCase):
         return [line for line in self.log.read_text().splitlines() if line.startswith(name + " ")]
 
 
+class HomeRollbackTests(MachineTestCase):
+    def test_missing_profile_has_no_earlier_generation(self):
+        self.system("ID=arch\n")
+        profile = self.root / "home/.local/state/nix/profiles/home-manager"
+        profile.parent.mkdir(parents=True)
+        result = self.make("rollback")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"no earlier generation of {profile}", result.stderr)
+
+        profile.symlink_to("home-manager-1-link")
+        result = self.make("rollback")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Invalid generation link", result.stderr)
+
+
 class CleanTests(MachineTestCase):
     def setUp(self):
         super().setUp()

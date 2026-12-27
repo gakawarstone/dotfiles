@@ -61,13 +61,14 @@ show_changes() {
 # The generation that nix-env --rollback selects: the newest one before the current.
 find_generations() {
     local name=${profile##*/} target link number
+    previous=
+    generations=()
+    [[ -e $profile || -L $profile ]] || return 0
     target=$(readlink -- "$profile") || fail "Cannot read profile $profile."
     target=${target#"${profile%/*}/"}
     [[ -e $profile && $target =~ ^$name-([1-9][0-9]*)-link$ ]] ||
         fail "Invalid generation link for $profile."
     active=${BASH_REMATCH[1]}
-    previous=
-    generations=()
     for link in "$profile"-*-link; do
         number=${link#"$profile-"}
         number=${number%-link}
@@ -82,7 +83,6 @@ find_generations() {
 clean_generations() {
     local number
     local -a remove=() run=()
-    [[ -e $profile || -L $profile ]] || return 0
     find_generations
     for number in "${generations[@]}"; do
         [[ $number == "$active" || $number == "$previous" ]] || remove+=("$number")
