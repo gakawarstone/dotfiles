@@ -88,6 +88,7 @@ files in `~/dotfiles`.
    | `ps5-pro`, `ps5-framegen`, `ps5-games` | [PS5 streaming](configs/ps5-pro/README.md) |
    | `ipad-screen` | [iPad as a screen](configs/sunshine-ipad/README.md), from inside Hyprland |
    | `energy-meter` | Access to the CPU energy counter for [Energy Meter](nix/docs/energy-meter.md) |
+   | `split-dns` | Only university names use the DNS servers of the [HSFL VPN](nix/docs/hsflensburg.md) |
 
 4. **Install the remaining apps.** The profile expects Zen and Thunderbird, but does not
    install them. Then log in again.
