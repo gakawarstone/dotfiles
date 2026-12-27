@@ -91,7 +91,7 @@ Run these commands from the repository root, `~/dotfiles`.
 | `make -C nix fmt-check` | Check formatting without changing files |
 | `make check` | Check formatting and fully evaluate both host derivations and flake outputs |
 | `make check-tests` | Run the behavioral flake checks |
-| `make check-overrides` | Find broken links into the checkout, links into other worktrees, and programs in `~/.local/bin` that hide the Nix version |
+| `make check-overrides` | Find broken links into the checkout, links into other worktrees, programs that hide the Nix version and manual Telegram launchers |
 | `make -C nix check-build` | Build local packages and run the flake checks |
 | `make -C nix update` | Update `flake.lock` without activating the system |
 | `make build` | Build this machine's configuration and create a `result` link in the repository root |
@@ -145,9 +145,43 @@ After changing its version, refresh the Gradle dependency list:
 $(nix build --no-link --print-out-paths .#chiller.updateDeps)
 ```
 
-`telegram-desktop` is the official build with self-updates turned off. Telegram
-ignores data written by a newer version and then looks logged out, so never
-lower its version.
+### Telegram on the PC
+
+Home Manager points both `~/.local/bin/Telegram` and `~/.local/bin/telegram-desktop`
+at the same official build with self-updates disabled. An older client can
+overwrite the account files in the shared profile. Before activation the PC
+checks the version headers of `key_datas` and `settingss` and looks for old
+commands, desktop entries, autostart entries and D-Bus services. If the data is
+newer, update the Nix package first. Never remove the data to bypass this check.
+
+Before the first switch, quit Telegram completely and keep it closed. Run
+`make check-overrides` and review the lines marked `telegram`. Back up the
+profile and move the old commands and generated launchers outside the search
+paths. For the two manual installations on the PC, run this once in Bash:
+
+```bash
+(
+  set -eu
+  umask 077
+  cd "$HOME"
+  mkdir -p .local/state/dotfiles/backups
+  backup=$(mktemp -d .local/state/dotfiles/backups/telegram.XXXXXXXX)
+  echo "$HOME/$backup"
+  cp -a .local/share/TelegramDesktop "$backup/"
+  for path in .local/bin/{Telegram,telegram-desktop} .local/opt/Telegram \
+      .local/share/applications/org.telegram.desktop._*.desktop \
+      .local/share/dbus-1/services/org.telegram.desktop._*.service; do
+    [[ -e $path || -L $path ]] || continue
+    mkdir -p "$backup/${path%/*}"
+    mv -- "$path" "$backup/$path"
+  done
+)
+```
+
+Check again for remaining `telegram` lines before `make switch`. Keep the
+backup private. After switching, log out and back in to refresh the launchers
+and session bus. Verify both commands with `readlink -f ~/.local/bin/{Telegram,telegram-desktop}`.
+Use the same or a newer client if you need to restore the saved profile.
 
 ### Dictation
 

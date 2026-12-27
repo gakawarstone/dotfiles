@@ -49,6 +49,7 @@ for index in "${!links[@]}"; do
 done
 
 for program in "$HOME"/.local/bin/*; do
+    case ${program##*/} in Telegram|telegram-desktop) continue ;; esac
     [[ -f $program && -x $program && $(readlink -f -- "$program") != /nix/store/* ]] || continue
     for bin in "${nix_bins[@]}"; do
         if [[ -x $bin/${program##*/} ]]; then
@@ -57,6 +58,8 @@ for program in "$HOME"/.local/bin/*; do
         fi
     done
 done
+
+python3 "$repo_dir/scripts/check-telegram.py" || found=1
 
 (( found )) || echo "Nothing bypasses the repository."
 exit "$found"

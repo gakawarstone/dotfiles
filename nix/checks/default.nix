@@ -111,6 +111,7 @@ let
             ../hosts
             ../modules/system/base.nix
             ../../scripts/check-overrides.sh
+            ../../scripts/check-telegram.py
             ../../scripts/detect-configuration.sh
             ../../scripts/generation.sh
           ];

@@ -20,5 +20,7 @@ in
   xdg.dataFile."applications/localsend.desktop".source = lib.mkForce (lib.getExe (stub "localsend"));
   home.file.".local/bin/nvim".source = lib.mkForce (lib.getExe (stub "nvim"));
   home.file.".local/bin/claude".source = lib.mkForce (lib.getExe (stub "claude"));
+  home.file.".local/bin/Telegram".source = lib.mkForce (lib.getExe (stub "Telegram"));
+  home.file.".local/bin/telegram-desktop".source = lib.mkForce (lib.getExe (stub "Telegram"));
   systemd.user.services.local-qwen.Service.ExecStart = lib.mkForce (lib.getExe (stub "llama-server"));
 }

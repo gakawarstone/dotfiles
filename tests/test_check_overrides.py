@@ -21,6 +21,7 @@ class CheckOverridesTests(unittest.TestCase):
         for directory in (self.checkout / "scripts", self.nix, self.bin, self.home / ".config"):
             directory.mkdir(parents=True)
         shutil.copy(SCRIPT, self.checkout / "scripts")
+        shutil.copy(SCRIPT.with_name("check-telegram.py"), self.checkout / "scripts")
         self.env = {**os.environ, "HOME": str(self.home), "USER": "test",
                     "GIT_CONFIG_GLOBAL": "/dev/null"}
         self.git("init", "--quiet")
@@ -43,6 +44,53 @@ class CheckOverridesTests(unittest.TestCase):
         found = {(line[0], line[1].removeprefix(f"{self.home}/")) for line in lines if "->" in line}
         self.assertEqual(result.returncode, 1 if found else 0)
         return found
+
+    def test_telegram_alias_and_launchers(self):
+        self.program(self.nix / "Telegram")
+        old = self.home / ".local/opt/Telegram/Telegram"
+        old.parent.mkdir(parents=True)
+        self.program(old)
+        alias = self.bin / "telegram-desktop"
+        alias.symlink_to(old)
+        desktop = self.home / ".local/share/applications/old.desktop"
+        service = self.home / ".local/share/dbus-1/services/old.service"
+        for path in (desktop, service):
+            path.parent.mkdir(parents=True)
+        desktop.write_text(f'Exec="{old}" -- %U\nTryExec={old}\n')
+        service.write_text(f"Exec={self.bin}/Telegram\n")
+        generated = desktop.parent / "org.telegram.desktop._example.desktop"
+        generated.write_text("Exec=/other/Telegram -- %U\n")
+        (desktop.parent / "managed.desktop").write_text("Exec=Telegram -- %U\n")
+        (service.parent / "managed.service").write_text("Exec=/nix/store/example/bin/Telegram\n")
+        self.assertEqual(self.scan(), {("telegram", str(p.relative_to(self.home)))
+                                       for p in (old, alias, desktop, service, generated)})
+        old.unlink()
+        self.assertEqual(self.scan(), {("telegram", str(p.relative_to(self.home)))
+                                       for p in (alias, desktop, service, generated)})
+        for path in (alias, desktop, service, generated):
+            path.unlink()
+        self.assertEqual(self.scan(), set())
+
+    def test_telegram_activation(self):
+        def check():
+            return subprocess.run(["python3", SCRIPT.with_name("check-telegram.py"),
+                                   "--version", "7.5.4"], env=self.env, capture_output=True)
+
+        self.assertEqual(check().returncode, 0)
+        self.program(self.bin / "Telegram")
+        self.assertEqual(check().returncode, 1)
+        (self.bin / "Telegram").unlink()
+        data = self.home / ".local/share/TelegramDesktop/tdata"
+        data.mkdir(parents=True)
+        for name in ("key_datas", "settingss"):
+            for version, expected in ((7004004, 0), (7005004, 0), (7005005, 1)):
+                content = b"TDF$" + version.to_bytes(4, "little") + b"test"
+                (data / name).write_bytes(content)
+                self.assertEqual(check().returncode, expected)
+                self.assertEqual((data / name).read_bytes(), content)
+            (data / name).write_bytes(b"TDF")
+            self.assertEqual(check().returncode, 1)
+            (data / name).unlink()
 
     def test_clean_home(self):
         (self.home / ".config/valid").symlink_to("../dotfiles/scripts")
