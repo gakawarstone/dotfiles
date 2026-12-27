@@ -8,8 +8,8 @@ Codex and OpenCode read `~/.agents/skills`. Claude Code reads only
 skill there too.
 
 Codex and Claude Code can select `unslop` automatically. Invoke
-`grill-with-docs`, `grilling`, `to-tasks`, `typst` and `wizard` by name. Codex
-takes this from each skill's `agents/openai.yaml`, and Claude Code from
+`blast-radius`, `grill-with-docs`, `grilling`, `to-tasks`, `typst` and `wizard`
+by name. Codex takes this from each skill's `agents/openai.yaml`, and Claude Code from
 `skillOverrides` in
 [shared-settings.json](../../configs/claude/shared-settings.json).
 
@@ -20,6 +20,11 @@ Home Manager also installs local directories under
 the old local copy of `wizard`. Use only one source per skill. To enable a
 local copy, remove its name from the gkstack list and stage the move into
 `skills/` before rebuilding.
+
+`blast-radius` is a standalone local review skill. It checks consequences
+beyond the diff without editing the implementation. Its `SKILL.md` sets
+`disable-model-invocation: true` so [OpenCode v2](https://opencode.ai/docs/skills/#frontmatter)
+keeps it out of the model's default skill list while allowing explicit use by ID.
 
 `grill-with-docs` is a local skill adapted from
 [mattpocock/skills](https://github.com/mattpocock/skills) at `688f28b`. It reads the
