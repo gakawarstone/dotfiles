@@ -81,6 +81,7 @@ files in `~/dotfiles`.
 
    | Name | Installs |
    | --- | --- |
+   | `system` | All [pacman packages of the work PC](scripts/arch-packages.txt), with the NVIDIA driver. Needs multilib |
    | `desktop` | Hyprland, Quickshell and other parts of the session |
    | `orbit` | SDDM with the Orbit login screen, after `desktop` |
    | `thunderbird-policy` | Catppuccin theme for Thunderbird |
@@ -95,7 +96,9 @@ files in `~/dotfiles`.
 
 Apply later changes with `make switch`.
 
-Programs come from Nix where that works on Arch. These stay in pacman:
+Programs come from Nix where that works on Arch. The rest of the work PC is in
+[`scripts/arch-packages.txt`](scripts/arch-packages.txt). `make check-packages`
+shows what the list and the system do not share. The desktop needs these from pacman:
 
 | Packages | Reason |
 | --- | --- |

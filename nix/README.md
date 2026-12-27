@@ -92,6 +92,7 @@ Run these commands from the repository root, `~/dotfiles`.
 | `make check` | Check formatting and fully evaluate both host derivations and flake outputs |
 | `make check-tests` | Run the behavioral flake checks |
 | `make check-overrides` | Find broken links into the checkout, links into other worktrees, programs that hide the Nix version and manual Telegram launchers |
+| `make check-packages` | On the PC, compare the pacman packages with [the list](../scripts/arch-packages.txt) |
 | `make -C nix check-build` | Build local packages and run the flake checks |
 | `make -C nix update` | Update `flake.lock` without activating the system |
 | `make build` | Build this machine's configuration and create a `result` link in the repository root |
@@ -272,7 +273,7 @@ checks below. `make check` checks formatting and evaluates the flake.
 | `fish-config` | `tests/check_fish.py` with Fish from Nix |
 | `mutable-config-targets` | All `tests/test_*_ownership.py` |
 | `thunderbird-policy` | `tests/test_thunderbird_policy.py` |
-| `machine-commands` | `tests/test_machine_commands.py` checks how `make` chooses a configuration and what it runs on NixOS. `tests/test_check_overrides.py` checks the scan for overrides |
+| `machine-commands` | `tests/test_machine_commands.py` checks how `make` chooses a configuration and what it runs on NixOS. `tests/test_check_overrides.py` checks the scan for overrides. `tests/test_arch_packages.py` checks the pacman list and its comparison |
 | `desktop-config` | `nix/checks/desktop-config.nix` verifies both profiles, shared theme links and bundled widgets |
 | `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_docker_image_cleanup.py`, `tests/test_lock.py`, `tests/test_media_spectrum.py`, `tests/test_screen.py`, `tests/test_screen_time.py`, `tests/test_toggle_theme.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
 | `auto-update` | `tests/test_auto_update.py` |

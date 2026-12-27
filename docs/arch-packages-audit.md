@@ -61,3 +61,11 @@
 | Зависимости, которые больше никому не нужны | Удалить 541 пакет, около 2,8 ГБ. Для программ вне pacman оставлены `libayatana-appindicator`, `libxml2-legacy`, `python-tomlkit`, `rpcbind`, `xorg-server-xvfb`, `xorg-xwininfo`, `inetutils`, `hyprland-qt-support`, `webp-pixbuf-loader`, `ttf-nerd-fonts-symbols`. `miniupnpc` возвращён для Chiaki с генерацией кадров | Готово 27.12.2026 |
 | `pnpm` | Перенести в Nix для обеих машин | Готово 27.12.2026 |
 | `android-udev` `libnotify` `udisks2` `upower` `gvfs` `qt6-webengine` `qt6-multimedia` | Оставить в pacman: нужны `scrcpy`, панели, Nautilus и Chiaki | Решено 27.12.2026 |
+| `npm` `python-pip` `openresolv` `noise-suppression-for-voice` `xorg-xhost` `xterm` `python-pycryptodomex` `python-websockets` `python-socksio` `python-sniffio` | Удалить. Node.js и Python есть в Nix, DNS ведёт `systemd-resolved` | Готово 27.12.2026 |
+| `bluetui` `pavucontrol` | Перенести в Nix для обеих машин | Готово 27.12.2026 |
+| `pass` `pass-otp` | Перенести в Nix на ПК, на ноутбуке уже есть | Готово 27.12.2026 |
+
+## Что осталось
+
+Оставшиеся пакеты записаны в [scripts/arch-packages.txt](../scripts/arch-packages.txt).
+`make check-packages` показывает разницу между списком и системой.
