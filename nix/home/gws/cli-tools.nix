@@ -25,6 +25,7 @@
     # Provides the 7z command.
     p7zip
     pi-coding-agent
+    pnpm_12
     prettier
     rclone
     ripgrep
