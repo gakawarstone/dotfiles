@@ -26,6 +26,8 @@ let
       "text/html"
       "x-scheme-handler/http"
       "x-scheme-handler/https"
+      "x-scheme-handler/about"
+      "x-scheme-handler/unknown"
     ]
     // forTypes "dotfiles-telegram.desktop" telegramTypes
     // forTypes "io.github.billsecond.mailcraft.desktop" mailTypes
@@ -82,8 +84,6 @@ let
       "image/svg+xml" = "firefox.desktop";
       "application/pdf" = "okularApplication_pdf.desktop";
       "inode/directory" = "foot-directory.desktop";
-      "x-scheme-handler/about" = "vivaldi-stable.desktop";
-      "x-scheme-handler/unknown" = "vivaldi-stable.desktop";
       "x-scheme-handler/discord" = "legcord.desktop";
       "x-scheme-handler/jetbrains" = "jetbrainsd.desktop";
       "x-scheme-handler/t3code" = "com.t3tools.T3Code.desktop";
