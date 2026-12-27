@@ -16,3 +16,4 @@
 | `termusic` | Удалить, не используется. Кодеки `gst-libav` и `gst-plugins-ugly` пока остались для Amberol и GNOME Music | Готово 27.12.2026 |
 | `waybar` `rofi` `dunst` `hyprlauncher` `fuzzel` | Удалить, их заменили Quickshell и `wofi` | Готово 27.12.2026 |
 | `picom` `wmname` `x11vnc` `xorg-xwd` `xf86-video-dummy` `xorg-server-devel` | Удалить, остались от X11. `xorg-server` нужен SDDM | Готово 27.12.2026 |
+| `alacritty` `kitty` `ghostty` | Удалить, основной терминал `foot` из Nix. Ярлык Neovim переведён на `foot` | Готово 27.12.2026 |
