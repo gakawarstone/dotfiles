@@ -13,7 +13,7 @@
 | `foot` `jq` `git-delta` | Удалить из pacman, оставить версии из Nix. PortProton находит `jq` через `PATH` | Готово 27.12.2026 |
 | `hyprshot` `diffnav` | Удалить, не используются. `grim` и `slurp` остались из Nix | Готово 27.12.2026 |
 | `mpv` | Удалить из pacman, оставить версию из Nix | Готово 27.12.2026 |
-| `termusic` | Удалить, не используется. Кодеки `gst-libav` и `gst-plugins-ugly` пока остались для Amberol и GNOME Music | Готово 27.12.2026 |
+| `termusic` | Удалить, не используется. | Готово 27.12.2026 |
 | `waybar` `rofi` `dunst` `hyprlauncher` `fuzzel` | Удалить, их заменили Quickshell и `wofi` | Готово 27.12.2026 |
 | `picom` `wmname` `x11vnc` `xorg-xwd` `xf86-video-dummy` `xorg-server-devel` | Удалить, остались от X11. `xorg-server` нужен SDDM | Готово 27.12.2026 |
 | `alacritty` `kitty` `ghostty` | Удалить, основной терминал `foot` из Nix. Ярлык Neovim переведён на `foot` | Готово 27.12.2026 |
@@ -36,3 +36,4 @@
 | `obs-studio` | Оставить в pacman: запись через NVENC работает, в Nix версия старее | Решено 27.12.2026 |
 | `discord` `element-desktop` `obsidian` | Удалить. Discord заменил Legcord из Nix. `~/Notes` не тронута | Готово 27.12.2026 |
 | Настройки и кэш удалённых программ в домашней папке | Удалить | Готово 27.12.2026 |
+| `amberol` `audacious` `easytag` `gnome-music` `gst-libav` `gst-plugins-ugly` | Удалить, музыку открывает Gapless из Nix | Готово 27.12.2026 |
