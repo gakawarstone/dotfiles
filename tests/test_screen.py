@@ -52,6 +52,25 @@ class ScreenTests(unittest.TestCase):
         self.assertEqual((self.home / "clipboard").read_text(), "new")
         self.assertIn("-g 10,20 100x80", (self.home / "grim-args").read_text())
 
+    def test_click_and_small_drag_on_frozen_frame(self):
+        self.env["SCREEN_FROZEN"] = "1"
+        for geometry in ("0,0 1440x960", "10,20 4x9"):
+            with self.subTest(geometry=geometry):
+                self.command("slurp", f'[[ "$*" == "-o -b 00000066 -B 00000066" ]] && echo "{geometry}"')
+                result = self.run_screen("area")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"-g {geometry} ", (self.home / "grim-args").read_text())
+                self.assertEqual((self.home / "clipboard").read_text(), "new")
+                self.assertFalse((self.home / "freeze-pid").exists())
+
+    def test_cancel_on_frozen_frame_skips_capture(self):
+        self.env["SCREEN_FROZEN"] = "1"
+        for command in ("exit 1", "exit 0"):
+            self.command("slurp", command)
+            self.assertNotEqual(self.run_screen("area").returncode, 0)
+            self.assertFalse((self.home / "grim-args").exists())
+            self.assertFalse((self.home / "clipboard").exists())
+
     def test_click_captures_the_monitor_under_the_cursor(self):
         # slurp 1.5 cancels a click unless -o offers the monitors.
         for selection, target in (("2560 0 2560 1440", "-g 2560,0 2560x1440 "),
