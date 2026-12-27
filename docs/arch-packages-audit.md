@@ -12,3 +12,5 @@
 | `bat` `btop` `fd` `lazygit` `opencode` `uv` `yazi` `zoxide` | Удалить из pacman, оставить версии из Nix | Готово 27.12.2026. Ярлыки PS5 на ПК запускают `uv` из `PATH` |
 | `foot` `jq` `git-delta` | Удалить из pacman, оставить версии из Nix | Готово 27.12.2026 |
 | `hyprshot` `diffnav` | Удалить, не используются. `grim` и `slurp` остались из Nix | Готово 27.12.2026 |
+| `mpv` | Удалить из pacman, оставить версию из Nix | Готово 27.12.2026 |
+| `termusic` | Удалить, не используется. Кодеки `gst-libav` и `gst-plugins-ugly` пока остались для Amberol и GNOME Music | Готово 27.12.2026 |
