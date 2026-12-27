@@ -29,3 +29,7 @@ systemctl restart systemd-resolved.service
 ln -sfn ../run/systemd/resolve/stub-resolv.conf "$target"
 systemctl reload NetworkManager.service
 printf 'Split DNS is active.\n'
+if systemctl is-active --quiet docker.service; then
+    # Docker looks up the location of the DNS settings only when it starts.
+    printf 'Restart Docker or reboot, or new containers may use public DNS servers.\n'
+fi
