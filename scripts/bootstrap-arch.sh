@@ -32,7 +32,7 @@ declare -A about=(
     [ps5-pro]="Chiaki-ng from Flatpak, then pair the PS5 (sudo for ddcutil)"
     [ps5-framegen]="Chiaki-ng with frame generation, built from source"
     [ps5-games]="PS5 game shortcuts, need ps5-framegen (sudo for ImageMagick)"
-    [ipad-screen]="Sunshine for the iPad, then pair it, inside Hyprland (sudo)"
+    [ipad-screen]="iPad as a screen, then pair it, inside Hyprland (sudo)"
     [energy-meter]="Access to the CPU energy counter for Energy Meter (sudo)"
 )
 
@@ -45,7 +45,7 @@ is_installed() {
         ps5-pro) flatpak info --user io.github.streetpea.Chiaki4deck &> /dev/null && pacman -Q ddcutil &> /dev/null ;;
         ps5-framegen) [[ -x $HOME/.local/opt/chiaki-ng-framegen/chiaki ]] ;;
         ps5-games) [[ -e $HOME/.local/bin/ps5-game ]] ;;
-        ipad-screen) pacman -Q sunshine &> /dev/null ;;
+        ipad-screen) [[ -e $HOME/.config/sunshine-ipad/sunshine_state.json ]] ;;
         energy-meter) [[ -e /etc/udev/rules.d/99-omarchy-energy-rapl.rules ]] ;;
     esac
 }
