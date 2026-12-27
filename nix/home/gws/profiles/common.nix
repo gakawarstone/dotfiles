@@ -23,6 +23,7 @@ in
     ../desktop/gtk.nix
     ../helium-userstyles.nix
     ../herdr.nix
+    ../languages.nix
     ../stay.nix
     ../apps/ideavim.nix
     ../desktop/web-apps.nix
