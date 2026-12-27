@@ -39,3 +39,5 @@
 | `amberol` `audacious` `easytag` `gnome-music` `gst-libav` `gst-plugins-ugly` | Удалить, музыку открывает Gapless из Nix | Готово 27.12.2026 |
 | `nushell` `aichat` `neomutt` `msmtp` `w3m` `figlet` `entr` `ttyd` `hping` `lsd` `duf` `pngquant` `tldr` `inxi` `dialog` `wgcf` `ueberzugpp` | Удалить, не используются | Готово 27.12.2026 |
 | `watchexec` | Перенести в Nix: `make` в проектах GKBOT перезапускает через него бота | Добавлен в репозиторий. Из pacman удалить после `make switch` |
+| `ncdu` `lazydocker` `speedtest-cli` `shfmt` `tuicr` `pv` `onefetch` | Удалить, не используются | Готово 27.12.2026 |
+| `ripgrep` `unzip` `zip` `7zip` `wget` `github-cli` `fzf` `gdu` `yt-dlp` `aria2` `rclone` `xh` `just` `gitleaks` `eza` `fastfetch` | Перенести в Nix для обеих машин. `7z` даёт `p7zip`. `wget` остаётся и в pacman: от него зависит `lxc` | Добавлены в репозиторий. Из pacman удалить после `make switch` |
