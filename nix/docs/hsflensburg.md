@@ -43,9 +43,14 @@ redirect to `/users/sign_in`.
 
 The Arch PC uses the same helper and has no MTU hook. On 27 December 2026 its
 tunnel came up with MTU 1303, and HTTPS to GitLab worked through it. If HTTPS
-stalls there later, check the MTU with `ip link show vpn0`. GitLab also answers
-without the VPN, so send the request through the tunnel explicitly:
-`curl --interface vpn0 -I https://gitlab.hs-flensburg.de`.
+stalls there later, check the MTU with `ip link show vpn0`.
+
+On Arch the helper sends only the university network, `193.175.176.0/20`,
+through the tunnel. This includes GitLab. Other traffic stays on the normal
+connection, as do university services hosted elsewhere, such as Moodle. The
+helper sets these routes on every login, replacing manual changes to
+`ipv4.routes`. While the VPN is connected, the system also uses the university's
+DNS servers. The laptop's routing is unchanged.
 
 `home/gws/secrets.nix` installs the Git identities and GitLab HTTPS credential.
 `home/gws/git.nix` configures the credential helper through Home Manager. The
