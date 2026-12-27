@@ -18,6 +18,17 @@ only logind handles closing the lid.
 because swaylock from Nix cannot check the password through the PAM of Arch.
 If the screen is already locked, `lock` does nothing.
 
+## Password attempts on Arch
+
+`make bootstrap` and `make init` allow unlimited password attempts at the lock
+screen by default. To apply only this change on an existing installation, run
+`sudo bash scripts/install-swaylock-pam.sh` from the repository root.
+
+The [PAM policy](../configs/swaylock/arch.pam) still checks the password.
+It skips `pam_faillock`, so swaylock neither counts failed attempts nor enforces
+a temporary lockout from another service. Login and sudo keep their usual rules.
+The installer only replaces the stock `auth include login` configuration.
+
 ## What keeps the screen on
 
 Hyprland counts only the keyboard, mouse, touchpad and touchscreen as activity.

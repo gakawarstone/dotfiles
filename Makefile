@@ -8,6 +8,7 @@ ARCH_PACKAGES := curl flatpak libpulse python python-pillow swaylock
 .PHONY: init bootstrap check check-tests build switch rollback clean
 init:
 	sudo pacman -S --needed --noconfirm $(ARCH_PACKAGES)
+	sudo bash scripts/install-swaylock-pam.sh
 
 # Optional: INSTALLERS="name ..." and YES=1 to skip pacman's questions.
 bootstrap:
