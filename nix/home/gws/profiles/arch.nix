@@ -34,6 +34,8 @@
     # sync_okular_theme calls kwriteconfig6 from kconfig.
     pkgs.kdePackages.kconfig
     pkgs.kdePackages.okular
+    # The laptop gets it from modules/services/pass.nix.
+    (pkgs.pass.withExtensions (extensions: [ extensions.pass-otp ]))
   ];
 
   dotfiles.protectStowFiles = true;

@@ -33,6 +33,7 @@ in
   ];
 
   home.packages = [
+    pkgs.bluetui
     pkgs.chiller
     pkgs.autoUpdating.claude-code
     pkgs.feh
@@ -45,6 +46,7 @@ in
     pkgs.legcord
     pkgs.mailcraft
     pkgs.nautilus
+    pkgs.pavucontrol
     pkgs.rar
     pkgs.spotifast
     pkgs.stud-gk
