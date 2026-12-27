@@ -38,6 +38,7 @@ and the [tests](../nix/README.md#tests).
 
 ## Setup and maintenance
 
+- [Programming languages](../nix/docs/languages.md): versions, Python on Arch, moving from pacman
 - [SOPS](../nix/docs/sops.md), [SSH](../nix/docs/ssh.md), [password store](../nix/docs/pass.md)
 - [eduroam](../nix/docs/eduroam.md), [HS Flensburg](../nix/docs/hsflensburg.md)
 - [Shared skills](../nix/docs/shared-skills.md), [IDEA plugins](../nix/docs/idea-plugins.md), [Zen](../configs/zen/readme.md), [Catppuccin userstyles](catppuccin-userstyles.md)

@@ -35,6 +35,9 @@
   dotfiles.editableDesktop = true;
   dotfiles.yazi.portproton = true;
   dotfiles.nvim.standalone = true;
+  # Scripts of Arch packages, such as HPLIP, run `python3` from PATH and need the
+  # modules of the system Python.
+  dotfiles.languages.unversionedPython = false;
   home.username = "gws";
   home.homeDirectory = "/home/gws";
   dotfiles.defaultApps.profile = "arch";

@@ -13,7 +13,6 @@ let
     git
     gnumake
     lazygit
-    nodejs
     ripgrep
     unzip
     wakatime-cli
@@ -35,7 +34,7 @@ let
     prettier
     pyright
     ruff
-    rust-analyzer
+    unstableLanguages.rust-analyzer # Matches the version of rustc.
     stylua
     tailwindcss-language-server
     tree-sitter
@@ -69,7 +68,7 @@ let
   '';
 in
 {
-  # Arch has its own compiler, Git and Node.js, and ~/.config/nvim there is a
+  # Arch has its own compiler and Git, and ~/.config/nvim there is a
   # working checkout. Neither may be shadowed or replaced.
   options.dotfiles.nvim.standalone = lib.mkEnableOption "Neovim with private tools and configuration";
 
