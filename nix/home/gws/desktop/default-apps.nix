@@ -24,6 +24,7 @@ let
     forTypes browser [
       "application/xhtml+xml"
       "text/html"
+      "image/svg+xml"
       "x-scheme-handler/http"
       "x-scheme-handler/https"
       "x-scheme-handler/about"
@@ -36,6 +37,7 @@ let
     // forTypes "mpv.desktop" [
       "video/mp4"
       "video/x-matroska"
+      "video/webm"
       "video/x-msvideo"
       "video/quicktime"
       "video/x-ms-wmv"
@@ -80,8 +82,6 @@ let
       "application/vnd.ms-powerpoint"
     ]
     // {
-      "video/webm" = "firefox.desktop";
-      "image/svg+xml" = "firefox.desktop";
       "application/pdf" = "okularApplication_pdf.desktop";
       "inode/directory" = "foot-directory.desktop";
       "x-scheme-handler/discord" = "legcord.desktop";
@@ -93,7 +93,6 @@ let
     "application/pdf" = "org.pwmt.zathura.desktop";
     "image/jpeg" = "feh.desktop";
     "image/png" = "feh.desktop";
-    "video/webm" = "mpv.desktop";
   };
   defaults = shared // (if arch then archDefaults else laptopDefaults);
 in

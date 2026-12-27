@@ -195,14 +195,13 @@ profile defaults there. Yazi keeps its own opening rules.
 
 | Type | Arch | NixOS laptop |
 | --- | --- | --- |
-| Web | Zen, Vivaldi for about and unknown | Helium |
+| Web and SVG | Zen | Helium |
 | Mail links and `.eml` files | MailCraft | MailCraft |
 | Message links (`mid:`) | Thunderbird | Thunderbird |
-| Plain text | Existing Neovim launcher | Neovim in Foot |
+| Plain text | Neovim in Foot | Neovim in Foot |
 | PDF | Okular | Zathura |
 | JPEG and PNG | PhotoCraft | feh |
-| MP4 and Matroska | mpv | mpv |
-| WebM | Firefox | mpv |
+| MP4, Matroska and WebM | mpv | mpv |
 
 The old Arch file had no explicit video or image entries. The mappings capture
 the installed XDG choices, including PhotoCraft for images. The laptop
