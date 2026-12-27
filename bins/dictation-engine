@@ -10,9 +10,11 @@ Codex. The endpoint is not documented and can change. The local text is pasted
 whenever it fails.
 """
 
+import fcntl
 import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import time
@@ -29,10 +31,6 @@ TIMEOUT = 15
 MAX_AGE = 60
 
 
-def uses_openai():
-    return STATE.is_file() and STATE.read_text().strip() == "openai"
-
-
 def notify(text):
     try:
         subprocess.run(["notify-send", "--app-name=Handy", "--icon=handy", "Dictation", text], check=False)
@@ -40,21 +38,80 @@ def notify(text):
         print(text, file=sys.stderr)
 
 
+def recordings():
+    directory = DATA / "recordings"
+    try:
+        paths = list(directory.iterdir())
+    except FileNotFoundError:
+        return {}
+    return {path.name: path.lstat() for path in paths if path.match("handy-*.wav")}
+
+
+def save(state, value):
+    state.seek(0)
+    state.truncate()
+    state.write((value + "\n").encode())
+    state.flush()
+    os.fsync(state.fileno())
+
+
+def checkpoint(state, files):
+    # Exclude existing names even if a recording is touched or the clock changes.
+    save(state, json.dumps({"after_ns": time.time_ns(), "seen": sorted(files)}))
+
+
 def toggle():
-    engine = "local" if uses_openai() else "openai"
     STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(engine + "\n")
-    notify("OpenAI: recordings are sent to ChatGPT" if engine == "openai" else "Local: recordings stay here")
+    with STATE.open("a+b") as state:
+        fcntl.flock(state, fcntl.LOCK_EX)
+        state.seek(0)
+        # Legacy openai or unrecognized state always toggles back to local.
+        enable = state.read().strip() in (b"", b"local")
+        if enable:
+            checkpoint(state, recordings())
+        else:
+            save(state, "local")
+    notify("OpenAI: recordings are sent to ChatGPT" if enable else "Local: recordings stay here")
 
 
-def latest_recording():
-    path = max((DATA / "recordings").glob("handy-*.wav"), key=lambda file: file.stat().st_mtime, default=None)
-    if path is None or time.time() - path.stat().st_mtime > MAX_AGE:
-        raise RuntimeError("no fresh recording")
-    return path
+def claim_recording():
+    if not STATE.exists():
+        return None
+    with STATE.open("r+b") as state:
+        fcntl.flock(state, fcntl.LOCK_EX)
+        raw = state.read().strip()
+        if raw == b"local":
+            return None
+        mode = json.loads(raw)
+        after, seen = mode["after_ns"], mode["seen"]
+        now = time.time_ns()
+        if (type(after) is not int or not 0 < after <= now
+                or not isinstance(seen, list) or not all(isinstance(name, str) for name in seen)):
+            raise ValueError("invalid dictation state")
+
+        files = recordings()
+        # Claim before any upload, including failed attempts. Never walk back
+        # through older files when Handy hasn't saved a new recording.
+        checkpoint(state, files)
+        newest = max((info.st_mtime_ns for info in files.values()), default=0)
+        candidates = [name for name in files.keys() - set(seen) if files[name].st_mtime_ns > after]
+        if len(candidates) != 1:
+            raise RuntimeError("no unambiguous fresh recording")
+        name = candidates[0]
+        info = files[name]
+        if info.st_mtime_ns != newest or not 0 <= now - newest <= MAX_AGE * 10**9:
+            raise RuntimeError("recording is not fresh")
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not info.st_size:
+            raise RuntimeError("invalid recording")
+        path = DATA / "recordings" / name
+        audio = path.read_bytes()
+        current = path.lstat()
+        if not os.path.samestat(info, current) or current.st_ctime_ns != info.st_ctime_ns:
+            raise RuntimeError("recording changed")
+        return audio
 
 
-def transcribe(path):
+def transcribe(audio):
     tokens = json.loads((CODEX / "auth.json").read_text()).get("tokens") or {}
     if not tokens.get("access_token") or not tokens.get("account_id"):
         raise RuntimeError("Codex is not signed in with ChatGPT")
@@ -63,7 +120,7 @@ def transcribe(path):
         f"--{boundary}\r\n".encode(),
         b'Content-Disposition: form-data; name="file"; filename="audio.wav"\r\n',
         b"Content-Type: audio/wav\r\n\r\n",
-        path.read_bytes(),
+        audio,
         f"\r\n--{boundary}--\r\n".encode(),
     ])
     request = Request(URL, data=body, headers={
@@ -81,11 +138,12 @@ def transcribe(path):
 
 def hook():
     text = sys.stdin.read()
-    if uses_openai():
-        try:
-            text = transcribe(latest_recording())
-        except Exception as error:  # Never lose the dictation.
-            notify(f"OpenAI failed, using the local text: {error}")
+    try:
+        audio = claim_recording()
+        if audio is not None:
+            text = transcribe(audio)
+    except Exception as error:  # Never lose the dictation.
+        notify(f"OpenAI failed, using the local text: {error}")
     sys.stdout.write(text)
 
 

@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
 import io
@@ -5,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -51,13 +53,64 @@ class DictationEngineTests(unittest.TestCase):
 
     def test_sends_the_newest_recording_after_the_toggle(self):
         self.record("handy-1.wav", age=5)
+        self.engine.toggle()
+        self.assertEqual(self.hook(), "local")
+        self.urlopen.assert_not_called()
         self.record("handy-2.wav")
         self.answer(" remote ")
-        self.engine.toggle()
         self.assertEqual(self.hook(), "remote")
         self.assertIn(b"handy-2.wav", self.urlopen.call_args.args[0].data)
         self.engine.toggle()
         self.assertEqual(self.hook(), "local")
+
+        self.engine.toggle()
+        self.assertEqual(self.hook(), "local")
+        self.urlopen.assert_called_once()
+        self.record("handy-3.wav")
+        self.answer("new")
+        self.assertEqual(self.hook(), "new")
+
+    def test_concurrent_hooks_claim_once(self):
+        self.engine.toggle()
+        self.record("handy-1.wav")
+        self.answer("remote")
+        start = threading.Barrier(2)
+
+        def run():
+            start.wait()
+            self.engine.hook()
+
+        with mock.patch("sys.stdin") as stdin, mock.patch("sys.stdout") as stdout:
+            stdin.read.return_value = "local"
+            with ThreadPoolExecutor(2) as pool:
+                hooks = [pool.submit(run) for _ in range(2)]
+                for hook in hooks:
+                    hook.result()
+            self.assertCountEqual(stdout.write.call_args_list, [mock.call("local"), mock.call("remote")])
+        self.assertEqual(self.hook(), "local")
+        self.urlopen.assert_called_once()
+
+    def test_legacy_and_invalid_state_stay_local(self):
+        self.engine.STATE.parent.mkdir()
+        for raw in (b"openai\n", b"\xff", b"{}", b'{"after_ns": -1, "seen": []}'):
+            self.engine.STATE.write_bytes(raw)
+            self.record("handy-1.wav")
+            self.assertEqual(self.hook(), "local")
+            self.engine.toggle()
+            self.assertEqual(self.engine.STATE.read_text(), "local\n")
+        self.urlopen.assert_not_called()
+
+    def test_ambiguous_and_future_files_stay_local(self):
+        self.engine.toggle()
+        self.record("handy-1.wav")
+        self.record("handy-2.wav")
+        self.assertEqual(self.hook(), "local")
+        (self.recordings / "handy-2.wav").unlink()
+        self.record("handy-1.wav")  # Touching a previously seen file cannot qualify it.
+        self.assertEqual(self.hook(), "local")
+        self.record("handy-3.wav", age=-60)
+        self.assertEqual(self.hook(), "local")
+        self.urlopen.assert_not_called()
 
     def test_failures_keep_the_local_text(self):
         self.engine.toggle()
@@ -69,9 +122,12 @@ class DictationEngineTests(unittest.TestCase):
         self.urlopen.side_effect = OSError("offline")
         self.assertEqual(self.hook(), "local")
         self.urlopen.side_effect = None
+        self.assertEqual(self.hook(), "local")
+        self.urlopen.assert_called_once()
+        self.record("handy-3.wav")
         self.answer("")
         self.assertEqual(self.hook(), "local")
-        self.assertEqual(self.notify.call_count, 5)
+        self.assertEqual(self.notify.call_count, 6)
 
 
 if __name__ == "__main__":
