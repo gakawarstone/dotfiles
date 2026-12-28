@@ -1,0 +1,102 @@
+/// The popup at the bottom of the screen, which `DictationOverlay.qml` of Quickshell draws.
+///
+/// It reads lines from a socket: `recording`, `level` with `BARS` percentages, `transcribing`,
+/// `silence` and `error MESSAGE`. It hides when the connection of the recording closes.
+namespace dictate
+
+/// The bars and their scale follow Handy, whose popup this one resembles.
+priv const BARS: u64 = 9
+priv const WINDOW: u64 = 512
+
+/// Dictation also works without Quickshell. The lines then go nowhere.
+priv fn open_overlay() -> std.os.Fd
+    needs { std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.sys.Unix } fails { SpeechError, std.sys.IoError } {
+    // Quickshell may restart during a recording.
+    std.sys.Process.ignore_sigpipe()
+    let path = overlay_path()?
+    try { connect(path)? } catch { std.sys.IoError { .. } => std.sys.Fs.open("/dev/null", .ReadWrite)? }
+}
+
+priv fn connect(path: str) -> std.os.Fd needs { std.sys.Fs, std.sys.Net, std.sys.Unix } fails { std.sys.IoError } {
+    let socket = std.sys.Unix.connect(path)?
+    errdefer std.sys.Fs.close_quiet(move socket)
+    // A hanging Quickshell must not stop the recording.
+    std.sys.Net.set_nonblocking(socket, true)?
+    socket
+}
+
+priv fn overlay_path() -> str needs { std.sys.Env } fails { SpeechError } { "${variable("XDG_RUNTIME_DIR")?}/dictate-overlay.sock" }
+
+priv fn show(overlay: std.os.Fd, line: str) needs { std.sys.Fs } {
+    try { std.sys.Fs.write_all(overlay, "$line\n")? } catch { std.sys.IoError { .. } => {} }
+}
+
+/// Shows a failure in the popup, or in a notification without Quickshell.
+priv fn show_failure(message: str)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.sys.Stdio, std.sys.Unix } {
+    try {
+        let socket = connect(overlay_path()?)?
+        defer std.sys.Fs.close_quiet(move socket)
+        std.sys.Fs.write_all(socket, "error ${message.replace("\n", " ")}\n")?
+    } catch { _ => notify("Dictation failed", message) }
+}
+
+priv fn notify(title: str, body: str) needs { std.sys.Process, std.sys.Stdio } {
+    try {
+        run("notify-send", ["--app-name=Dictation", "--icon=audio-input-microphone", "--transient", "--", title.clone(), body.clone()])?
+    } catch {
+        SpeechError { message } => std.sys.Stdio.eprintln(message)
+        std.sys.IoError { path, kind } => std.sys.Stdio.eprintln("$path: ${kind.message()}")
+    }
+}
+
+priv fn level_line(pcm: [u8]) -> str {
+    let line = "level"
+    for level in levels(pcm) { line.push(" ${(level * 100.0).to_u64()}") }
+    line
+}
+
+/// How loud the last `WINDOW` samples are in `BARS` bands of speech, from 0 to 1, lowest first.
+priv fn levels(pcm: [u8]) -> Vec<f64> {
+    if pcm.len() / 2 < WINDOW { return Vec.filled(BARS, 0.0) }
+    let end = pcm.len() / 2 * 2
+    let samples = to_floats(pcm[end - WINDOW * 2..end])
+    let mean: f64 = 0.0
+    for sample in samples { mean += sample.to_f64() / WINDOW.to_f64() }
+    let windowed: Vec<f64> = Vec.with_capacity(WINDOW)
+    for i in 0..WINDOW {
+        let hann = 0.5 - 0.5 * std.f64.cos(2.0 * std.f64.PI * i.to_f64() / WINDOW.to_f64())
+        windowed.push((samples[i].to_f64() - mean) * hann)
+    }
+    let bands: Vec<f64> = []
+    // The last band only smooths its neighbour.
+    for band in 0..BARS + 1 {
+        let first = band_start(band)
+        let last = std.num.max(band_start(band + 1), first + 1)
+        let sum: f64 = 0.0
+        for bin in first..last { sum += power(windowed, bin) }
+        let amplitude = std.f64.sqrt(sum / (last - first).to_f64()) / WINDOW.to_f64()
+        let decibels = 20.0 * std.f64.log10(std.f64.max(amplitude, 0.0001))
+        let loudness = std.f64.clamp((decibels + 68.0) / 38.0, 0.0, 1.0)
+        bands.push(std.f64.min(std.f64.pow(loudness * 1.3, 0.7), 1.0))
+    }
+    for i in 1..BARS { bands[i] = bands[i] * 0.7 + bands[i - 1] * 0.15 + bands[i + 1] * 0.15 }
+    bands.truncate(BARS)
+    bands
+}
+
+/// The first frequency bin of a band. 16 bands, wider towards the top, span 400 to 4000 Hz.
+priv fn band_start(band: u64) -> u64 { (400 + 3600 * band * band / 256) * WINDOW / RATE }
+
+/// The power of one frequency bin, with the Goertzel algorithm.
+priv fn power(samples: [f64], bin: u64) -> f64 {
+    let turn = 2.0 * std.f64.cos(2.0 * std.f64.PI * bin.to_f64() / WINDOW.to_f64())
+    let last: f64 = 0.0
+    let before: f64 = 0.0
+    for sample in samples {
+        let next = sample + turn * last - before
+        before = last
+        last = next
+    }
+    last * last + before * before - turn * last * before
+}

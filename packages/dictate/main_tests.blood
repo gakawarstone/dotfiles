@@ -31,3 +31,23 @@ test "the settings choose TinyASR or else Parakeet" {
     assert parse_model(r#"{"model": "parakeet"}"#)? is .Parakeet
     assert parse_model(r#"{"model": "unknown"}"#)? is .Parakeet
 }
+
+priv fn tone(hertz: f64, amplitude: f64) -> std.bytes.Bytes {
+    let pcm = std.bytes.Bytes.new()
+    for i in 0..WINDOW {
+        let sample = amplitude * std.f64.sin(2.0 * std.f64.PI * hertz * i.to_f64() / RATE.to_f64())
+        pcm.push_u16_le((sample.to_i64() & 0xffff).to_u16())
+    }
+    pcm
+}
+
+test "the bars follow the loudness and the pitch" {
+    assert level_line([]) == "level 0 0 0 0 0 0 0 0 0"
+    assert level_line(tone(1000.0, 0.0)) == "level 0 0 0 0 0 0 0 0 0"
+    let low = levels(tone(375.0, 3000.0))
+    let high = levels(tone(1400.0, 3000.0))
+    assert low.len() == BARS
+    assert low[0] > 0.5 && low[8] < 0.1
+    assert high[8] > 0.5 && high[0] < 0.1
+    assert levels(tone(375.0, 300.0))[0] < low[0]
+}

@@ -64,6 +64,8 @@ ShellRoot {
     EnergyMeter {}
     ScreenTime {}
     Ps5LaunchWindow {}
+    // dictate is only installed on the PC.
+    DictationOverlay { active: shellRoot.isPc }
 
     Connections {
         target: shellRoot.isPc
