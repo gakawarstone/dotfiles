@@ -24,6 +24,8 @@
   ];
 
   home.packages = [
+    # Started by the dictation shortcuts in Hyprland.
+    pkgs.dictate
     pkgs.photocraft
     # Built from source, which takes too long on the laptop.
     pkgs.deckcraft

@@ -187,8 +187,17 @@ Use the same or a newer client if you need to restore the saved profile.
 
 ### Dictation
 
-On the PC, Handy types what you say. `Super+J` starts and stops a recording, and
-`Super+Shift+J` cancels it. It is built from source with a
+Dictation is only on the PC and runs offline. `Super+J` starts and stops a
+recording, then types its text into the focused window. `Super+Shift+J` cancels it.
+
+[`dictate`](../packages/dictate) is a small Blood program around Telegram's
+[TinyASR](https://github.com/dkaraush/tinyasr). It knows Russian and English and
+picks one language per recording. If the text could not be typed, the recording stays
+in `~/.local/state/dotfiles/dictation.wav` until the next one, and
+`dictate transcribe FILE` prints its text.
+
+Handy, the dictation before it, stays on `Super+Alt+J` for comparison and also knows
+German. It is built from source with a
 [patch](packages/handy-mocha.patch) that makes its dark theme Catppuccin Mocha.
 Activation resets the keys in `configs/handy/shared-settings.json`, including the
 model, and leaves the other settings alone.

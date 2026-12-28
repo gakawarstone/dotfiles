@@ -1,0 +1,109 @@
+/// Speech recognition with TinyASR, whose C API `tinyasr.h` and `tinylid.h` describe.
+namespace dictate
+
+pub const RATE: u64 = 16000
+
+/// The recognizer takes one language, so the detector picks one of these first.
+priv const LANGUAGES: std.ffi.CStr = c"ru,en"
+priv const THREADS: u32 = 4
+
+pub struct SpeechError { pub message: str }
+
+/// Handles are pointers, 0 when a call failed. Each `[T]` is a pointer and a length.
+extern service Tinyasr {
+    fn load(asr: std.ffi.CStr, vad: std.ffi.CStr, mut error: [u8]) -> u64 = "tinyasr_load_file";
+    fn free(models: u64) = "tinyasr_free";
+    fn set_threads(models: u64, threads: u32) = "tinyasr_set_threads";
+    fn file_new(models: u64, language: std.ffi.CStr, beam: u32, mut error: [u8]) -> u64 = "tinyasr_file_new";
+    fn file_push(file: u64, samples: [f32]) = "tinyasr_file_push";
+    fn file_finish(file: u64) = "tinyasr_file_finish";
+    fn file_next(file: u64) -> Option<std.ffi.CStr> = "tinyasr_file_next";
+    fn file_free(file: u64) = "tinyasr_file_free";
+    fn detector_load(model: [u8]) -> u64 = "tinylid_load";
+    fn detector_free(detector: u64) = "tinylid_free";
+    fn detector_set_threads(detector: u64, threads: u32) = "tinylid_set_threads";
+    fn detector_set_vad(detector: u64, vad: [u8]) -> i32 = "tinylid_set_vad";
+    fn detect(detector: u64, samples: [f32], candidates: std.ffi.CStr, mut language: [u8], mut p: f32) -> i32 = "tinylid_detect";
+}
+
+/// The text of little-endian 16-bit mono samples at `RATE`, or "" without speech.
+pub fn transcribe(models: str, pcm: [u8]) -> str
+    needs { std.sys.Fs, Tinyasr } fails { SpeechError, std.sys.IoError } {
+    let samples = to_floats(pcm)
+    let language = detect_language(models, samples)?
+    if language.is_empty() { return "" }
+    recognize(models, language, samples)?
+}
+
+/// The language code, or "" without speech.
+priv fn detect_language(models: str, samples: [f32]) -> str
+    needs { std.sys.Fs, Tinyasr } fails { SpeechError, std.sys.IoError } {
+    let detector = Tinyasr.detector_load(std.sys.Fs.read("$models/tinylid.bin")?)
+    if detector == 0 { fail SpeechError { message: "Cannot load tinylid.bin" } }
+    defer Tinyasr.detector_free(detector)
+    Tinyasr.detector_set_threads(detector, THREADS)
+    if Tinyasr.detector_set_vad(detector, std.sys.Fs.read("$models/silero_vad.onnx")?) != 0 {
+        fail SpeechError { message: "Cannot load silero_vad.onnx" }
+    }
+    let language: [u8; 32] = [0; 32]
+    let p: f32 = 0.0
+    if Tinyasr.detect(detector, samples, LANGUAGES, mut language, mut p) != 1 { return "" }
+    c_text(language)
+}
+
+priv fn recognize(models: str, language: str, samples: [f32]) -> str
+    needs { Tinyasr } fails { SpeechError } {
+    let error: [u8; 256] = [0; 256]
+    provide { std.mem.Arena } {
+        let model = Tinyasr.load(c_string("$models/en-ru-uk.tzf")?, c_string("$models/silero_vad.onnx")?, mut error)
+        if model == 0 { fail SpeechError { message: c_text(error) } }
+        defer Tinyasr.free(model)
+        Tinyasr.set_threads(model, THREADS)
+        // 0 keeps the default beam width.
+        let file = Tinyasr.file_new(model, c_string(language)?, 0, mut error)
+        if file == 0 { fail SpeechError { message: c_text(error) } }
+        defer Tinyasr.file_free(file)
+        Tinyasr.file_push(file, samples)
+        Tinyasr.file_finish(file)
+        let text = ""
+        while Tinyasr.file_next(file) is .Some(words) {
+            try { append_words(mut text, words.to_str()?)? } catch {
+                _ => fail SpeechError { message: "TinyASR returned malformed words" }
+            }
+        }
+        text
+    }
+}
+
+/// Adds words such as `[{"text":"Hi","start":0.1,"end":0.4}]`. `join` marks a word that follows
+/// without a space.
+priv fn append_words(mut text: str, json: str) fails { std.json.Bad } {
+    let words = std.json.Cursor.new(json)
+    while words.next_elem()? is .Some(word) {
+        if !text.is_empty() && !word.bool_or("join", false)? { text.push(" ") }
+        text.push(word.field("text")?.as_str()?)
+    }
+}
+
+priv fn to_floats(pcm: [u8]) -> Vec<f32> {
+    let samples: Vec<f32> = Vec.with_capacity(pcm.len() / 2)
+    for i in 0..pcm.len() / 2 {
+        let raw = pcm[i * 2].to_i32() | (pcm[i * 2 + 1].to_i32() << 8)
+        let sample = if raw >= 32768 { raw - 65536 } else { raw }
+        samples.push(sample.to_f32() / 32768.0)
+    }
+    samples
+}
+
+priv fn c_string(text: str) -> std.ffi.CStr needs { std.mem.Arena } fails { SpeechError } {
+    try { std.ffi.CStr.from_str(text)? } catch {
+        std.Malformed { .. } => fail SpeechError { message: "Unexpected NUL in $text" }
+    }
+}
+
+/// The text before the first NUL.
+priv fn c_text(bytes: [u8]) -> str {
+    let end: u64 = 0
+    while end < bytes.len() && bytes[end] != 0 { end += 1 }
+    std.text.from_utf8_lossy(bytes[0..end])
+}

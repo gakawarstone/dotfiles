@@ -21,6 +21,9 @@ let
     chiller = withHostNvidia (final.callPackage ../packages/chiller { });
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
     deckcraft = withHostNvidia (final.callPackage ../packages/deckcraft.nix { });
+    dictate = final.callPackage ../packages/dictate.nix {
+      inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
+    };
     figcraft = withHostNvidia (final.callPackage ../packages/figcraft.nix { });
     firecrawl-blood = final.callPackage ../packages/firecrawl-blood.nix {
       inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
@@ -56,6 +59,7 @@ let
     telegram-desktop = withHostNvidia (final.callPackage ../packages/telegram-desktop.nix { });
     testgram = final.callPackage ../packages/testgram.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
+    tinyasr = final.callPackage ../packages/tinyasr.nix { };
     wordcraft = withHostNvidia (final.callPackage ../packages/wordcraft.nix { });
     zen-browser = final.callPackage ../packages/zen-browser.nix { };
   };
