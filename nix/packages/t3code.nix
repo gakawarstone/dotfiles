@@ -40,8 +40,8 @@
   systemdLibs,
   vulkan-loader,
   xdg-utils,
-  version ? "0.1.18-nightly.20261220.6504",
-  hash ? "sha256-gjEZdo9baFeOLJqTDTf/Za/IIP+vhasQzLhPNZIiYuU=",
+  version ? "0.1.19-nightly.20261228.6924",
+  hash ? "sha256-jfBAj9X3Bpqtonu+u8MTN2CgwpmlniVoLyvGez/NIN8=",
 }:
 
 let
@@ -142,6 +142,13 @@ stdenv.mkDerivation {
     makeWrapper "$out/lib/t3code/t3code" "$out/bin/t3code" \
       --set-default T3CODE_DESKTOP_LAUNCHER_PATH "$out/bin/t3code" \
       --prefix XDG_DATA_DIRS : "$GSETTINGS_SCHEMAS_PATH" \
+      --run '
+        # T3 Code removes library paths below APPDIR from the environment of agents
+        # and terminals. The other libraries of host-nvidia-env.nix are in its rpath.
+        if [[ "''${LD_LIBRARY_PATH:-}" == "''${XDG_RUNTIME_DIR:-}/nix-host-nvidia":* ]]; then
+          export APPDIR="$XDG_RUNTIME_DIR/nix-host-nvidia"
+          export LD_LIBRARY_PATH="$APPDIR"
+        fi' \
       --suffix PATH : "${
         lib.makeBinPath [
           desktop-file-utils
