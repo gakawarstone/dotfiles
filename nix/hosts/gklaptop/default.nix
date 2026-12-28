@@ -6,8 +6,11 @@
     ../../profiles/workstation.nix
     ../../home/gws/nixos.nix
     ../../modules/services/eduroam.nix
+    ../../modules/services/energy-meter.nix
     ../../modules/desktop/hyprland.nix
   ];
+
+  home-manager.users.gws = import ../../home/gws/profiles/laptop.nix;
 
   networking.hostName = "gklaptop";
   networking.extraHosts = ''

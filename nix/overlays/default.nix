@@ -93,6 +93,7 @@ localPackages
   };
   # The versions above and in ../packages are the fallback for these.
   autoUpdating = final.callPackage ../packages/auto-update { inherit (inputs) nixpkgs; };
+  chiaki-ng = unstable.chiaki-ng;
   opencode = unstable.opencode;
   photocraft = withHostNvidia unstable.photocraft;
   pi-coding-agent = unstable.pi-coding-agent;
@@ -117,6 +118,10 @@ localPackages
           assert prev.lib.hasInfix smbd old.postPatch;
           prev.lib.replaceStrings [ smbd ] [ "" ] old.postPatch;
       });
+  # With its own QEMU, for the PC on NixOS.
+  quickemu-nixos = unstable.quickemu;
+  # The scene collections on the PC come from OBS 33.
+  obs-studio = unstable.obs-studio;
   # Encodes the picture for the iPad with the host's NVENC library.
   sunshine = withHostNvidia prev.sunshine;
   uxplay = withHostNvidia unstable.uxplay;

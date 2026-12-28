@@ -15,8 +15,8 @@ logged() { grep -qF -- "$1" "$log" || fail "no '$1' in the output"; }
 generation() { readlink "$profile"; }
 
 # Test the real profile without its large packages, as a commit of its own.
-sed -i 's|^    ./common.nix|&\n    ../../../../tests/bootstrap/slim.nix|' nix/home/gws/profiles/arch.nix
-grep -q slim.nix nix/home/gws/profiles/arch.nix
+sed -i 's|^    ./pc.nix|&\n    ../../../../tests/bootstrap/slim.nix|' nix/home/gws/profiles/arch.nix
+grep -q slim.nix nix/home/gws/profiles/arch.nix || fail "slim.nix was not added to the Arch profile"
 git init --quiet
 git config user.name test
 git config user.email test@example.invalid
