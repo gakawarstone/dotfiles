@@ -46,6 +46,12 @@ fi
 files=$(jq -er '.[] | .model, .mmproj // empty | [.name, .size, .sha256, .url] | @tsv' <<<"$manifest") ||
     fail 'The model list is empty or invalid.'
 
+declare -A seen=()
+while IFS=$'\t' read -r name _; do
+    [[ -z ${seen[$name]+x} ]] || fail "Duplicate filename: $name"
+    seen[$name]=1
+done <<<"$files"
+
 mkdir -p -- "$dir"
 exec 9<"$dir"
 flock -n 9 || fail 'Another download is already running.'
