@@ -164,6 +164,7 @@ echo "$6" >> "$HOME/keys"
         polls = self.bin / 'polls'
         (self.shell / 'shell.qml').touch()
         self.command(self.bin / 'sleep', 'exit 0')
+        self.command(self.bin / 'systemd-run', f"""echo "systemd-run $*" >> '{calls}'""")
         self.command(self.bin / 'qs', f'''\
 printf '%s\\n' "$*" >> '{calls}'
 case "$*" in
@@ -182,7 +183,8 @@ esac
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls.read_text().splitlines(), [
             'list --json', 'kill --id panel-1', 'kill --id panel-2',
-            'list --json', 'list --json', '--no-duplicate --daemonize',
+            'list --json', 'list --json',
+            f'systemd-run --user --collect --service-type=exec --property=Restart=on-failure {self.bin}/qs --no-duplicate',
         ])
 
 

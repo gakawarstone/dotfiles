@@ -18,7 +18,7 @@ Scope {
         device.address.toUpperCase() === controllerAddress && device.connected)
     readonly property bool available: targetScreen !== null && connected
     readonly property var desktopGames: {
-        const launchers = ["steam", "ru.linux_gaming.PortProton", "ps5-games"]
+        const launchers = ["steam", "PortProton", "ps5-games"]
         const ps5Games = ["gta-vi-ps5", "fc-27-ps5", "god-of-war-ragnarok-ps5", "astros-playroom-ps5"]
         return DesktopEntries.applications.values.filter(app =>
             !app.noDisplay && app.categories.includes("Game") && !launchers.includes(app.id)

@@ -46,6 +46,16 @@
 
   environment.systemPackages = [ pkgs.openconnect ];
 
+  # Lets NetworkManager send only the VPN's own domains to the VPN's DNS
+  # servers. Avahi handles mDNS. On Arch, scripts/install_split_dns.sh does this.
+  services.resolved = {
+    enable = true;
+    settings.Resolve = {
+      LLMNR = false;
+      MulticastDNS = false;
+    };
+  };
+
   time.timeZone = "Europe/Berlin";
 
   i18n.defaultLocale = "en_US.UTF-8";
