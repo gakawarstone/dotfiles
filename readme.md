@@ -134,7 +134,8 @@ profile on first launch. See the [Zen setup](configs/zen/readme.md).
 - [`nix/home/gws/`](nix/home/gws/) contains Home Manager modules.
   [`arch.nix`](nix/home/gws/profiles/arch.nix) selects them for Arch, and
   [`laptop.nix`](nix/home/gws/profiles/laptop.nix) selects them for the NixOS laptop.
-  Both import [`common.nix`](nix/home/gws/profiles/common.nix) for shared settings.
+  [`gkpc.nix`](nix/home/gws/profiles/gkpc.nix) prepares the PC for NixOS.
+  All import [`common.nix`](nix/home/gws/profiles/common.nix) for shared settings.
 - [`configs/`](configs/) contains application configs. [`bins/`](bins/) contains
   personal commands and launchers that Home Manager can install.
 - [`packages/`](packages/) contains local sources, including Quickshell widgets

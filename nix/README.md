@@ -1,6 +1,6 @@
 # Personal NixOS configuration
 
-Flake-based NixOS configurations for an x86_64 laptop and a GNOME VM, with
+Flake-based NixOS configurations for an x86_64 laptop, a PC and a GNOME VM, with
 Home Manager, encrypted secrets, and local packages.
 
 ## Hosts
@@ -8,6 +8,7 @@ Home Manager, encrypted secrets, and local packages.
 | Host | Profile | Desktop | Personal configuration |
 | --- | --- | --- | --- |
 | `gklaptop` | Workstation | Hyprland | `gws` Home Manager, development tools, SOPS secrets, eduroam |
+| `gkpc` | Workstation | Hyprland | Work PC with NVIDIA, Docker, Steam and the PC profile of `gws`. Built and tested, not installed: the PC still runs Arch. See the [migration plan](../docs/nixos-pc-migration.md) |
 | `vm` | Minimal | GNOME | Basic `gws` account, Vim, no personal secrets or development apps |
 
 The VM hardware configuration is a placeholder for evaluation. Replace it with
@@ -89,7 +90,7 @@ Run these commands from the repository root, `~/dotfiles`.
 | --- | --- |
 | `make -C nix fmt` | Format Nix files |
 | `make -C nix fmt-check` | Check formatting without changing files |
-| `make check` | Check formatting and fully evaluate both host derivations and flake outputs |
+| `make check` | Check formatting and fully evaluate all host derivations and flake outputs |
 | `make check-tests` | Run the behavioral flake checks |
 | `make check-overrides` | Find broken links into the checkout, links into other worktrees, programs that hide the Nix version and manual Telegram launchers |
 | `make check-packages` | On the PC, compare the pacman packages with [the list](../scripts/arch-packages.txt) |
@@ -321,6 +322,18 @@ See the [laptop rollback guide](docs/dotfiles.md#laptop-trial-and-rollback).
 nix build --no-link --impure --file tests/generation-rollback.nix
 ```
 
+[`tests/gkpc-vm.nix`](../tests/gkpc-vm.nix) boots the complete configuration of the
+PC, logs in to Hyprland, checks programs and settings, and locks and unlocks the
+screen. It needs KVM, 10 GB of free memory and the 37 GiB system, and takes about a
+minute once that is built. The output has screenshots.
+
+```sh
+nix build -L --impure --file tests/gkpc-vm.nix --out-link /tmp/gkpc-vm
+```
+
+It cannot cover the graphics card, the two monitors, Bluetooth, the wallpaper, or
+anything that needs a network or the real secrets.
+
 ### Arch bootstrap
 
 [`tests/bootstrap/run.sh`](../tests/bootstrap/run.sh) runs `make bootstrap`,
@@ -355,6 +368,7 @@ public. The only secret is `CACHIX_AUTH_TOKEN`, for the [binary cache](#binary-c
 | --- | --- |
 | Format and evaluate | `make check` |
 | Tests | `make check-tests` |
+| Build parts of the PC | Compiles the NVIDIA and v4l2loopback modules for the kernel of `gkpc`, builds its initrd and checks its udev, sysctl and modprobe settings. The complete system is too big for a runner |
 | Bootstrap Arch Linux | Pull requests only. [`make bootstrap` in a container](#arch-bootstrap) |
 | Build `<package>` | On pull requests, builds each local package whose derivation differs from `master`. On `master`, builds what the [binary cache](#binary-cache) lacks |
 | CI | Combines the results above. Branch protection should require only this check |

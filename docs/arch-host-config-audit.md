@@ -68,13 +68,35 @@
 
 ## При переходе рабочего ПК на NixOS
 
-- [ ] До переустановки сверить локальные изменения в `/etc` и включённые юниты systemd.
-  Проверить, какие службы ещё нужны, включая Docker, SSH и XRDP.
+Конфигурация `gkpc` готова и собирается, порядок действий описан в
+[плане переезда](nixos-pc-migration.md).
+
+- [x] **Сверка `/etc` и юнитов systemd.** Проведена 28.12.2026, результат в таблице
+  ниже. Перед переездом повторить.
 - [ ] **Печать.** CUPS, сканер и их поиск в сети описаны в `nix/modules/services/printing.nix`,
   ПК получит их вместе с профилем `workstation`. Драйвер HP и очереди с ПК
   не переносить. После установки проверить печать и сканирование.
-- [ ] Описать нужные службы и таймеры, правила udev, параметры sysctl, модули
-  ядра, настройки загрузчика и системные переменные окружения в модулях NixOS.
-  Общие настройки вынести в `nix/modules/`, особенности ПК оставить в его
-  конфигурации в `nix/hosts/`.
+- [x] **Системные настройки в модулях NixOS.** Правило udev для счётчика энергии
+  вынесено в `nix/modules/services/energy-meter.nix`, особенности ПК описаны в
+  `nix/hosts/gkpc`.
 - [ ] После перезагрузки проверить запуск выбранных служб и работу устройств.
+
+### Системные настройки на 28.12.2026
+
+| На Arch | В NixOS |
+| --- | --- |
+| `udev/rules.d/99-omarchy-energy-rapl.rules` | Общий модуль для ПК и ноутбука |
+| `modprobe.d/nvidia-drm-nomodeset.conf`, внутри `modeset=1` | `hardware.nvidia.modesetting` |
+| `sysctl.d/70-local-lan-arp.conf` | `network.nix`. На Arch настройка действует и после перезагрузки |
+| `modules-load.d/ps5-lg-ddc.conf`, модуль `i2c-dev` | `hardware.i2c`, `gws` в группе `i2c` |
+| `docker/daemon.json`: размер журналов и подсети `/24` | `virtualisation.docker.daemon.settings` |
+| `/etc/hosts`: `redmi` и `raspberry` | `networking.hosts` |
+| SSH только по ключу | `services.openssh.settings` |
+| `resolved.conf.d/10-dotfiles.conf` | Уже есть в `base.nix` |
+| Своё правило PAM для swaylock | Не нужно, его создаёт NixOS |
+| `xorg.conf.d`, тема и настройки SDDM | Не нужны, вход через tuigreet |
+| Политика Zen в `/etc/zen` | `environment.etc` |
+| Службы: Bluetooth, CUPS, Docker, NetworkManager, cron, sshd, resolved, `fstrim.timer`, linger для `gws` | Включены |
+| `ufw` установлен, но выключен | Файрвол NixOS с открытыми портами из `network.nix` |
+| XRDP | Не установлен |
+| Ядро без особых параметров, swap нет | Так же |

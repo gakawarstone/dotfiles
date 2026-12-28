@@ -51,7 +51,7 @@ LG's PC output (`DP-1`). On Arch, switching inputs requires `ddcutil` and the
 source address `x50`). If the command fails, Chiaki still starts and the
 launch window asks you to select HDMI 1 on the monitor.
 
-On the `archlinux` PC, connecting the paired DualSense (`34:6F:3F:F3:28:99`)
+On the PC, connecting the paired DualSense (`34:6F:3F:F3:28:99`)
 over Bluetooth also opens **PS5 PRO HDMI** while Quickshell is running.
 Reloading Quickshell with the controller already connected leaves the console
 alone. Reconnecting during an open HDMI session keeps that session active.
@@ -109,8 +109,8 @@ After applying the file with `sudo sysctl -p /etc/sysctl.d/70-local-lan-arp.conf
 `nmcli connection up 'Wired connection 1' ifname eno1` restored the wired route.
 A reconnect picked up `192.168.178.22` as the local address. A short packet
 capture confirmed Remote Play traffic in both directions on `eno1` with Wi-Fi
-still connected. Reactivate the connection between streams. The configuration
-was applied live and has yet to be tested after a reboot.
+still connected. Reactivate the connection between streams. The settings were
+still active after a reboot on December 28, 2026.
 
 ## Bitrate and packet loss
 

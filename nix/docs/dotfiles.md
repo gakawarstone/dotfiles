@@ -183,14 +183,14 @@ Before the first activation on each machine:
    local keys in `config.toml` and `settings.json` are intact. Inspect the laptop
    separately; its existing files have not been checked here.
 
-## Default applications on Arch and the laptop
+## Default applications on the PC and the laptop
 
 Home Manager generates `~/.config/mimeapps.list` from
 `nix/home/gws/desktop/default-apps.nix`. Each profile selects
 `dotfiles.defaultApps.profile`. Edit the shared mappings or the corresponding
 profile defaults there. Yazi keeps its own opening rules.
 
-| Type | Arch | NixOS laptop |
+| Type | PC | Laptop |
 | --- | --- | --- |
 | Web and SVG | Zen | Helium |
 | Mail links and `.eml` files | MailCraft | MailCraft |

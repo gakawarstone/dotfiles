@@ -6,8 +6,9 @@ and the [tests](../nix/README.md#tests).
 ## Making changes
 
 - Add shared settings to [common.nix](../nix/home/gws/profiles/common.nix).
-  [Arch](../nix/home/gws/profiles/arch.nix) and [the laptop](../nix/home/gws/profiles/laptop.nix)
-  select machine-specific features. On Arch, [some packages](../readme.md#arch-linux)
+  [The PC](../nix/home/gws/profiles/pc.nix) and [the laptop](../nix/home/gws/profiles/laptop.nix)
+  select machine-specific features. The PC runs [Arch](../nix/home/gws/profiles/arch.nix)
+  and has a [NixOS profile](../nix/home/gws/profiles/gkpc.nix) for later. On Arch, [some packages](../readme.md#arch-linux)
   stay in pacman.
 - Use [configs.nix](../nix/home/gws/apps/configs.nix) for simple application files,
   [web-apps.nix](../nix/home/gws/desktop/web-apps.nix) for browser launchers and
@@ -46,4 +47,4 @@ and the [tests](../nix/README.md#tests).
 - [Local models](local-models.md) for llama.cpp on the PC
 - [Energy Meter](../nix/docs/energy-meter.md), [Screen Time](../packages/screen-time/README.md)
 - [PS5 Pro](../configs/ps5-pro/README.md), [frame generation](../configs/ps5-pro-framegen/README.md), [iPad](../configs/sunshine-ipad/README.md)
-- [Arch audit notes](arch-host-config-audit.md), [audio report](audio_fix_report.md), [VA-API notes](readme-vaapi.md)
+- [Moving the PC to NixOS](nixos-pc-migration.md), [Arch audit notes](arch-host-config-audit.md), [audio report](audio_fix_report.md), [VA-API notes](readme-vaapi.md)
