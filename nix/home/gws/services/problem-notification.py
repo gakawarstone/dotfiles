@@ -333,7 +333,7 @@ def check_disks(state, ignored, now):
 
 def check(args):
     with locked_state() as state:
-        check_space(state, Path("/proc/self/mountinfo").read_text())
+        check_space(state, args.mountinfo.read_text())
         try:
             check_disks(state, args.ignore_disk, time.time())
         except LookupError as error:
@@ -405,6 +405,7 @@ def main():
     failure.set_defaults(run=failed)
     checker = commands.add_parser("check")
     checker.add_argument("--ignore-disk", action="append", default=[], metavar="MODEL")
+    checker.add_argument("--mountinfo", type=Path, default=Path("/proc/self/mountinfo"))
     checker.set_defaults(run=check)
     shower = commands.add_parser("show")
     for name in ("key", "title", "text", "unit"):
