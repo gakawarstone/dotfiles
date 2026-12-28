@@ -66,10 +66,10 @@ class AutoUpdateTests(unittest.TestCase):
     def release(self, version):
         (self.root / "release").write_text(f"{version} {SHA256}\n")
 
-    def launcher(self, pinned, gui=""):
+    def launcher(self, pinned, gui="", deferred=""):
         self.agent = self.root / "agent"
         settings = {
-            "app": "agent", "name": "agent-cli", "gui": gui, "pinned": self.package(pinned),
+            "app": "agent", "name": "agent-cli", "gui": gui, "deferred": deferred, "pinned": self.package(pinned),
             "recipe": "recipe.nix", "downloads": "agent-download",
             "tools": self.root / "tools", "self": self.agent,
         }
@@ -111,6 +111,12 @@ class AutoUpdateTests(unittest.TestCase):
         deadline = time.monotonic() + 10
         while not os.path.lexists(path):
             self.assertLess(time.monotonic(), deadline, f"{path} did not appear")
+            time.sleep(0.02)
+
+    def wait_for_text(self, name, text):
+        deadline = time.monotonic() + 10
+        while text not in self.log(name):
+            self.assertLess(time.monotonic(), deadline, f"{text!r} is not in {name}")
             time.sleep(0.02)
 
     def test_terminal_start_runs_the_new_release(self):
@@ -171,15 +177,28 @@ class AutoUpdateTests(unittest.TestCase):
         self.assertTrue(self.start(DOTFILES_PINNED="1").stdout.startswith("1.9.0 "))
 
     def test_desktop_program_updates_before_it_starts(self):
-        self.launcher(pinned="1.9.0", gui="1")
+        self.launcher(pinned="1.9.0", gui="Agent")
         self.assertTrue(self.start().stdout.startswith("1.10.0 "))
         self.assertIn("Updating to 1.10.0", self.log("notify.log"))
 
     def test_running_desktop_program_gets_links_without_delay(self):
-        self.launcher(pinned="1.9.0", gui="1")
+        self.launcher(pinned="1.9.0", gui="Agent")
         (self.root / "running").touch()
         self.assertTrue(self.start("agent://threads/1").stdout.startswith("1.9.0 [agent://"))
         self.assertEqual(self.log("checks"), "")
+
+    def test_deferred_program_never_waits_for_an_update(self):
+        self.launcher(pinned="1.9.0", gui="Agent", deferred="1")
+        self.assertIn("1.9.0 [https://example.org]", self.start_in_terminal("https://example.org"))
+        self.wait_for(self.state / "agent")
+        self.wait_for_text("notify.log", "1.10.0 is ready for the next start")
+        self.assertTrue(self.start().stdout.startswith("1.10.0 "))
+
+    def test_deferred_program_reports_a_failed_update(self):
+        self.launcher(pinned="1.9.0", gui="Agent", deferred="1")
+        (self.root / "broken").touch()
+        self.assertTrue(self.start().stdout.startswith("1.9.0 "))
+        self.wait_for_text("notify.log", "Update failed")
 
 
 if __name__ == "__main__":

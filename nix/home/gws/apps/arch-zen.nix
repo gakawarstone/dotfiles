@@ -5,6 +5,8 @@
   ...
 }:
 {
+  home.packages = [ pkgs.autoUpdating.zen-browser ];
+
   # This manages the policy data. scripts/install_zen_policy.sh links it from /etc.
   xdg.dataFile."zen-dotfiles/policies.json".source = ../../../../configs/zen/policies.json;
   dotfiles.protectedFiles = [ ".local/share/zen-dotfiles/policies.json" ];

@@ -6,7 +6,7 @@
 }:
 let
   arch = config.dotfiles.defaultApps.profile == "arch";
-  browser = if arch then "zen.desktop" else "helium.desktop";
+  browser = if arch then "zen-browser.desktop" else "helium.desktop";
   telegram = lib.getExe' pkgs.telegram-desktop "Telegram";
   telegramTypes = [
     "x-scheme-handler/tg"

@@ -2,7 +2,8 @@
 # Installs the newest release of a program, then starts it. default.nix defines:
 #   app         command name
 #   name        Nix package name
-#   gui         1 for a desktop program, which shows notifications instead of output
+#   gui         title of the notifications of a desktop program, or empty
+#   deferred    1 to always update in the background, for the next start
 #   pinned      package built from this repository
 #   recipe      Nix file that builds the package from a version and its SHA-256
 #   downloads   regular expression for the names of build inputs to delete afterwards
@@ -44,7 +45,7 @@ installed() {
 
 say() {
   echo "$app: $1" >&2
-  [[ -z $gui ]] || notify-send --app-name "T3 Code" "T3 Code" "$1" || true
+  [[ -z $gui ]] || notify-send --app-name "$gui" "$gui" "$1" || true
 }
 
 # Returns a failure only if a newer release exists and cannot be installed.
@@ -63,6 +64,7 @@ update() (
   say "Updating to $version"
   nix --extra-experimental-features nix-command build --file "$recipe" \
     --argstr version "$version" --argstr sha256 "$sha256" --out-link "$state/$app" || exit 1
+  [[ -z $deferred ]] || say "$version is ready for the next start"
 
   # Releases are large and frequent, so do not leave them to the weekly cleanup.
   # Nix refuses to delete a version that is still running.
@@ -82,7 +84,7 @@ if [[ -n $background ]]; then
     fd=${fd##*/}
     ((fd <= 2 || fd == 255)) || eval "exec $fd>&-"
   done
-  update
+  update || say "Update failed, see $state/$app.log"
   exit
 fi
 
@@ -93,13 +95,13 @@ run() {
 
 [[ -z ${DOTFILES_PINNED:-} ]] || run "$pinned" "$@"
 
-if [[ -n $gui ]]; then
+if [[ -n $gui && -z $deferred ]]; then
   # A second start only passes a link to the running window.
   if ! pgrep --euid "$EUID" --full "/lib/$app/$app( $app://[^ ]*)?$" > /dev/null; then
     export T3CODE_DESKTOP_LAUNCHER_PATH=$self
     update 2> "$state/$app.log" || say "Update failed, see $state/$app.log"
   fi
-elif [[ -t 0 && -t 2 ]]; then
+elif [[ -z $deferred && -t 0 && -t 2 ]]; then
   # Ctrl-C stops the update and starts the installed version.
   trap : INT
   update || say "Update failed, starting the installed version"

@@ -57,6 +57,7 @@ let
     testgram = final.callPackage ../packages/testgram.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
     wordcraft = withHostNvidia (final.callPackage ../packages/wordcraft.nix { });
+    zen-browser = final.callPackage ../packages/zen-browser.nix { };
   };
 in
 localPackages
@@ -91,7 +92,10 @@ localPackages
     };
   };
   # The versions above and in ../packages are the fallback for these.
-  autoUpdating = final.callPackage ../packages/auto-update { inherit (inputs) nixpkgs; };
+  autoUpdating = final.callPackage ../packages/auto-update {
+    inherit (inputs) nixpkgs;
+    inherit withHostNvidia;
+  };
   opencode = unstable.opencode;
   photocraft = withHostNvidia unstable.photocraft;
   pi-coding-agent = unstable.pi-coding-agent;

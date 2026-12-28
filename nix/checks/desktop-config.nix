@@ -42,7 +42,7 @@ let
 in
 pkgs.runCommand "desktop-config" { } ''
   test "${pkgs.lib.boolToString arch.xdg.dataFile."applications/mimeapps.list".enable}" = false
-  ${check arch "zen.desktop" "okularApplication_pdf.desktop"}
+  ${check arch "zen-browser.desktop" "okularApplication_pdf.desktop"}
   ${check laptop "helium.desktop" "org.pwmt.zathura.desktop"}
   # The PC must never suspend itself: containers and agents run on it.
   if grep -Fq suspend ${arch.xdg.configFile.hypr.source}/hypridle.conf; then exit 1; fi
