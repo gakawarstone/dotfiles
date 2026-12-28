@@ -174,9 +174,7 @@ require("scrolling")
 require("groups")
 
 if host.pc then
-    -- Handy stays for comparison until one of the two dictations is removed.
     hl.bind(mainMod .. " + J", hl.dsp.exec_cmd("dictate toggle"))
-    hl.bind(mainMod .. " + ALT + J", hl.dsp.exec_cmd("handy --toggle-transcription"))
-    hl.bind(mainMod .. " + SHIFT + J", hl.dsp.exec_cmd("dictate cancel; handy --cancel"))
+    hl.bind(mainMod .. " + SHIFT + J", hl.dsp.exec_cmd("dictate cancel"))
     hl.bind("CTRL + SHIFT + 2", hl.dsp.global("com.t3tools.T3Code:capture-window"))
 end
