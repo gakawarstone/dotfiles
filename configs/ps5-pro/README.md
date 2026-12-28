@@ -58,13 +58,29 @@ over Bluetooth also opens **PS5 PRO HDMI** while Quickshell is running.
 Reloading Quickshell with the controller already connected leaves the console
 alone. Reconnecting during an open HDMI session keeps that session active.
 
-For PS5 game shortcuts on the PC, run
-`bash ~/dotfiles/scripts/install_ps5_game_shortcuts.sh`. The shortcut installer
-uses `curl` and ImageMagick. Launching a game requires `uv`, `secret-tool` and the
-paired Chiaki profile. Search for **PS5 Pro Games** to open the Quickshell menu.
+Home Manager also installs the PS5 game shortcuts on the PC, with covers pinned
+by hash in [`arch-ps5.nix`](../../nix/home/gws/arch-ps5.nix). `make upgrade`
+updates them. Launching a game requires `uv`, `secret-tool` and the paired Chiaki
+profile. Search for **PS5 Pro Games** to open the Quickshell menu.
+
+An older installer saved the covers as ordinary files, and Home Manager stops at
+files it does not own. Move them away once before the first `make upgrade`:
+
+```bash
+backup=~/.local/state/dotfiles/backups/ps5-covers
+mkdir -p "$backup"
+mv -nv ~/.local/share/icons/hicolor/512x512/apps/{gta-vi,fc-27,god-of-war-ragnarok,astros-playroom}-ps5.png "$backup"/
+```
+
+Links into `~/dotfiles` can stay. If activation names another file, check it and
+move it to the backup as well.
+
+`ps5-pro` accepts only these arguments. `ps5-pro --help` prints them, and an
+unknown one is an error that leaves the console alone.
 
 ```bash
 ps5-pro --check
+ps5-pro --hdmi gws
 PS5_PRO_HOST=192.168.178.60 ps5-pro
 ```
 
