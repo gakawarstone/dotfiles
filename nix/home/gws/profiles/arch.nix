@@ -15,7 +15,7 @@
     ../services/codex-window.nix
     ../services/energy-meter.nix
     ../apps/arch-claude.nix
-    ../apps/arch-handy.nix
+    ../apps/arch-dictate.nix
     ../apps/arch-pi.nix
     ../apps/arch-portproton.nix
     ../apps/arch-telegram.nix
@@ -24,8 +24,6 @@
   ];
 
   home.packages = [
-    # Started by the dictation shortcuts in Hyprland.
-    pkgs.dictate
     pkgs.photocraft
     # Built from source, which takes too long on the laptop.
     pkgs.deckcraft
