@@ -58,6 +58,7 @@ in
       if isEditable then
         editable shell {
           "Theme.qml" = "${current}/Theme.qml";
+          dictation = subApp "dictation";
           kaufland = subApp "kaufland";
           parcels = subApp "parcels";
         }

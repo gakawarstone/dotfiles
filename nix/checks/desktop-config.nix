@@ -58,7 +58,7 @@ pkgs.runCommand "desktop-config" { } ''
   test -s ${gkpc.xdg.configFile.${pcAudio}.source}
   test "${pkgs.lib.boolToString (laptop.xdg.configFile ? ${pcAudio})}" = false
   test "$(readlink ${editable}/shell.qml)" = "${arch.home.homeDirectory}/dotfiles/configs/quickshell/.config/quickshell/shell.qml"
-  for app in kaufland parcels; do
+  for app in dictation kaufland parcels; do
     test "$(readlink ${editable}/$app/Theme.qml)" = "$(readlink ${editable}/Theme.qml)"
   done
   for file in shell.qml EnergyMeter.qml ScreenTime.qml scripts/screen-time.py services/UsageStatus.qml; do

@@ -25,6 +25,14 @@ hl.window_rule({
 })
 
 hl.window_rule({
+    name = "dictation-window",
+    match = { class = "^org\\.quickshell$", title = "^Dictation$" },
+    float = true,
+    center = true,
+    group = "barred",
+})
+
+hl.window_rule({
     name = "parcel-tracker-window",
     match = { class = "^org\\.quickshell$", title = "^Parcel Tracker$" },
     float = true,

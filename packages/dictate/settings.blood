@@ -1,0 +1,38 @@
+/// The settings, which the Dictation window of Quickshell writes.
+namespace dictate
+
+@derive(Copy)
+priv enum Model { Parakeet, TinyAsr }
+
+/// Parakeet unless the settings name TinyASR. Dictation must also work without the file or with a
+/// damaged one.
+priv fn chosen_model() -> Model needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    try { parse_model(std.sys.Fs.read_text(settings_path()?)?)? } catch {
+        std.sys.IoError { path, kind } => {
+            if !(kind is .NotFound) { std.sys.Stdio.eprintln("$path: ${kind.message()}") }
+            .Parakeet
+        }
+        SpeechError { message } => {
+            std.sys.Stdio.eprintln(message)
+            .Parakeet
+        }
+        _ => {
+            std.sys.Stdio.eprintln("The dictation settings are damaged")
+            .Parakeet
+        }
+    }
+}
+
+/// Reads settings such as `{"model": "tinyasr"}`.
+priv fn parse_model(json: str) -> Model fails { std.json.Bad } {
+    let settings = std.json.Cursor.new(json)
+    if settings.field("model")?.as_str()? == "tinyasr" { .TinyAsr } else { .Parakeet }
+}
+
+priv fn settings_path() -> str needs { std.sys.Env } fails { SpeechError } {
+    let config = match std.sys.Env.var_non_empty("XDG_CONFIG_HOME") {
+        .Some(dir) => dir
+        .None => "${variable("HOME")?}/.config"
+    }
+    "$config/dictate/settings.json"
+}

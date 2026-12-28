@@ -152,3 +152,10 @@ Parcel Tracker загружает публичные статусы Hermes и DH
 `${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/parcels/shipments.json`.
 Файл доступен только вашему пользователю. Если у старой записи отсутствует
 перевозчик, его можно указать кнопкой **Изменить**.
+
+# Dictation
+
+Только на ПК. Откройте **Dictation** в лаунчере и выберите модель, которой
+[`dictate`](../../../../packages/dictate) распознаёт речь: Parakeet или TinyASR.
+TinyASR не знает немецкого. Выбор действует со следующей записи и хранится в
+`${XDG_CONFIG_HOME:-$HOME/.config}/dictate/settings.json`.
