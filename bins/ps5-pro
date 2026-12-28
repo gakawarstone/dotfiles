@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Wake the locally paired PS5 before opening Chiaki-ng."""
 
+import argparse
 import configparser
 import fcntl
 import os
@@ -209,15 +210,27 @@ def hdmi_session(profile=None):
         return result
 
 
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="check the pairing and print the console state")
+    mode.add_argument(
+        "--hdmi", nargs="?", metavar="PROFILE", default=argparse.SUPPRESS,
+        help="play over HDMI with a Chiaki profile, by default the current one",
+    )
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
-    if "--check" in sys.argv:
+    # Reject unknown arguments before anything can wake the console.
+    args = parse_args()
+    if args.check:
         registration_key()
         print("Pairing configuration is valid.")
         print("Console:", HOST, "State:", state() or "not discovered")
         raise SystemExit(0)
-    if sys.argv[1:2] == ["--hdmi"]:
+    if "hdmi" in args:
         try:
-            profile = sys.argv[2] if len(sys.argv) > 2 else None
             runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
             with (runtime / "ps5-pro-hdmi.lock").open("a") as lock:
                 try:
@@ -225,7 +238,7 @@ if __name__ == "__main__":
                 except BlockingIOError:
                     raise SystemExit(0)
                 show_hdmi_status("checking", "Проверяем, доступна ли PS5 Pro…")
-                raise SystemExit(hdmi_session(profile))
+                raise SystemExit(hdmi_session(args.hdmi))
         except (OSError, ValueError, KeyError, configparser.Error) as error:
             print(f"PS5 PRO HDMI: {error}", file=sys.stderr)
             show_hdmi_status("error", "Не удалось запустить PS5 Pro HDMI. Проверьте профиль Chiaki.")
