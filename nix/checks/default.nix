@@ -107,6 +107,7 @@ let
             ../../tests/test_arch_packages.py
             ../../tests/test_check_overrides.py
             ../../tests/test_machine_commands.py
+            ../../tests/test_upgrade.py
             ../../Makefile
             ../Makefile
             ../hosts
@@ -117,6 +118,7 @@ let
             ../../scripts/check-telegram.py
             ../../scripts/detect-configuration.sh
             ../../scripts/generation.sh
+            ../../scripts/upgrade.sh
           ];
 
           nativeBuildInputs = [
@@ -133,6 +135,7 @@ let
           python3 -B "$src"/tests/test_machine_commands.py
           python3 -B "$src"/tests/test_arch_packages.py
           python3 -B "$src"/tests/test_check_overrides.py
+          python3 -B "$src"/tests/test_upgrade.py
           touch "$out"
         '';
 

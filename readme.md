@@ -11,6 +11,7 @@ The same commands work on both machines. Run them from the repository root.
 | `make bootstrap` | Set up a clean Arch Linux |
 | `make build` | Build the configuration without applying it |
 | `make switch` | Show which packages are added, updated and removed, then apply |
+| `make upgrade` | Fast-forward `master` from GitHub, then `make switch`. Stops on local changes |
 | `make rollback` | Return to the previous generation, also showing the changes |
 
 They choose the configuration from `/etc/os-release` and, on NixOS, the
@@ -94,7 +95,7 @@ files in `~/dotfiles`.
 4. **Install the remaining apps.** The profile expects Zen and Thunderbird, but does not
    install them. Then log in again.
 
-Apply later changes with `make switch`.
+Apply later changes with `make switch`, or fetch and apply them with `make upgrade`.
 
 Programs come from Nix where that works on Arch. The rest of the work PC is in
 [`scripts/arch-packages.txt`](scripts/arch-packages.txt). `make check-packages`
