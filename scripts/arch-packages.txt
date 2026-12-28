@@ -1,6 +1,6 @@
 # Pacman packages of the work PC that stay outside Nix. make check-packages
 # compares this list with the system, and make bootstrap INSTALLERS=system
-# installs it. Packages under "AUR" need yay. Dependencies are not listed.
+# installs it. Dependencies are not listed.
 
 # Boot, kernel and firmware
 amd-ucode base base-devel dosfstools git grub linux-firmware linux-zen
@@ -26,7 +26,7 @@ fish gcr gnome-keyring gvfs hyprland hyprland-qt-support hyprpaper libnotify
 quickshell qt6-5compat sddm swaylock udisks2 upower wofi
 xdg-desktop-portal-hyprland xorg-server
 
-# Libraries for the panel, Chiaki, PortProton, T3 Code and other programs
+# Libraries for the panel, Chiaki, PortProton and other programs
 # that pacman does not manage
 android-udev cabextract ddcutil imagemagick lib32-gnutls libayatana-appindicator
 libsecret libxml2-legacy miniupnpc perl-image-exiftool python python-pillow
@@ -45,6 +45,3 @@ ttf-nerd-fonts-symbols
 
 # Maintenance
 less man-db man-pages pacman-contrib reflector vim
-
-# AUR
-t3code-nightly-bin yay-bin

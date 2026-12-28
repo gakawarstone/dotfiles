@@ -96,10 +96,7 @@ localPackages
     };
   };
   # The versions above and in ../packages are the fallback for these.
-  autoUpdating = final.callPackage ../packages/auto-update {
-    inherit (inputs) nixpkgs;
-    inherit withHostNvidia;
-  };
+  autoUpdating = final.callPackage ../packages/auto-update { inherit (inputs) nixpkgs; };
   opencode = unstable.opencode;
   photocraft = withHostNvidia unstable.photocraft;
   pi-coding-agent = unstable.pi-coding-agent;
