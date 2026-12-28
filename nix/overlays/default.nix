@@ -73,6 +73,7 @@ localPackages
   gapless = withHostNvidia unstable.gapless;
   legcord = withHostNvidia prev.legcord;
   mistral-vibe = unstable.mistral-vibe;
+  mpv = withHostNvidia prev.mpv;
   # The stable release is too old for Qwen4.
   llama-cpp-cuda = withHostNvidia (
     (unstableCuda.llama-cpp.override { cudaSupport = true; }).overrideAttrs (old: {
