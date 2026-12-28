@@ -1,4 +1,6 @@
 #!/bin/bash
+# Component functions are invoked indirectly by apply_theme.
+# shellcheck disable=SC2329
 
 DOTFILES="$HOME/dotfiles"
 THEME_STATE=${DOTFILES_THEME_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-theme}
@@ -29,6 +31,8 @@ quickshell_ids() {
 }
 
 restart_quickshell() {
+    [[ -f "$QUICKSHELL_DIR/shell.qml" ]] || return 0
+    command -v qs >/dev/null 2>&1 || return 0
     local instances id
     instances=$(quickshell_ids) || return 1
     [[ -n $instances ]] || return 0
@@ -50,12 +54,58 @@ restart_quickshell() {
     return 1
 }
 
+sync_okular() {
+    if command -v sync_okular_theme >/dev/null 2>&1; then
+        sync_okular_theme "$TARGET"
+    else
+        "$DOTFILES/scripts/sync_okular_theme.sh" "$TARGET"
+    fi
+}
+
+restart_hyprpaper() {
+    command -v hyprpaper >/dev/null 2>&1 || return 0
+    local status=0
+    if pgrep -u "$UID" -x hyprpaper >/dev/null; then
+        pkill -u "$UID" -x hyprpaper || status=1
+        sleep 0.2
+    elif (( $? != 1 )); then
+        status=1
+    fi
+    # Start even after a crash, and survive the launching terminal closing.
+    (trap '' HUP; exec hyprpaper </dev/null >/dev/null 2>&1) &
+    return "$status"
+}
+
+signal_foot() {
+    local signal=USR2
+    if pgrep -u "$UID" -x foot >/dev/null; then
+        [[ $TARGET == mocha ]] && signal=USR1
+        pkill "-$signal" -u "$UID" -x foot
+    else
+        # pgrep returns 1 when no process matches.
+        (( $? == 1 ))
+    fi
+}
+
+apply_theme() {
+    local component=$1
+    shift
+    if ! "$@"; then
+        echo "Failed to update theme for $component" >&2
+        reload_status=1
+    fi
+}
+
+# Serialize the selection and all desktop updates for this user's theme state.
+exec {guard}>>"$THEME_STATE/toggle.lock" || exit 1
+flock "$guard" || exit 1
+
 case "$(readlink -- "$THEME_STATE/current")" in
     mocha) TARGET=latte ;;
     latte) TARGET=mocha ;;
     *) echo "Invalid desktop theme selection: $THEME_STATE/current" >&2; exit 1 ;;
 esac
-for file in theme.conf hyprpaper.conf Theme.qml foot.ini gtk.css; do
+for file in theme.conf hyprpaper.conf swaylock.conf Theme.qml foot.ini gtk.css; do
     if [[ ! -f $THEME_STATE/$TARGET/$file ]]; then
         echo "Desktop theme file is missing: $THEME_STATE/$TARGET/$file" >&2
         exit 1
@@ -65,40 +115,14 @@ done
 echo "Switching theme to: $TARGET"
 ln -sfnT -- "$TARGET" "$THEME_STATE/current" || exit 1
 
-sync_portal_preference
-
-# Keep Okular's interface and document palette in step with the desktop theme.
-reload_status=0
-if command -v sync_okular_theme >/dev/null 2>&1; then
-    sync_okular_theme "$TARGET" || reload_status=1
-else
-    "$DOTFILES/scripts/sync_okular_theme.sh" "$TARGET" || reload_status=1
-fi
-
-# Keep switching applications after a reload failure and report it to the caller.
-hyprctl reload || reload_status=1
-
-# Start hyprpaper even when it is not running, so a crash does not lose the wallpaper.
-if command -v hyprpaper >/dev/null 2>&1; then
-    if pgrep -u "$UID" -x hyprpaper >/dev/null; then
-        pkill -u "$UID" -x hyprpaper || reload_status=1
-        sleep 0.2
-    fi
-    # Closing the terminal that ran this script must not stop the wallpaper.
-    (trap '' HUP; exec hyprpaper </dev/null >/dev/null 2>&1) &
-fi
-
-if pgrep -u "$UID" -x foot >/dev/null; then
-    if [[ "$TARGET" == "mocha" ]]; then
-        foot_signal=USR1
-    else
-        foot_signal=USR2
-    fi
-    pkill "-$foot_signal" -u "$UID" -x foot || reload_status=1
-fi
-
-if [[ -f "$QUICKSHELL_DIR/shell.qml" ]] && command -v qs >/dev/null 2>&1; then
-    restart_quickshell || reload_status=1
-fi
-
-exit "$reload_status"
+# Only the waiting parent holds the lock, so daemons cannot inherit it.
+(
+    reload_status=0
+    apply_theme "portal (gsettings)" sync_portal_preference
+    apply_theme Okular sync_okular
+    apply_theme Hyprland hyprctl reload
+    apply_theme hyprpaper restart_hyprpaper
+    apply_theme foot signal_foot
+    apply_theme Quickshell restart_quickshell
+    exit "$reload_status"
+) {guard}>&-
