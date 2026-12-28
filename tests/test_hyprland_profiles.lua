@@ -13,6 +13,7 @@ end
 
 for _, case in ipairs({
     { "archlinux", "hosts.pc" },
+    { "gkpc", "hosts.pc" },
     { "gklaptop", "hosts.laptop" },
     { "unknown", false },
 }) do
@@ -85,7 +86,7 @@ for _, rule in ipairs(workspace_rules) do
 end
 assert(scrolling_workspaces["3"] and scrolling_workspaces["4"], "laptop workspaces 3 and 4 must use scrolling")
 
-for _, case in ipairs({ { "archlinux", 6 }, { "gklaptop", 100 } }) do
+for _, case in ipairs({ { "archlinux", 6 }, { "gkpc", 6 }, { "gklaptop", 100 } }) do
     local groupbar
     local group_env = setmetatable({
         require = function(name) return name == "host" and host(case[1]) or {} end,
