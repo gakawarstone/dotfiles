@@ -26,7 +26,9 @@ Home Manager only installs the timer. It does not write
 `make clean` keeps the current generation and the highest generation number
 below it, if one exists. After a rollback it also deletes newer generations.
 It prunes only the NixOS system profile or, on Arch, your standalone Home
-Manager profile. It then collects unused store paths and optimizes the store.
+Manager profile. On Arch it also keeps only the current generation of your Nix
+profile, because a rollback installs its own packages again. It then collects
+unused store paths and optimizes the store.
 The weekly timers can still expire the previous generation after 30 days.
 
 ## Docker images

@@ -87,9 +87,15 @@ clean_generations() {
     for number in "${generations[@]}"; do
         [[ $number == "$active" || $number == "$previous" ]] || remove+=("$number")
     done
-    (( ${#remove[@]} )) || return 0
     [[ $kind == nixos ]] && run=(sudo)
-    "${run[@]}" nix-env --profile "$profile" --delete-generations "${remove[@]}"
+    if (( ${#remove[@]} )); then
+        "${run[@]}" nix-env --profile "$profile" --delete-generations "${remove[@]}"
+    fi
+    # Home Manager installs its packages into the user's Nix profile next to its own.
+    # Old generations there keep old packages. A rollback installs its own again.
+    if [[ $kind != nixos && -L ${profile%/*}/profile ]]; then
+        nix-env --profile "${profile%/*}/profile" --delete-generations old
+    fi
 }
 
 panel_runs() { qs list --json | grep -q '"pid"'; }

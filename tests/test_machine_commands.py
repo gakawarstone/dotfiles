@@ -130,6 +130,19 @@ class CleanTests(MachineTestCase):
                 self.assertEqual(self.calls("sudo"), [
                     "sudo nix-collect-garbage", "sudo nix store optimise"])
 
+    def test_home_cleanup_keeps_only_the_current_package_profile(self):
+        self.system("ID=arch\n")
+        profiles = self.root / "home/.local/state/nix/profiles"
+        profiles.mkdir(parents=True)
+        for name, numbers in (("home-manager", (1, 2)), ("profile", (6, 7))):
+            for number in numbers:
+                (profiles / f"{name}-{number}-link").symlink_to(self.root)
+            (profiles / name).symlink_to(f"{name}-{numbers[-1]}-link")
+        result = self.make("clean")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls("nix-env"), [
+            f"nix-env --profile {profiles}/profile --delete-generations old"])
+
     def test_oldest_generation_has_no_rollback(self):
         self.nixos()
         self.activate(1)
