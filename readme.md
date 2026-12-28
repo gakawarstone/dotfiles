@@ -92,8 +92,8 @@ files in `~/dotfiles`.
    | `energy-meter` | Access to the CPU energy counter for [Energy Meter](nix/docs/energy-meter.md) |
    | `split-dns` | Only university names use the DNS servers of the [HSFL VPN](nix/docs/hsflensburg.md) |
 
-4. **Install the remaining apps.** The profile expects Zen and Thunderbird, but does not
-   install them. Then log in again.
+4. **Install the remaining apps.** The profile expects Thunderbird, but does not
+   install it. Then log in again.
 
 Apply later changes with `make switch`, or fetch and apply them with `make upgrade`.
 A [daily notification](docs/outdated-notification.md) says when the machine is behind `master`.

@@ -47,4 +47,4 @@ ttf-nerd-fonts-symbols
 less man-db man-pages pacman-contrib reflector vim
 
 # AUR
-t3code-nightly-bin yay-bin zen-browser-bin
+t3code-nightly-bin yay-bin

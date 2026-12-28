@@ -57,6 +57,7 @@ let
     testgram = final.callPackage ../packages/testgram.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
     wordcraft = withHostNvidia (final.callPackage ../packages/wordcraft.nix { });
+    zen-browser = withHostNvidia (final.callPackage ../packages/zen-browser.nix { });
   };
 in
 localPackages

@@ -1,5 +1,12 @@
 # Zen Browser
 
+On the Arch PC, Zen comes from [`zen-browser.nix`](../../nix/packages/zen-browser.nix),
+which uses the official build. To update it, change `version` and `hash` there. The
+SHA-256 of each file is on the [release page](https://github.com/zen-browser/desktop/releases).
+
+The package opens the profile with `Default=1` in `~/.zen/profiles.ini`, not the
+one recorded for an installation path. That path changes with every update.
+
 Run `make -C configs/zen install` from the repository root to link the custom
 UI stylesheet and the preference that enables it into the active Zen profile.
 Restart Zen after installing.
@@ -41,9 +48,8 @@ the link. Installed extensions stay.
   disabled and removed. After the list changes, Zen installs all of it again:
   removed extensions return and disabled ones are turned on. Their settings stay.
 - Do not switch to `ExtensionSettings`: even `normal_installed` blocks removal.
-- The file in `/etc` replaces `/opt/zen-browser-bin/distribution/policies.json`
-  from the package. `DisableAppUpdate` and `DefaultSerialGuardSetting` are copied
-  from there. Compare the two files after a major Zen update.
+- The file in `/etc` replaces the policy from the Nix package, which has only
+  `DisableAppUpdate` and `DefaultSerialGuardSetting`. Keep both in the two places.
 
 ### Extension settings
 
