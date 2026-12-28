@@ -96,6 +96,7 @@ files in `~/dotfiles`.
    install them. Then log in again.
 
 Apply later changes with `make switch`, or fetch and apply them with `make upgrade`.
+A [daily notification](docs/outdated-notification.md) says when the machine is behind `master`.
 
 Programs come from Nix where that works on Arch. The rest of the work PC is in
 [`scripts/arch-packages.txt`](scripts/arch-packages.txt). `make check-packages`
