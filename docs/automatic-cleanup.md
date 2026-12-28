@@ -7,7 +7,7 @@
 | Duplicate files in new store paths | NixOS | On every store write | [base.nix](../nix/modules/system/base.nix) |
 | Duplicate files in new store paths | Arch | On every store write | `/etc/nix/nix.conf`, [by hand](#arch-setup) |
 | Docker images without a container for 30 days | Both | Weekly user timer `docker-image-cleanup` | [docker-image-cleanup.nix](../nix/home/gws/services/docker-image-cleanup.nix) |
-| T3 Code worktrees with a merged pull request, [report only for now](#t3-code-worktrees) | Both | Weekly user timer `worktree-cleanup` | [worktree-cleanup.nix](../nix/home/gws/services/worktree-cleanup.nix) |
+| T3 Code worktrees [with a merged pull request](#t3-code-worktrees) | Both | Weekly user timer `worktree-cleanup` | [worktree-cleanup.nix](../nix/home/gws/services/worktree-cleanup.nix) |
 | Old packages in the pacman cache | Arch | Weekly system timer `paccache` | [By hand](#arch-setup) |
 
 Timers catch up after the machine was off. The current generation always stays,
@@ -41,10 +41,10 @@ Volumes are never touched.
 
 `worktree-cleanup` lists every folder in `~/.t3/worktrees` with its size, its
 uncommitted changes, its pull request and the reasons to keep it. It deletes
-nothing. The weekly timer writes the same report to the journal.
+nothing. With `--remove`, it also deletes the worktrees that pass every check.
 
-With `--remove`, it deletes the worktrees that pass every check. To let the timer do
-that, set `removeWorktrees = true` in
+The weekly timer uses `--remove` and writes the report to the journal. To make it only
+report, set `removeWorktrees = false` in
 [worktree-cleanup.nix](../nix/home/gws/services/worktree-cleanup.nix).
 
 A worktree goes only if all of this is true:

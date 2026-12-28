@@ -1,7 +1,7 @@
 { lib, pkgs, ... }:
 let
-  # The weekly run only reports until this is true.
-  removeWorktrees = false;
+  # When false, the weekly run only reports.
+  removeWorktrees = true;
 
   worktree-cleanup = pkgs.writeShellApplication {
     name = "worktree-cleanup";
