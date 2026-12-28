@@ -6,7 +6,7 @@
 | System generations older than 30 days, then unused store paths | NixOS | Weekly system timer `nix-gc` | [base.nix](../nix/modules/system/base.nix) |
 | Duplicate files in new store paths | NixOS | On every store write | [base.nix](../nix/modules/system/base.nix) |
 | Duplicate files in new store paths | Arch | On every store write | `/etc/nix/nix.conf`, [by hand](#arch-setup) |
-| Docker images without a container for 30 days | Both | Weekly user timer `docker-image-cleanup` | [docker-image-cleanup.nix](../nix/home/gws/services/docker-image-cleanup.nix) |
+| Stopped Docker containers, images and networks without a container, and unused build cache | Both | Weekly user timer `docker-cleanup` | [docker-cleanup.nix](../nix/home/gws/services/docker-cleanup.nix) |
 | T3 Code worktrees [with a merged pull request](#t3-code-worktrees) | Both | Weekly user timer `worktree-cleanup` | [worktree-cleanup.nix](../nix/home/gws/services/worktree-cleanup.nix) |
 | Old packages in the pacman cache | Arch | Weekly system timer `paccache` | [By hand](#arch-setup) |
 
@@ -31,21 +31,17 @@ profile, because a rollback installs its own packages again. It then collects
 unused store paths and optimizes the store.
 The weekly timers can still expire the previous generation after 30 days.
 
-## Docker images
+## Docker
 
-Docker does not record when an image was last used, and `docker image prune
---filter until=` goes by the creation date. The hourly `docker-image-usage` timer
-therefore notes which images have a container, running or stopped, in
-`~/.local/state/docker-image-cleanup/last-used.json`. The weekly timer removes
-images without one for 30 days, including local builds that cannot be pulled again.
-Volumes are never touched.
+The weekly timer runs `docker system prune --all --force`. It assumes that every
+image can be built or pulled again. Here `--force` only skips the confirmation.
 
-- An image starts its 30 days when it is first seen, so nothing is removed in the
-  first month.
-- Two uses go unnoticed: a container that starts and disappears between two hourly
-  checks, and an image used only as a base for builds.
-- To keep an image, leave a stopped container: `docker create --name keep-<name> <image>`.
-- If tracking stops for more than two days, that time does not count.
+- Stopped containers go first, including files written inside them, and then every
+  image that no container uses. There is no waiting period, so an image built just
+  before the timer runs goes too.
+- To keep a container and its image, leave the container running.
+- Volumes are never touched. Do not add `--volumes`: their data cannot be built or
+  pulled again.
 
 ## T3 Code worktrees
 
@@ -128,11 +124,15 @@ systemctl --user start nix-gc.service
 journalctl --user -u nix-gc.service
 ```
 
-The dry run lists generations without deleting anything. To see which Docker
-images would go now, run this from the repository root:
+The dry run lists generations without deleting anything.
+
+`docker system prune` has no dry run. `docker system df` shows how much space is
+reclaimable, and the journal shows what the timer removed:
 
 ```sh
-python3 nix/home/gws/services/docker-image-cleanup.py clean --dry-run
+docker system df
+docker ps --all --filter status=exited
+journalctl --user -u docker-cleanup.service
 ```
 
 To see which T3 Code worktrees would go, run `worktree-cleanup`. The last weekly

@@ -27,7 +27,7 @@ in
     ../desktop/web-apps.nix
     ../fish.nix
     ../git.nix
-    ../services/docker-image-cleanup.nix
+    ../services/docker-cleanup.nix
     ../services/outdated-notification.nix
     ../services/worktree-cleanup.nix
   ];
