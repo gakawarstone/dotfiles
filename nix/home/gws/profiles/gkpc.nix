@@ -9,6 +9,7 @@
   ];
 
   home.packages = [
+    pkgs.chiaki-ng
     # Compiles the parsers of Neovim, which brings no compiler of its own here.
     pkgs.gcc
     pkgs.obs-studio

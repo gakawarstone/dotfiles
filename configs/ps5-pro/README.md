@@ -6,7 +6,10 @@ up to 35 seconds for it to report ready. If an idle Chiaki instance is open whil
 the PS5 is in standby, the script closes it before waking so the normal UDP port
 is available. It then opens Chiaki, including when local wake fails.
 
-Install as your normal desktop user:
+On NixOS, `gkpc` installs Chiaki from nixpkgs, and the launchers use it instead of
+the Flatpak. Its settings are in `~/.config/Chiaki`.
+
+On Arch, install as your normal desktop user:
 
 ```bash
 bash ~/dotfiles/scripts/install_ps5_pro.sh
@@ -40,8 +43,7 @@ to disconnect and choose whether to put the console into Rest Mode.
 Use **PS5 PRO HDMI** when the console is connected to your monitor by HDMI.
 The shortcut connects over the local network with video disabled in Chiaki.
 Audio and controller input still use Remote Play. Like the game shortcuts,
-this shortcut uses the `gws` profile from the Frame Generation build. It
-copies the profile into a temporary config for the HDMI session.
+this shortcut uses the `gws` profile in Chiaki. It copies the profile into a temporary config for the HDMI session.
 
 The Quickshell launch window shows progress as soon as the shortcut runs.
 After waking the console, the launcher starts Chiaki and switches the LG
@@ -56,8 +58,7 @@ over Bluetooth also opens **PS5 PRO HDMI** while Quickshell is running.
 Reloading Quickshell with the controller already connected leaves the console
 alone. Reconnecting during an open HDMI session keeps that session active.
 
-For [Frame Generation](../ps5-pro-framegen/README.md) and PS5 game shortcuts on
-the PC, install the separate Chiaki build and run
+For PS5 game shortcuts on the PC, run
 `bash ~/dotfiles/scripts/install_ps5_game_shortcuts.sh`. The shortcut installer
 uses `curl` and ImageMagick. Launching a game requires `uv`, `secret-tool` and the
 paired Chiaki profile. Search for **PS5 Pro Games** to open the Quickshell menu.

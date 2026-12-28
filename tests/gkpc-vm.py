@@ -70,7 +70,6 @@ commands = [
     "codex --version",
     "docker-compose version",
     "ddcutil --version",
-    "flatpak --version",
     "gamescope --version",
     "git --version",
     "java --version",
@@ -83,7 +82,7 @@ commands = [
     "thunderbird --version",
     "zen-browser --version",
     "/usr/bin/python3 --version",
-    "/usr/bin/flatpak --version",
+    "chiaki-cli --help",
     "/bin/bash --version",
     "test -x /usr/bin/quickshell -a -x /usr/bin/notify-send -a -x /usr/bin/secret-tool",
     "type -p steam idea t3code webcam lock screen toggle_theme portproton ps5-pro ipad-screen",
@@ -124,12 +123,26 @@ for number in (1, 2, 3):
     machine.sleep(3)
     machine.screenshot(f"2-workspace-{number}")
 
+step("Chiaki")
+# The launchers look for this window class, and close Chiaki before waking the PS5.
+machine.succeed(user("systemd-run --user chiaki"))
+machine.wait_until_succeeds(user("hyprctl clients | grep -E 'class: chiaki-ng$'"), timeout=30)
+machine.screenshot("3-chiaki")
+launcher = "import runpy; ps5 = runpy.run_path('/home/gws/dotfiles/bins/ps5-pro'); "
+print(machine.succeed(user(f'python3 -c "{launcher}print(ps5[\'CHIAKI\'], ps5[\'CONFIG\'])"')))
+def find(name):
+    return user(f"hyprctl eval 'assert(hl.get_window(\"class:^({name}|io[.]github[.]streetpea[.]Chiaki4deck)$\"))' | grep -x ok")
+machine.fail(find("no-such-window"))
+machine.succeed(find("chiaki-ng"))
+machine.succeed(user(f'python3 -c "{launcher}ps5[\'close_chiaki\']()"'))
+machine.wait_until_fails(user("hyprctl clients | grep 'class: chiaki-ng'"), timeout=10)
+
 step("Lock and unlock")
 machine.succeed(user("lock >/dev/null 2>&1"))
 print(machine.succeed("ps -u gws -o comm,args | grep -i swaylock"))
 machine.succeed("pgrep -u gws -f '[s]waylock --daemonize'")
 machine.sleep(2)
-machine.screenshot("3-lock")
+machine.screenshot("4-lock")
 machine.send_chars("test\n")
 machine.wait_until_fails("pgrep -u gws -f '[s]waylock --daemonize'", timeout=20)
 

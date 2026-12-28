@@ -51,8 +51,6 @@
     };
   };
 
-  # Chiaki for the PS5 is a Flatpak of the user.
-  services.flatpak.enable = true;
   services.cron.enable = true;
   # Launchers in bins/ and configs/ps5-pro call these programs by the paths of
   # Arch. envfs would provide all of /usr/bin, but fails for programs that fish
@@ -60,7 +58,6 @@
   systemd.tmpfiles.rules = lib.mapAttrsToList (path: target: "L+ ${path} - - - - ${target}") {
     "/bin/bash" = lib.getExe pkgs.bash;
     "/usr/bin/bash" = lib.getExe pkgs.bash;
-    "/usr/bin/flatpak" = "/run/current-system/sw/bin/flatpak";
     "/usr/bin/notify-send" = "/run/current-system/sw/bin/notify-send";
     "/usr/bin/python3" = "/etc/profiles/per-user/gws/bin/python3";
     "/usr/bin/quickshell" = "/run/current-system/sw/bin/quickshell";
