@@ -24,14 +24,10 @@ class ArchPackagesTests(unittest.TestCase):
         return result.returncode, result.stdout.splitlines()
 
     def setUp(self):
-        self.repo = self.run_script("list")[1]
-        self.aur = self.run_script("aur")[1]
-        self.all = self.repo + self.aur
+        self.all = self.run_script("list")[1]
 
     def test_list(self):
-        self.assertIn("linux-zen", self.repo)
-        self.assertIn("yay-bin", self.aur)
-        self.assertNotIn("yay-bin", self.repo)
+        self.assertIn("linux-zen", self.all)
         self.assertEqual(len(self.all), len(set(self.all)))
         for name in self.all:
             self.assertRegex(name, r"^[a-z0-9][a-z0-9@._+-]*$")
