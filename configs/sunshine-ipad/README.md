@@ -10,8 +10,8 @@ Run inside the existing Hyprland session, as your normal user:
 bash ~/dotfiles/scripts/install_ipad_screen.sh
 ```
 
-The installer uses the official Sunshine 2026.914.233613 Arch package,
-checks its SHA-256, installs dependencies with pacman, and starts the screen.
+Sunshine itself comes from Nix, so run `make switch` first. The installer adds
+`steam-devices` for access to `/dev/uinput`, then starts the screen.
 It asks for sudo only for package installation. Existing configuration files
 are preserved on reruns. `--configure-only` prepares user files without sudo.
 The existing dotfiles Hyprland directory must be linked to `~/.config/hypr`.

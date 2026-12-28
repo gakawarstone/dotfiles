@@ -136,26 +136,6 @@
         "type": "github"
       }
     },
-    "nvim": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797102574,
-        "narHash": "sha256-Z4vxKJoRVcLSFiacE1SvTTDKjCjAi7O5SFjz45fJd3E=",
-        "owner": "gakawarstone",
-        "repo": "nvim",
-        "rev": "3b4ee197efddb27d994322d4f23eca4cb74edf71",
-        "type": "github"
-      },
-      "original": {
-        "owner": "gakawarstone",
-        "repo": "nvim",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
         "blood-nix": "blood-nix",
@@ -165,7 +145,6 @@
         "nixpkgs-java24": "nixpkgs-java24",
         "nixpkgs-localsend": "nixpkgs-localsend",
         "nixpkgs-unstable": "nixpkgs-unstable",
-        "nvim": "nvim",
         "sops-nix": "sops-nix"
       }
     },

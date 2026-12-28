@@ -46,12 +46,10 @@
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;
-    extraSpecialArgs = {
-      nvimSource = inputs.nvim;
-    };
     backupFileExtension = "hm-bak";
     sharedModules = [
       inputs.gkstack.homeManagerModules.default
+      { dotfiles.sourceInfo = inputs.self.sourceInfo; }
     ];
     users.gws = import ./profiles/laptop.nix;
   };

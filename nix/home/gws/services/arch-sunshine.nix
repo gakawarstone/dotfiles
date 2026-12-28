@@ -36,6 +36,8 @@ let
   '';
 in
 {
+  home.packages = [ pkgs.sunshine ];
+
   # Keep generated templates distinct from private pairing and log data.
   xdg.dataFile."${template}/sunshine.conf".source = conf;
   xdg.dataFile."${template}/apps.json".source = apps;

@@ -1,4 +1,6 @@
+import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -6,6 +8,7 @@ import unittest
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "bins/lock"
+HYPRIDLE = os.environ.get("HYPRIDLE_CONF")
 SYSTEM_SWAYLOCK = "swaylock=/usr/bin/swaylock\n"
 
 
@@ -38,6 +41,7 @@ class LockTests(unittest.TestCase):
 
     def command(self, name, body):
         path = self.bin / name
+        path.unlink(missing_ok=True)  # A running script keeps its old file.
         path.write_text("#!/bin/sh\n" + body + "\n")
         path.chmod(0o755)
 
@@ -47,6 +51,51 @@ class LockTests(unittest.TestCase):
 
     def start(self):
         return subprocess.Popen(["bash", str(self.script)], env=self.env)
+
+    def real_pgrep(self):
+        # Only children of this test count, not the locker of the desktop.
+        self.command("pgrep", f'exec "{shutil.which("pgrep")}" -P {os.getpid()} "$@"')
+
+    def process(self, name, *args):
+        # The kernel takes the process name from the script and cuts it.
+        self.command(name, "echo; read -r _")
+        process = subprocess.Popen([self.bin / name, *args],
+                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.addCleanup(process.communicate)
+        process.stdout.readline()
+        return process
+
+    # Arch, NixOS, and two programs that only mention swaylock.
+    PROCESSES = ((("swaylock",), True), ((".swaylock-wrapped",), True),
+                 (("nvim", "swaylock"), False), (("swaylock-editor",), False))
+
+    def test_recognizes_a_running_locker(self):
+        self.real_pgrep()
+        for command, locked in self.PROCESSES:
+            with self.subTest(command=command):
+                self.calls.unlink(missing_ok=True)
+                process = self.process(*command)
+                self.swaylock()
+                self.assertEqual(self.start().wait(10), 0)
+                self.assertEqual(self.calls.exists(), not locked)
+                process.communicate()
+
+    @unittest.skipUnless(HYPRIDLE, "needs HYPRIDLE_CONF, the generated file")
+    def test_idle_rules_recognize_a_running_locker(self):
+        self.real_pgrep()
+        for name in ("hyprctl", "systemctl"):
+            self.command(name, f'echo {name} >> "{self.calls}"')
+        rules = re.findall(r"on-timeout=(pgrep .*)", Path(HYPRIDLE).read_text())
+        self.assertEqual(len(rules), 2)
+        for command, locked in self.PROCESSES:
+            with self.subTest(command=command):
+                self.calls.unlink(missing_ok=True)
+                process = self.process(*command)
+                for rule in rules:
+                    subprocess.run([shutil.which("sh"), "-c", rule], env=self.env, timeout=10)
+                calls = self.calls.read_text().split() if self.calls.exists() else []
+                self.assertEqual(calls, ["hyprctl", "systemctl"] if locked else [])
+                process.communicate()
 
     def test_uses_the_current_theme(self):
         self.assertEqual(self.start().wait(10), 0)

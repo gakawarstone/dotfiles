@@ -44,6 +44,9 @@ let
       inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
     };
     omaenergy = final.callPackage ../packages/omaenergy.nix { };
+    python-for-wheels = final.callPackage ../packages/python-for-wheels.nix {
+      python = final.python314;
+    };
     screen-time = final.callPackage ../packages/screen-time.nix {
       inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
     };
@@ -112,10 +115,23 @@ localPackages
           assert prev.lib.hasInfix smbd old.postPatch;
           prev.lib.replaceStrings [ smbd ] [ "" ] old.postPatch;
       });
+  # Encodes the picture for the iPad with the host's NVENC library.
+  sunshine = withHostNvidia prev.sunshine;
   uxplay = withHostNvidia unstable.uxplay;
   zapfast = withHostNvidia unstable.zapfast;
   rar = final.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/ra/rar/package.nix" { };
   lazygit = unstable.lazygit;
+  # Kept apart: replacing the top-level packages would rebuild Deno, among others.
+  unstableLanguages = {
+    inherit (unstable)
+      bun
+      cargo
+      clippy
+      rust-analyzer
+      rustc
+      rustfmt
+      ;
+  };
   uv = unstable.uv;
   # Stable 0.9 cannot read the db.txt history that zoxide 0.11 keeps.
   zoxide = unstable.zoxide;

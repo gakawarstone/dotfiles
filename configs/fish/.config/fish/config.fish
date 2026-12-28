@@ -28,6 +28,16 @@ for dir in $nix_bins
 end
 set -gx PATH $wrappers $first $tools $last
 
+# Programs built with the .NET SDK from Nix look for its runtime here.
+for dir in $nix_bins
+    if test -d $dir/../share/dotnet
+        set -gx DOTNET_ROOT (path normalize $dir/../share/dotnet)
+        break
+    end
+end
+# The Node.js directory in the Nix store is read-only.
+set -gx NPM_CONFIG_PREFIX $HOME/.npm-global
+
 set fish_greeting
 
 export EDITOR=nvim
