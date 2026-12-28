@@ -91,6 +91,7 @@ files in `~/dotfiles`.
    | `ipad-screen` | [iPad as a screen](configs/sunshine-ipad/README.md), from inside Hyprland |
    | `energy-meter` | Access to the CPU energy counter for [Energy Meter](nix/docs/energy-meter.md) |
    | `split-dns` | Only university names use the DNS servers of the [HSFL VPN](nix/docs/hsflensburg.md) |
+   | `waydroid-docker` | Internet access for Waydroid while Docker is running, needs `system` |
 
 4. **Install the remaining apps.** The profile expects Thunderbird, but does not
    install it. Then log in again.
