@@ -23,7 +23,7 @@ class ToggleThemeTests(unittest.TestCase):
         for name in ("mocha", "latte"):
             palette = self.state / name
             palette.mkdir(parents=True)
-            for file in ("theme.conf", "hyprpaper.conf", "Theme.qml", "foot.ini", "gtk.css"):
+            for file in ("theme.conf", "hyprpaper.conf", "swaylock.conf", "Theme.qml", "foot.ini", "gtk.css"):
                 (palette / file).write_text(name)
         self.current = self.state / "current"
         self.current.symlink_to("mocha")
@@ -112,6 +112,13 @@ echo 'No running instances for "shell.qml"'
     def test_incomplete_palette_preserves_selection(self):
         (self.state / "latte/gtk.css").unlink()
         self.assertNotEqual(self.run_toggle().returncode, 0)
+        self.assertEqual(self.current.readlink(), Path("mocha"))
+
+    def test_missing_swaylock_config_preserves_selection(self):
+        (self.state / "latte/swaylock.conf").unlink()
+        result = self.run_toggle()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"latte/swaylock.conf", result.stderr)
         self.assertEqual(self.current.readlink(), Path("mocha"))
 
     def test_link_failure_stops_switching(self):
@@ -205,6 +212,18 @@ while [ -f "{marker}" ]; do sleep 0.1; done
         (self.bin / "hyprpaper").unlink()
         self.assertEqual(self.run_toggle().returncode, 0)
         self.assertEqual(self.current.readlink(), Path("mocha"))
+
+    def test_starts_hyprpaper_that_exits_before_the_kill(self):
+        marker = self.bin / "wallpaper-started"
+        self.command(self.bin / "pgrep", '[ "$4" = hyprpaper ]')
+        self.command(self.bin / "pkill", "exit 1")
+        self.command(self.bin / "hyprpaper", f'echo started > "{marker}"')
+        self.assertIn(b"hyprpaper", self.run_toggle().stderr)
+        for _ in range(50):
+            if marker.exists():
+                break
+            time.sleep(0.1)
+        self.assertTrue(marker.exists())
 
     def test_waits_for_the_running_panels_to_exit_before_restarting(self):
         calls = self.bin / 'calls'
