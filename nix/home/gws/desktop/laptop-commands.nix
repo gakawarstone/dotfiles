@@ -63,6 +63,7 @@ let
       kdePackages.kconfig
       procps
       syncOkularTheme
+      util-linux
     ];
     text = ''
       export DOTFILES_THEME_STATE=${lib.escapeShellArg "${config.xdg.stateHome}/dotfiles-theme"}
