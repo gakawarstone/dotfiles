@@ -12,6 +12,43 @@ let
     icon = "steam_icon_${steamAppId}";
   };
 
+  # Waydroid never draws this game in a window of its own, so show the full UI.
+  # Closing the window leaves the game and its music running, so stop Android.
+  clashRoyale = pkgs.writeShellScript "clash-royale" ''
+    pkg=com.supercell.clashroyale
+
+    # A second click only brings back the full UI.
+    exec 9> "''${XDG_RUNTIME_DIR:-/tmp}/clash-royale.lock"
+    flock -n 9 || exec waydroid show-full-ui
+
+    # Without a running session this command starts one and stays in the foreground.
+    waydroid app launch "$pkg" 9>&- &
+    for _ in {1..90}; do
+      if [ "$(waydroid prop get waydroid.active_apps 2>/dev/null)" = "$pkg" ]; then
+        waydroid show-full-ui
+        break
+      fi
+      sleep 1
+    done
+
+    # Waydroid sometimes opens a new window right after a close, and Hyprland can
+    # give it the old address. The stable ID still tells them apart.
+    window_id() { hyprctl clients | awk '/^\tclass: / { own = $2 == "Waydroid" } own && /^\tstableID: / { print $2; exit }'; }
+    window=
+    for _ in {1..10}; do
+      sleep 1
+      window=$(window_id)
+      [ -z "$window" ] || break
+    done
+    while [ -n "$window" ] && [ "$(window_id)" = "$window" ]; do sleep 1; done
+
+    # Keep the session if another Android app was opened meanwhile.
+    case $(waydroid prop get waydroid.active_apps 2>/dev/null) in
+      "" | none | Waydroid | "$pkg") waydroid session stop ;;
+    esac
+    wait
+  '';
+
   # IDs match existing desktop filenames (without .desktop) and local history.
   games = [
     {
@@ -32,6 +69,13 @@ let
       name = "Red Dead Redemption";
       portProton = "${proton}/prefixes/DEFAULT/drive_c/Program Files (x86)/by Decepticon/Red Dead Redemption/RDR.exe";
       icon = "${proton}/img/Red_Dead_Redemption.png";
+    }
+    {
+      id = "clash-royale";
+      name = "Clash Royale";
+      icon = "${config.xdg.dataHome}/waydroid/data/icons/com.supercell.clashroyale.png";
+      command = [ "${clashRoyale}" ];
+      tryExec = "waydroid";
     }
     (steam "Counter-Strike 2" "Counter-Strike 2" "730")
     (steam "Cyberpunk 2077" "Cyberpunk 2077" "1091500")
@@ -112,7 +156,7 @@ let
           Name=${game.name}
           Icon=${game.icon}
           Exec=${launcher}
-          TryExec=${builtins.head args}
+          TryExec=${game.tryExec or (builtins.head args)}
           Categories=Game;
           StartupNotify=true
         '';

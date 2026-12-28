@@ -35,12 +35,16 @@ its update dialog. Rule counters confirmed traffic in both directions.
 
 ## Remaining work
 
-The live rules disappear when Docker restarts or the machine reboots. Add a
-persistent, interface-scoped rule setup. Do not use Docker's global
-`ip-forward-no-drop` option unless unrestricted host forwarding is acceptable.
+`make bootstrap INSTALLERS=waydroid-docker` adds the rules to the Docker service,
+which restores them on every start. A third rule drops all other traffic to
+`waydroid0`. This is installed on the PC since 2026-12-28, but neither Docker nor
+the PC has restarted since then.
+
+Start the game from its shortcut in the game list. `waydroid app launch` leaves the
+window black even when the network works.
 
 ### Acceptance criteria
 
-- [ ] Restore both `waydroid0` rules after every Docker restart.
-- [ ] Keep the rules limited to outbound Waydroid traffic and established replies.
+- [ ] Restore the `waydroid0` rules after every Docker restart.
+- [x] Keep the rules limited to outbound Waydroid traffic and established replies.
 - [ ] Verify Clash Royale loads after a reboot without manual commands.

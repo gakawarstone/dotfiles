@@ -23,7 +23,7 @@ desktop_packages=(
 
 # Optional installers in the order they run. Each needs sudo, a device or a
 # manual step, so none of them runs unless it is named.
-installers=(system desktop orbit thunderbird-policy zen-policy ps5-pro ipad-screen energy-meter split-dns)
+installers=(system desktop orbit thunderbird-policy zen-policy ps5-pro ipad-screen energy-meter split-dns waydroid-docker)
 declare -A about=(
     [system]="All pacman packages of the work PC, with the NVIDIA driver (sudo)"
     [desktop]="Hyprland, Quickshell and other parts of the session (sudo)"
@@ -34,6 +34,7 @@ declare -A about=(
     [ipad-screen]="iPad as a screen, then pair it, inside Hyprland (sudo)"
     [energy-meter]="Access to the CPU energy counter for Energy Meter (sudo)"
     [split-dns]="Only university names use the DNS servers of the HSFL VPN (sudo)"
+    [waydroid-docker]="Internet access for Waydroid next to Docker (sudo, after system)"
 )
 
 is_installed() {
@@ -47,6 +48,7 @@ is_installed() {
         ipad-screen) [[ -e $HOME/.config/sunshine-ipad/sunshine_state.json ]] ;;
         energy-meter) [[ -e /etc/udev/rules.d/99-omarchy-energy-rapl.rules ]] ;;
         split-dns) [[ $(readlink -f /etc/resolv.conf) == /run/systemd/resolve/stub-resolv.conf ]] ;;
+        waydroid-docker) [[ -e /etc/systemd/system/docker.service.d/waydroid.conf ]] ;;
     esac
 }
 
@@ -71,6 +73,7 @@ run_installer() {
         ipad-screen) bash scripts/install_ipad_screen.sh ;;
         energy-meter) bash packages/energy-meter/install.sh ;;
         split-dns) sudo bash scripts/install_split_dns.sh ;;
+        waydroid-docker) sudo bash scripts/install_waydroid_docker.sh ;;
     esac
 }
 
