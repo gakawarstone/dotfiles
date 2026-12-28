@@ -37,6 +37,7 @@ in
     pkgs.bluetui
     pkgs.chiller
     pkgs.autoUpdating.claude-code
+    pkgs.autoUpdating.t3code
     pkgs.feh
     pkgs.figcraft
     pkgs.gapless

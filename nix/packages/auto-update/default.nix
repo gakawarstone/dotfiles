@@ -1,5 +1,6 @@
 # Wraps programs so that starting them installs their newest release.
 {
+  callPackage,
   coreutils,
   curl,
   findutils,
@@ -14,7 +15,6 @@
   writeText,
 
   nixpkgs,
-  withHostNvidia,
   claude-code,
   codex-bin,
   t3code,
@@ -32,10 +32,13 @@ let
       gui ? "",
       # Start the installed version at once and use the update next time.
       deferred ? false,
+      # Use the host NVIDIA driver on Arch.
+      hostNvidia ? false,
     }:
     let
       app = package.meta.mainProgram;
       launcher = writeShellScript "${app}-auto-update" ''
+        ${lib.optionalString hostNvidia (callPackage ../host-nvidia-env.nix { })}
         ${lib.toShellVars {
           inherit app downloads gui;
           name = package.pname;
@@ -121,6 +124,7 @@ in
   t3code = autoUpdate {
     package = t3code;
     gui = "T3 Code";
+    hostNvidia = true;
     recipe = ''
       pkgs.callPackage ${../t3code.nix} {
         inherit version;
@@ -139,9 +143,10 @@ in
     '';
   };
 
-  zen-browser = withHostNvidia (autoUpdate {
+  zen-browser = autoUpdate {
     package = zen-browser;
     gui = "Zen Browser";
+    hostNvidia = true;
     # Links and the autostart must not wait for a download.
     deferred = true;
     recipe = ''
@@ -158,5 +163,5 @@ in
           | select(.name == "zen.linux-x86_64.tar.xz")
           | "\($version) \(.digest | ltrimstr("sha256:"))"'
     '';
-  });
+  };
 }

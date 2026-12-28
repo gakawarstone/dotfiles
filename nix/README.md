@@ -199,9 +199,9 @@ endpoint that Codex uses. If that fails, the local text is pasted.
 
 ### Claude Code, Codex, T3 Code and Zen
 
-`claude`, `codex`, `t3code` on the laptop and `zen-browser` on the PC install their
-newest release when they start. The launcher in [auto-update](packages/auto-update) compares versions,
-builds a newer release with Nix and then starts it.
+`claude`, `codex`, `t3code` and, on the PC, `zen-browser` install their newest
+release when they start. The launcher in [auto-update](packages/auto-update)
+compares versions, builds a newer release with Nix and then starts it.
 
 - In a terminal the program waits for the update. Ctrl-C skips it.
 - T3 Code also waits and shows a notification. Links opened while it runs do not
