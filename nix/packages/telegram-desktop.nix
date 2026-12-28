@@ -28,6 +28,7 @@
   wayland,
   webkitgtk_4_1,
   wrapGAppsHook3,
+  xkeyboard-config,
 }:
 
 stdenv.mkDerivation (finalAttrs: {
@@ -109,7 +110,9 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   preFixup = ''
-    makeWrapper "$app/Telegram" "$out/bin/Telegram" "''${gappsWrapperArgs[@]}"
+    # The bundled libxkbcommon looks in /usr/share/X11/xkb on Wayland.
+    makeWrapper "$app/Telegram" "$out/bin/Telegram" "''${gappsWrapperArgs[@]}" \
+      --set-default XKB_CONFIG_ROOT "${xkeyboard-config}/share/X11/xkb"
   '';
 
   meta = {

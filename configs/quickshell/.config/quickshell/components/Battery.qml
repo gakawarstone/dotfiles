@@ -66,9 +66,8 @@ RowLayout {
         font.family: "MonaspiceKr Nerd Font"
     }
 
-    MouseArea {
-        anchors.fill: parent
+    TapHandler {
         acceptedButtons: Qt.LeftButton
-        onClicked: showEstimate = !showEstimate
+        onTapped: showEstimate = !showEstimate
     }
 }

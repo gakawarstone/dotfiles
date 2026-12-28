@@ -38,6 +38,10 @@ MTU. The NixOS
 configuration in `nix/modules/system/base.nix` installs a NetworkManager
 `vpn-pre-up` hook to enforce MTU 1280 on this VPN's actual tunnel interface.
 Reconnect the VPN after NixOS activation to run the hook.
+The Arch PC works without the hook.
+
+The helper routes only the university network through the VPN and restores these
+routes on every login. See `nix/docs/hsflensburg.md`.
 
 VPN login requires your university credentials. The connection cannot be
 verified without them. NetworkManager manages the VPN routes and DNS.

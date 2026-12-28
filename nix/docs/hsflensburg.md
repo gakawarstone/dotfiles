@@ -41,6 +41,22 @@ applies on a fresh installation and after future rebuilds. Verify with
 `ip link show tun0` and `curl -I https://gitlab.hs-flensburg.de`; GitLab should
 redirect to `/users/sign_in`.
 
+The Arch PC uses the same helper and has no MTU hook. On 27 December 2026 its
+tunnel came up with MTU 1303, and HTTPS to GitLab worked through it. If HTTPS
+stalls there later, check the MTU with `ip link show vpn0`.
+
+On both machines the helper sends only the university network, `193.175.176.0/20`,
+through the tunnel. This includes GitLab. Other traffic stays on the normal
+connection, as do university services hosted elsewhere, such as Moodle. The
+helper sets these routes on every login, replacing manual changes to
+`ipv4.routes`.
+
+With `systemd-resolved`, only `hs-flensburg.de` and the domains announced by the
+gateway use the university's DNS servers. NixOS enables it in
+`modules/system/base.nix`. On Arch, run `make bootstrap INSTALLERS=split-dns`
+once. Without it, all DNS queries go to the university while the VPN is
+connected. Check the result with `resolvectl status vpn0`.
+
 `home/gws/secrets.nix` installs the Git identities and GitLab HTTPS credential.
 `home/gws/git.nix` configures the credential helper through Home Manager. The
 laptop separately imports `modules/services/eduroam.nix` for Wi-Fi. The identities,

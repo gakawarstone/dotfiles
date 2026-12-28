@@ -13,7 +13,8 @@ swaylock=/usr/bin/swaylock
 exec {guard}>"${XDG_RUNTIME_DIR:?}/dotfiles-lock.guard"
 flock "$guard"
 
-if pgrep -u "$UID" -x swaylock >/dev/null; then
+# NixOS wraps swaylock, and the kernel cuts ".swaylock-wrapped" to 15 characters.
+if pgrep -u "$UID" -x 'swaylock|[.]swaylock-wrapp' >/dev/null; then
     exit 0
 fi
 
@@ -22,4 +23,4 @@ if [[ -r $theme ]] && "$swaylock" --daemonize --config "$theme" {guard}>&-; then
     exit 0
 fi
 # A missing or broken theme must not leave the screen open.
-exec "$swaylock" --daemonize --config /dev/null --color 1e1e2e {guard}>&-
+"$swaylock" --daemonize --config /dev/null --color 1e1e2e {guard}>&-
