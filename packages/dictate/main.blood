@@ -10,7 +10,9 @@ priv const SIGUSR2: i32 = 12
 /// How often the recording loop looks for a signal.
 priv const POLL_NS: u64 = 50000000
 /// Super may still be held from the shortcut. Text typed too early would trigger other shortcuts.
-priv const RELEASE_MS: u64 = 500
+priv const RELEASE_MS: u64 = 350
+/// parec delivers the end of the last word a little after the shortcut.
+priv const TAIL_NS: u64 = 150000000
 /// Size of `wav_header`.
 priv const HEADER: u64 = 44
 
@@ -78,7 +80,7 @@ priv fn toggle() needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process
 
 /// Returns false when the recording was cancelled.
 priv fn record(mut pcm: std.bytes.Bytes, signals: std.sys.SignalWatcher) -> bool
-    needs { std.sys.Process, std.sys.Signals, std.sys.Stdio } fails { SpeechError, std.sys.IoError } {
+    needs { std.sys.Clock, std.sys.Process, std.sys.Signals, std.sys.Stdio } fails { SpeechError, std.sys.IoError } {
     let capture = std.sys.spawn_stdout_raw(parec(), std.sys.SpawnOptions {
         stdin: .Null
         stdout: .Inherit
@@ -88,12 +90,14 @@ priv fn record(mut pcm: std.bytes.Bytes, signals: std.sys.SignalWatcher) -> bool
     })?
     defer std.sys.ReadPipeChild.abort(move capture)
     notify("Recording", "Super+J types the text, Super+Shift+J cancels")
+    let end: Option<u64> = .None
     loop {
         match std.sys.Signals.try_recv(signals)? {
-            .Some(.Usr1) => return true
+            .Some(.Usr1) => if end is .None { end = .Some(std.sys.Clock.now() + TAIL_NS) }
             .Some(_) => return false
             .None => {}
         }
+        if end is .Some(at) && std.sys.Clock.now() >= at { return true }
         let ended = try { capture.read_within(mut pcm, POLL_NS)? == 0 } catch {
             std.sys.IoError { kind, path } => if kind is .TimedOut { false } else { fail std.sys.IoError { kind, path } }
         }

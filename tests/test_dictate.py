@@ -101,6 +101,19 @@ class DictateTest(unittest.TestCase):
         self.assertEqual(self.recording.stat().st_mode & 0o777, 0o600)
         self.assertIn("rainbow", self.run_command("transcribe", str(self.recording)).stdout.lower())
 
+    def test_the_end_of_the_last_word_is_kept(self):
+        self.fake("wtype", "exit 1")
+        # The samples after the shortcut arrive only once it was pressed.
+        self.fake("parec", f"cat '{self.root}/speech.raw'\n"
+                  f"until [ -e '{self.root}/pressed' ]; do sleep 0.01; done\n"
+                  "head -c 3200 /dev/zero\nexec sleep 30")
+        samples = speech("en")
+        process = self.start(samples)
+        self.run_command("toggle")
+        (self.root / "pressed").touch()
+        self.assertEqual(process.wait(timeout=30), 1)
+        self.assertEqual(self.recording.stat().st_size, 44 + len(samples) + 3200)
+
     def test_a_dead_microphone_is_reported(self):
         self.fake("parec", "exit 1")
         process = subprocess.run([PROGRAM, "toggle"], env=self.env, capture_output=True, text=True, timeout=30)
