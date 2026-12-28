@@ -197,10 +197,10 @@ model, and leaves the other settings alone.
 sends each recording to ChatGPT with the login of Codex, over the undocumented
 endpoint that Codex uses. If that fails, the local text is pasted.
 
-### Claude Code, Codex and T3 Code
+### Claude Code, Codex, T3 Code and Zen
 
-`claude`, `codex` and, on the laptop, `t3code` install their newest release when
-they start. The launcher in [auto-update](packages/auto-update) compares versions,
+`claude`, `codex`, `t3code` on the laptop and `zen-browser` on the PC install their
+newest release when they start. The launcher in [auto-update](packages/auto-update) compares versions,
 builds a newer release with Nix and then starts it.
 
 - In a terminal the program waits for the update. Ctrl-C skips it.
@@ -209,6 +209,8 @@ builds a newer release with Nix and then starts it.
 - Without a terminal, for example in T3 Code or a script, the installed version
   starts at once and the update runs in the background for the next start, at most
   once an hour.
+- Zen always starts at once. A notification says when the update is ready for the
+  next start or has failed.
 - If the check or the build fails, the installed version starts.
 
 T3 Code follows its nightly releases. Updates live outside the Home Manager

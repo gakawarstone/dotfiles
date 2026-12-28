@@ -1,8 +1,8 @@
 # Zen Browser
 
 On the Arch PC, Zen comes from [`zen-browser.nix`](../../nix/packages/zen-browser.nix),
-which uses the official build. To update it, change `version` and `hash` there. The
-SHA-256 of each file is on the [release page](https://github.com/zen-browser/desktop/releases).
+which uses the official build. It [updates itself](../../nix/README.md#claude-code-codex-t3-code-and-zen)
+in the background for the next start. The version in that file is the fallback.
 
 The package opens the profile with `Default=1` in `~/.zen/profiles.ini`, not the
 one recorded for an installation path. That path changes with every update.
