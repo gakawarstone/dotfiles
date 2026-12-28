@@ -77,13 +77,14 @@ class MergeSettingsTests(unittest.TestCase):
     def test_json_keeps_local_state(self):
         target = self.home / "settings.json"
         local = {"hooks": {"SessionStart": [{"matcher": "*"}]}, "theme": "dark",
-                 "skillOverrides": {"local": "off"}}
+                 "skillOverrides": {"local": "off", "blast-radius": "off"}}
         target.write_text(json.dumps(local))
         self.assertEqual(self.merge(CLAUDE, target).returncode, 0)
         merged = json.loads(target.read_text())
         self.assert_contains(merged, json.loads(CLAUDE.read_text()))
         self.assertEqual(merged["hooks"], local["hooks"])
         self.assertEqual(merged["skillOverrides"]["local"], "off")
+        self.assertEqual(merged["skillOverrides"]["blast-radius"], "user-invocable-only")
 
     def test_new_files_are_private_and_second_run_does_not_write(self):
         for source, name in ((CODEX, "config.toml"), (CLAUDE, "settings.json")):

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds, applies or rolls back one configuration. Called by nix/Makefile.
+# Builds, applies, cleans or rolls back one configuration. Called by nix/Makefile.
 # A name with @ is a standalone Home Manager profile, any other a NixOS host.
 set -euo pipefail
 
 usage() {
-    printf 'Usage: %s {build|switch|rollback} CONFIGURATION [nix build options]\n' "$0" >&2
+    printf 'Usage: %s {build|switch|rollback|clean} CONFIGURATION [nix build options]\n' "$0" >&2
     exit 2
 }
 fail() { printf '%s\n' "$*" >&2; exit 1; }
@@ -13,7 +13,7 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 action=$1
 configuration=$2
 shift 2
-case $action in build|switch|rollback) ;; *) usage ;; esac
+case $action in build|switch|rollback|clean) ;; *) usage ;; esac
 root=${DOTFILES_TEST_ROOT:-}
 # The same cache as in nix/modules/system/base.nix.
 cache_url=https://gakawarstone.cachix.org
@@ -25,7 +25,7 @@ if [[ $configuration == *@* ]]; then
     attribute=".#homeConfigurations.\"$configuration\".activationPackage"
     # The same choice of directory as in Home Manager's activation script.
     profile=${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles
-    [[ -d $profile ]] || profile=/nix/var/nix/profiles/per-user/$(id -un)
+    [[ -d $profile ]] || profile=$root/nix/var/nix/profiles/per-user/$(id -un)
     profile+=/home-manager
     current=$profile
 else
@@ -59,23 +59,60 @@ show_changes() {
 }
 
 # The generation that nix-env --rollback selects: the newest one before the current.
-previous_generation() {
-    local name=${profile##*/} active link number best=
-    active=$(readlink -- "$profile") || return 0
-    active=${active#"$name-"}
-    active=${active%-link}
+find_generations() {
+    local name=${profile##*/} target link number
+    previous=
+    generations=()
+    [[ -e $profile || -L $profile ]] || return 0
+    target=$(readlink -- "$profile") || fail "Cannot read profile $profile."
+    target=${target#"${profile%/*}/"}
+    [[ -e $profile && $target =~ ^$name-([1-9][0-9]*)-link$ ]] ||
+        fail "Invalid generation link for $profile."
+    active=${BASH_REMATCH[1]}
     for link in "$profile"-*-link; do
         number=${link#"$profile-"}
         number=${number%-link}
-        [[ $number =~ ^[0-9]+$ ]] && (( number < active && number > ${best:-0} )) && best=$number
+        [[ -L $link && $number =~ ^[1-9][0-9]*$ ]] || continue
+        generations+=("$number")
+        if (( number < active && number > ${previous:-0} )); then
+            previous=$number
+        fi
     done
-    printf '%s' "$best"
 }
 
-reload_quickshell() {
-    if [[ -n ${WAYLAND_DISPLAY:-} ]] && qs list --json | grep -q '"pid"'; then
-        qs kill && qs --daemonize
+clean_generations() {
+    local number
+    local -a remove=() run=()
+    find_generations
+    for number in "${generations[@]}"; do
+        [[ $number == "$active" || $number == "$previous" ]] || remove+=("$number")
+    done
+    [[ $kind == nixos ]] && run=(sudo)
+    if (( ${#remove[@]} )); then
+        "${run[@]}" nix-env --profile "$profile" --delete-generations "${remove[@]}"
     fi
+    # Home Manager installs its packages into the user's Nix profile next to its own.
+    # Old generations there keep old packages. A rollback installs its own again.
+    if [[ $kind != nixos && -L ${profile%/*}/profile ]]; then
+        nix-env --profile "${profile%/*}/profile" --delete-generations old
+    fi
+}
+
+panel_runs() { qs list --json | grep -q '"pid"'; }
+
+reload_quickshell() {
+    [[ -n ${WAYLAND_DISPLAY:-} ]] && panel_runs || return 0
+    qs kill
+    # With --no-duplicate, a new panel exits if the old one is still stopping.
+    for _ in {1..50}; do
+        if ! panel_runs; then
+            # A daemon still belongs to the calling terminal or agent's systemd scope.
+            systemd-run --user --collect --service-type=exec --property=Restart=on-failure "$(command -v qs)" --no-duplicate
+            return
+        fi
+        sleep 0.1
+    done
+    fail 'The configuration is active, but the old panel did not stop. Restart it with: qs kill; qs -d'
 }
 
 # Home Manager would list every link it creates, so keep only the outcome of its
@@ -97,6 +134,10 @@ finish_dry_run() {
 }
 
 check_machine
+if [[ $action == clean ]]; then
+    clean_generations
+    exit 0
+fi
 # Home Manager treats even an empty DRY_RUN as a dry run.
 [[ -n ${DRY_RUN:-} ]] || unset DRY_RUN
 
@@ -124,7 +165,8 @@ if [[ $action == switch ]]; then
         reload_quickshell
     fi
 else
-    number=$(previous_generation)
+    find_generations
+    number=$previous
     [[ -n $number ]] || fail "There is no earlier generation of $profile to return to."
     new=$(readlink -f -- "$profile-$number-link")
     printf 'Returning to generation %s.\n' "$number"

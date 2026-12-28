@@ -18,33 +18,43 @@ in
     ../apps/claude.nix
     ../apps/codex.nix
     ../desktop
+    ../desktop/audio.nix
     ../desktop/default-apps.nix
     ../desktop/gtk.nix
     ../helium-userstyles.nix
     ../herdr.nix
-    ../stay.nix
+    ../languages.nix
     ../apps/ideavim.nix
     ../desktop/web-apps.nix
     ../fish.nix
     ../git.nix
     ../services/docker-image-cleanup.nix
+    ../services/outdated-notification.nix
+    ../services/worktree-cleanup.nix
   ];
 
   home.packages = [
+    pkgs.bluetui
     pkgs.chiller
     pkgs.autoUpdating.claude-code
+    pkgs.feh
     pkgs.figcraft
     pkgs.gapless
     pkgs.helium
     pkgs.herdr-app
+    # Started by the LanMouse widget in Quickshell.
+    pkgs.lan-mouse
     pkgs.legcord
     pkgs.mailcraft
+    pkgs.nautilus
+    pkgs.pavucontrol
     pkgs.rar
     pkgs.spotifast
     pkgs.stud-gk
     pkgs.telegram-desktop
     pkgs.uxplay
     pkgs.zapfast
+    pkgs.zathura
     localsend
   ];
 
@@ -59,6 +69,7 @@ in
   # The session bus on Arch does not search the Nix profile for services.
   dbus.packages = [
     pkgs.gapless
+    pkgs.nautilus
     pkgs.telegram-desktop
   ];
 

@@ -7,7 +7,6 @@
   "defaultThinkingLevel": "medium",
   "theme": "catppuccin-mocha",
   "packages": [
-    "npm:pi-wakatime",
-    "npm:pi-web-access"
+    "npm:pi-wakatime"
   ]
 }

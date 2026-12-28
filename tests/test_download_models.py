@@ -47,7 +47,7 @@ class DownloadModelsTest(unittest.TestCase):
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.server.starts = []
         self.server.drops = []
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
         self.set_free_space(10**12)
@@ -81,10 +81,15 @@ class DownloadModelsTest(unittest.TestCase):
         )
 
     def test_resumes_a_dropped_connection_and_then_only_verifies(self):
+        # Record the retry delay without making the test wait for it.
+        sleep = self.home / "bin/sleep"
+        sleep.write_text('#!/bin/sh\necho "$@" >> "$HOME/delays"\n')
+        sleep.chmod(0o755)
         self.server.drops = [1000]
         result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.server.starts, [0, 1000])
+        self.assertEqual((self.home / "delays").read_text(), "1\n")
         self.assertEqual(self.file.read_bytes(), CONTENT)
         self.assertFalse(self.part.exists())
 

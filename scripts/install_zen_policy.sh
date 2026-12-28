@@ -19,7 +19,7 @@ if [ ! -f "$source" ]; then
     echo "Policy source is missing: $source" >&2
     exit 1
 fi
-# Zen reads this file instead of the one in /opt/zen-browser-bin/distribution.
+# Zen reads this file instead of the policy in its Nix package.
 install_dir="$root/etc/zen/policies"
 target="$install_dir/policies.json"
 for dir in "$root/etc/zen" "$install_dir"; do

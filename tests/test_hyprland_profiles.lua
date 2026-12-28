@@ -32,6 +32,7 @@ end
 local required = {}
 local monitor_count = 0
 local workspace_rules = {}
+local layer_rules = {}
 local startup
 local started_commands = {}
 local programs = assert(loadfile(root .. "programs.lua"))()
@@ -73,7 +74,9 @@ local env = setmetatable({
     hl = {
         monitor = function() monitor_count = monitor_count + 1 end,
         device = function() end,
+        layer_rule = function() end,
         workspace_rule = function(rule) workspace_rules[#workspace_rules + 1] = rule end,
+        layer_rule = function(rule) layer_rules[rule.name] = rule end,
         on = function(event, callback)
             assert(event == "hyprland.start" and startup == nil)
             startup = callback
@@ -92,6 +95,8 @@ required = {}
 monitor_count = 0
 workspace_rules = {}
 assert(loadfile(root .. "hosts/laptop.lua", "t", env))()
+local still = assert(layer_rules["screenshot-still"])
+assert(still.match.namespace == "^still$" and still.no_anim == true)
 assert(required.programs)
 required.programs = nil
 assert(next(required) == nil, "laptop must not load the PC startup modules")

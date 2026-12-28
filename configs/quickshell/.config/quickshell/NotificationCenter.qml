@@ -104,6 +104,10 @@ Scope {
             ? color : ""
     }
 
+    function actionLabel(notification) {
+        return notification?.appName === "Dotfiles" ? defaultAction(notification)?.text ?? "" : ""
+    }
+
     function remember(notification) {
         if (!popupIds.includes(notification.id)) popupIds = popupIds.concat([notification.id])
         insertHistory({
@@ -268,6 +272,7 @@ Scope {
                     summary: modelData.summary
                     body: modelData.body
                     accentOverride: root.ps5Accent(modelData)
+                    actionLabel: root.actionLabel(modelData)
                     urgency: modelData.urgency
                     clickAction: isT3 || root.defaultAction(modelData) ? function() { root.activate(modelData, group) } : closeAction
                     closeAction: function() { for (const n of group) n.dismiss() }
@@ -403,6 +408,7 @@ Scope {
                         chat: Groups.chatKey(latest) ? modelData : []
                         accentOverride: latest.accentOverride
                         illustration: latest.illustration
+                        actionLabel: root.actionLabel(source)
                         timestamp: latest.timestamp
                         urgency: latest.urgency
                         interactive: isT3 || !!root.defaultAction(source) || chat.length > 3

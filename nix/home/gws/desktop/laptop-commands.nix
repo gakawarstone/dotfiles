@@ -17,17 +17,33 @@ let
       exec ${pkgs.bash}/bin/bash ${../../../../bins/lock}
     '';
   };
+  # slurp 1.5 treats the hovered output (-o) as a drag from (0,0)
+  # when Shift from Super+Shift+S is released before the first click.
+  screenSlurp = pkgs.slurp.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace main.c --replace-fail \
+        'if (current->has_selection) {' \
+        'if (current->has_selection && (current == &seat->touch_selection || seat->button_state == WL_POINTER_BUTTON_STATE_PRESSED)) {'
+      substituteInPlace render.c --replace-fail \
+        'if (!current_selection->has_selection) {' \
+        'if (!current_selection->has_selection || (current_selection == &seat->pointer_selection && seat->button_state == WL_POINTER_BUTTON_STATE_RELEASED)) {'
+    '';
+  });
   screen = pkgs.writeShellApplication {
     name = "screen";
     runtimeInputs = with pkgs; [
       coreutils
       gawk
       grim
-      hyprpicker
-      slurp
+      screenSlurp
+      still
       wl-clipboard
     ];
     text = ''
+      if [[ ''${1:-} == area ]]; then
+        export SCREEN_FROZEN=1
+        exec still -c 'exec ${pkgs.bash}/bin/bash ${../../../../bins/screen} area'
+      fi
       exec ${pkgs.bash}/bin/bash ${../../../../bins/screen} "$@"
     '';
   };
@@ -47,6 +63,7 @@ let
       kdePackages.kconfig
       procps
       syncOkularTheme
+      util-linux
     ];
     text = ''
       export DOTFILES_THEME_STATE=${lib.escapeShellArg "${config.xdg.stateHome}/dotfiles-theme"}

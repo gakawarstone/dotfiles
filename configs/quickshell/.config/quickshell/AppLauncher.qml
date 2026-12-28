@@ -77,7 +77,7 @@ Scope {
         { id: "actions.terminal", parent: "actions", kind: "action", icon: "", label: "Terminal", description: "Open Foot", command: "foot" },
         { id: "actions.files", parent: "actions", kind: "action", icon: "", label: "Files", description: "Open Dolphin", command: "dolphin" },
         { id: "actions.activity", parent: "actions", kind: "action", icon: "󰄨", label: "Activity", description: "Open btop", command: "foot -e btop" },
-        { id: "actions.screenshot", parent: "actions", kind: "action", icon: "", label: "Screenshot", description: "Capture an area", command: "screen area" },
+        { id: "actions.screenshot", parent: "actions", kind: "action", icon: "", label: "Screenshot", description: "Drag an area or click a monitor", command: "screen area" },
         { id: "actions.notifications", parent: "actions", kind: "action", icon: "󰂚", label: "Notifications", description: "Toggle notification center", command: "qs ipc call notifications toggle" },
         { id: "actions.theme", parent: "actions", kind: "action", icon: "󰸌", label: "Toggle theme", description: "Switch between Latte and Mocha", command: "toggle_theme" },
 

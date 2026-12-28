@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell.Services.Mpris
 import Quickshell.Wayland
@@ -32,10 +34,18 @@ Item {
         : resting || idle.isIdle ? "sleep"
         : "sit"
 
+    // Continue the rotation even across short visits to T3 Code.
+    property string agentScene: ""
+    function nextScene(): void {
+        const scenes = Object.keys(Cat.sceneDurations);
+        agentScene = scenes[(scenes.indexOf(agentScene) + 1) % scenes.length];
+    }
+
     // What the cat does between walks when nothing else happens.
     property string trick: ""
     property string lastTrick: ""
     readonly property string pose: walking ? (running ? "run" : "walk")
+        : activity === "agent" ? agentScene
         : activity === "sit" && trick ? trick : activity
 
     property bool placed: false
@@ -95,10 +105,11 @@ Item {
     Component.onCompleted: place()
     onPoseChanged: poseStart = time
     onActivityChanged: {
+        if (activity === "agent")
+            nextScene();
         trick = "";
         if (activity !== "letter")
             target = position;
-        canvas.requestPaint();
     }
 
     IdleMonitor {
@@ -135,7 +146,7 @@ Item {
     Timer {
         id: clock
         // Slow poses need fewer frames.
-        interval: ({ sleep: 125, loaf: 125, sit: 80, agent: 60 })[root.pose] ?? 40
+        interval: ({ sleep: 125, loaf: 125, sit: 80 })[root.pose] ?? 40
         running: root.fits
         repeat: true
         onTriggered: {
@@ -148,13 +159,15 @@ Item {
             } else if (root.delivering && !delivered.running) {
                 delivered.start();
             }
+            if (root.activity === "agent" && root.time - root.poseStart >= Cat.sceneDurations[root.pose])
+                root.nextScene();
             if (root.trick && root.time - root.poseStart >= Cat.durations[root.trick])
                 root.trick = "";
-            canvas.requestPaint();
+            canvas.advance();
         }
     }
 
-    Canvas {
+    Item {
         id: canvas
 
         readonly property bool dark: Theme.base.hslLightness < 0.5
@@ -171,8 +184,13 @@ Item {
             laptop: dark ? Theme.surface2 : Theme.overlay2,
             laptopBase: dark ? Theme.subtext0 : Theme.overlay0,
             accent: Theme.peach,
-            glasses: dark ? Theme.crust : Theme.text,
-            robot: dark ? Theme.blue : "#7aa2f7",
+            codex: "#82aaff",
+            codexShade: "#5876f2",
+            codexScreen: "#262b63",
+            codexEye: "#9ff3ee",
+            clawd: "#d97757",
+            doll: dark ? "#e6e1ee" : "#ddd5ea",
+            dollShade: dark ? "#b5abc6" : "#9a8cb3",
             success: dark ? Theme.green : "#7bd88f",
             yarn: Theme.red,
             yarnThread: dark ? Theme.maroon : "#f2a0b0",
@@ -186,17 +204,76 @@ Item {
         x: Math.round(root.position - width / 2)
         width: Math.ceil(66 * root.unit)
         height: root.height
-        onColorsChanged: requestPaint()
-        onPaint: {
-            const ctx = getContext("2d");
-            ctx.reset();
-            ctx.translate(width / 2, height - 1.8);
-            ctx.scale(root.unit, root.unit);
-            Cat.paint(ctx, colors, root.time, root.pose, root.time - root.poseStart, {
-                left: root.facingLeft,
-                letter: root.delivering,
-                headphones: root.playing
-            });
+        clip: true
+
+        // Keep the outgoing frame frozen. Only the live canvas repaints.
+        property var live: first
+        property var previous: second
+        property real blend: 1
+        readonly property real headX: previous.headX * (1 - blend) + live.headX * blend
+        readonly property real headY: previous.headY * (1 - blend) + live.headY * blend
+
+        NumberAnimation on blend {
+            id: transition
+            running: false
+            from: 0
+            to: 1
+            duration: 320
+            easing.type: Easing.InOutQuad
         }
+
+        function advance(): void {
+            const pose = root.pose;
+            const left = root.facingLeft;
+            const letter = pose === "walk" && root.delivering;
+            const headphones = (root.activity === "agent" || pose === "focus") && root.playing;
+            if (live.pose !== pose || live.facingLeft !== left || live.letter !== letter || live.headphones !== headphones) {
+                // Coalesce rapid changes without replacing a visible frame.
+                if (transition.running)
+                    return;
+                if (live.pose) {
+                    const next = previous;
+                    previous = live;
+                    live = next;
+                    transition.start();
+                }
+                live.pose = pose;
+                live.facingLeft = left;
+                live.letter = letter;
+                live.headphones = headphones;
+            }
+            live.time = root.time;
+            live.age = root.time - root.poseStart;
+            live.requestPaint();
+        }
+
+        component Frame: Canvas {
+            property string pose: ""
+            property bool facingLeft: false
+            property bool letter: false
+            property bool headphones: false
+            property real time: 0
+            property real age: 0
+            readonly property real headX: Cat.headX(pose, facingLeft)
+            readonly property real headY: pose === "sleep" ? -7 : pose === "loaf" ? -14 : -16.4
+
+            width: canvas.width
+            height: canvas.height
+            x: (canvas.headX - headX) * root.unit
+            y: (canvas.headY - headY) * root.unit
+            opacity: canvas.live === this ? canvas.blend : 1 - canvas.blend
+            onPaint: {
+                if (!pose)
+                    return;
+                const ctx = getContext("2d");
+                ctx.reset();
+                ctx.translate(width / 2, height - 1.8);
+                ctx.scale(root.unit, root.unit);
+                Cat.paint(ctx, canvas.colors, time, pose, age, { left: facingLeft, letter, headphones });
+            }
+        }
+
+        Frame { id: first }
+        Frame { id: second }
     }
 }

@@ -16,14 +16,15 @@ source = "https://github.com/wakatime/codex-cli-wakatime.git"
 [plugins."codex-cli-wakatime@wakatime"]
 enabled = true
 
+# These three only work with the ChatGPT desktop app, which is not installed.
 [plugins."codex-app-tools@openai-bundled"]
-enabled = true
+enabled = false
 
 [plugins."browser@openai-bundled"]
-enabled = true
+enabled = false
 
 [plugins."unified-computer-use@openai-bundled"]
-enabled = true
+enabled = false
 
 [plugins."visualize@openai-bundled"]
 enabled = true

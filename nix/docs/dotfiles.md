@@ -7,14 +7,11 @@ from the active Home Manager generation. Edit their sources in the repository
 and apply a new generation to use the changes. Start a fresh graphical session
 so running applications load the new files.
 
-`nix/home/gws/editor.nix` patches the pinned Neovim source to select the official
-JetBrains Kotlin server installed by Nix and give ktlint a 10-second formatting
-timeout for JVM startup. Other filetypes keep the 500 ms save timeout. Running
-`make -C nix switch` from the repository root includes these changes without
-overriding the input to a local checkout.
-Remove `nix/home/gws/nvim-kotlin.patch` and the source override when the `nvim` input
-is updated to a revision that includes these changes. Completion remains manual:
-press `Ctrl-Space` in insert mode to show suggestions.
+[Neovim](../../configs/nvim/README.md) also comes from the active generation. For
+Kotlin it starts the official JetBrains server installed by Nix and gives ktlint
+a 10-second formatting timeout for JVM startup. Other filetypes keep the 500 ms
+save timeout. Completion is manual: press `Ctrl-Space` in insert mode to show
+suggestions.
 
 The Kotlin server runs on Java 25, while its Gradle importer defaults to a
 Nix-provided Java 21 so it works with Gradle 8 projects and avoids incompatible
@@ -133,8 +130,10 @@ Changes take effect after applying a new Home Manager generation.
 | `~/.codex/config.toml` | `configs/codex/shared-config.toml` | Merged on activation |
 | `~/.claude/settings.json` | `configs/claude/shared-settings.json` | Merged on activation |
 | `~/.pi/agent/extensions/firecrawl.ts` | `configs/pi/firecrawl.ts` | Read-only link |
+| `~/.pi/agent/settings.json` (PC) | `configs/pi/shared-settings.json` | Merged on activation |
+| `~/.pi/agent/themes/catppuccin-mocha.json` (PC) | `configs/pi/themes/catppuccin-mocha.json` | Read-only link |
 
-Codex and Claude Code write to their own settings files, and a link into the Nix
+Codex, Claude Code and Pi write to their own settings files, and a link into the Nix
 store makes those writes fail. Home Manager instead sets the declared keys and
 leaves every other key alone. A declared key changed in the agent, such as the
 Codex model, returns to the repository value on the next activation. Change it
@@ -155,17 +154,18 @@ Some parts are installed by their own tools:
   new machine, and again when `herdr integration status` reports them as outdated.
   Codex asks to review a new hook before running it.
 - Run `codex plugin marketplace upgrade` once on a new machine to download the
-  WakaTime plugin. `codex plugin list` fails until then. The ChatGPT desktop app
-  supplies the `openai-*` plugins.
+  WakaTime plugin. `codex plugin list` fails until then. The `openai-*` plugins
+  came with the ChatGPT desktop app, which is no longer installed. Machines that
+  had it use their cached copies. A new machine does not get them.
 - `openspec init` generates the `opsx-*` prompts in `~/.codex/prompts`.
 
 Pi reads web pages with `fcb` from
 [firecrawl-blood](https://github.com/kllymx/firecrawl-blood) through the
 `firecrawl_scrape`, `firecrawl_map` and `firecrawl_crawl` tools. `fcb` cannot
-search the web, so keep `pi-web-access` installed for `web_search`. Its
-`fetch_content` tool also reads GitHub, YouTube, PDFs and pages that `fcb` cannot
-load. The Nix package turns off the upstream retry through Firecrawl Cloud. Set
-`FIRECRAWL_CLOUD=on` to allow it. The rest of `~/.pi` stays local.
+search the web, so Pi needs a known URL to start from. The Nix package turns off
+the upstream retry through Firecrawl Cloud. Set `FIRECRAWL_CLOUD=on` to allow it.
+The rest of `~/.pi` stays local. `pi install` adds to the `packages` list in the
+settings, which the next activation resets, so add packages in the repository.
 
 Before the first activation on each machine:
 
@@ -192,17 +192,17 @@ profile defaults there. Yazi keeps its own opening rules.
 
 | Type | Arch | NixOS laptop |
 | --- | --- | --- |
-| Web | Zen, Vivaldi for about and unknown | Helium |
+| Web and SVG | Zen | Helium |
 | Mail links and `.eml` files | MailCraft | MailCraft |
 | Message links (`mid:`) | Thunderbird | Thunderbird |
-| Plain text | Existing Neovim launcher | Neovim in Foot |
+| Plain text | Neovim in Foot | Neovim in Foot |
 | PDF | Okular | Zathura |
-| JPEG and PNG | OmaPhoto | feh |
-| MP4 and Matroska | mpv | mpv |
-| WebM | Firefox | mpv |
+| JPEG and PNG | PhotoCraft | feh |
+| MP4, Matroska and WebM | mpv | mpv |
+| MP3, FLAC, OGG, M4A and WAV | Gapless | Gapless |
 
 The old Arch file had no explicit video or image entries. The mappings capture
-the installed XDG choices, including PhotoCraft for WebP and GIF. The laptop
+the installed XDG choices, including PhotoCraft for images. The laptop
 previously specified only the browser. Its other defaults follow the installed
 apps and Yazi's first PDF and image rules. Arch-specific schemes and PortProton
 stay on Arch. Each Windows MIME type now has its own entry.

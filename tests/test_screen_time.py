@@ -84,7 +84,7 @@ class ScreenTimeTest(unittest.TestCase):
             self.skipTest("port 5600 is in use, probably by ActivityWatch")
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+        threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
         Server.events = history()
         Server.buckets = {
             WINDOW: {"type": "currentwindow", "hostname": HOST, "created": "2025-01-01T00:00:00Z"},

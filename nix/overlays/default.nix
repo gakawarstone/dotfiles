@@ -18,7 +18,6 @@ let
   };
   withHostNvidia = final.callPackage ../packages/with-host-nvidia.nix { };
   localPackages = {
-    chatgpt-linux = final.callPackage ../packages/chatgpt-linux.nix { };
     chiller = withHostNvidia (final.callPackage ../packages/chiller { });
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
     deckcraft = withHostNvidia (final.callPackage ../packages/deckcraft.nix { });
@@ -45,6 +44,9 @@ let
       inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
     };
     omaenergy = final.callPackage ../packages/omaenergy.nix { };
+    python-for-wheels = final.callPackage ../packages/python-for-wheels.nix {
+      python = final.python314;
+    };
     screen-time = final.callPackage ../packages/screen-time.nix {
       inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
     };
@@ -55,6 +57,7 @@ let
     testgram = final.callPackage ../packages/testgram.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
     wordcraft = withHostNvidia (final.callPackage ../packages/wordcraft.nix { });
+    zen-browser = final.callPackage ../packages/zen-browser.nix { };
   };
 in
 localPackages
@@ -71,6 +74,7 @@ localPackages
   gapless = withHostNvidia unstable.gapless;
   legcord = withHostNvidia prev.legcord;
   mistral-vibe = unstable.mistral-vibe;
+  mpv = withHostNvidia prev.mpv;
   # The stable release is too old for Qwen4.
   llama-cpp-cuda = withHostNvidia (
     (unstableCuda.llama-cpp.override { cudaSupport = true; }).overrideAttrs (old: {
@@ -88,8 +92,12 @@ localPackages
     };
   };
   # The versions above and in ../packages are the fallback for these.
-  autoUpdating = final.callPackage ../packages/auto-update { inherit (inputs) nixpkgs; };
+  autoUpdating = final.callPackage ../packages/auto-update {
+    inherit (inputs) nixpkgs;
+    inherit withHostNvidia;
+  };
   opencode = unstable.opencode;
+  photocraft = withHostNvidia unstable.photocraft;
   pi-coding-agent = unstable.pi-coding-agent;
   # Runs the QEMU and glxinfo from Arch, which can use the NVIDIA driver. The links
   # keep the old qemu-img in the Android SDK from coming first in PATH.
@@ -112,10 +120,23 @@ localPackages
           assert prev.lib.hasInfix smbd old.postPatch;
           prev.lib.replaceStrings [ smbd ] [ "" ] old.postPatch;
       });
+  # Encodes the picture for the iPad with the host's NVENC library.
+  sunshine = withHostNvidia prev.sunshine;
   uxplay = withHostNvidia unstable.uxplay;
   zapfast = withHostNvidia unstable.zapfast;
   rar = final.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/ra/rar/package.nix" { };
   lazygit = unstable.lazygit;
+  # Kept apart: replacing the top-level packages would rebuild Deno, among others.
+  unstableLanguages = {
+    inherit (unstable)
+      bun
+      cargo
+      clippy
+      rust-analyzer
+      rustc
+      rustfmt
+      ;
+  };
   uv = unstable.uv;
   # Stable 0.9 cannot read the db.txt history that zoxide 0.11 keeps.
   zoxide = unstable.zoxide;

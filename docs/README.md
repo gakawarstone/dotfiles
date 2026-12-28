@@ -28,21 +28,22 @@ and the [tests](../nix/README.md#tests).
   and the [Arch packages](../Makefile) when required.
 - Add local packages to `localPackages` in [the overlay](../nix/overlays/default.nix).
   The flake exports and checks that set automatically.
-- The `nvim` flake input pins the editor configuration. Both profiles
-  apply [the Kotlin patch](../nix/home/gws/editor.nix). On Arch the `nvim` launcher
-  loads that configuration from the Nix store with its own language tools, and
-  leaves the editable checkout in `~/.config/nvim` alone.
+- [Neovim](../configs/nvim/README.md) uses the same files and plugin versions on both
+  machines. Arch links to the editable checkout, the laptop to the Nix store.
 - Add command-line tools to [the shared list](../nix/home/gws/cli-tools.nix). On
   Arch, copies in `~/.npm-global`, `~/.bun`, `~/.cargo` and `~/.local/bin` come
   first in `PATH` and hide the Nix versions until they are removed.
 
 ## Setup and maintenance
 
+- [Programming languages](../nix/docs/languages.md): versions, Python on Arch, moving from pacman
 - [SOPS](../nix/docs/sops.md), [SSH](../nix/docs/ssh.md), [password store](../nix/docs/pass.md)
 - [eduroam](../nix/docs/eduroam.md), [HS Flensburg](../nix/docs/hsflensburg.md)
 - [Shared skills](../nix/docs/shared-skills.md), [IDEA plugins](../nix/docs/idea-plugins.md), [Zen](../configs/zen/readme.md), [Catppuccin userstyles](catppuccin-userstyles.md)
+- [Audio devices](audio-devices.md): names, automatic selection, microphone and codec
 - [Idle lock](idle-lock.md): when the screen locks, what holds it back, how to turn it off
 - [Automatic cleanup](automatic-cleanup.md) of Nix generations, Docker images and the pacman cache
+- [Update notification](outdated-notification.md): when a machine is behind `master`, and `make upgrade`
 - [Local models](local-models.md) for llama.cpp on the PC
 - [Energy Meter](../nix/docs/energy-meter.md), [Screen Time](../packages/screen-time/README.md)
 - [PS5 Pro](../configs/ps5-pro/README.md), [frame generation](../configs/ps5-pro-framegen/README.md), [iPad](../configs/sunshine-ipad/README.md)
