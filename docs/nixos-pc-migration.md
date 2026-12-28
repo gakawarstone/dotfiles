@@ -387,6 +387,9 @@ stat -c %u:%g ~/.local/share/waydroid/data        # 1000:1000
 сама, когда открывается ярлык приложения или выполняется `waydroid session start`.
 Остановить её можно командой `sudo systemctl stop waydroid-container`.
 
+Проверяй игру в полном интерфейсе (`waydroid show-full-ui`). С ярлыка, который создаёт
+сам Waydroid, её окно остаётся чёрным, даже если сеть работает.
+
 - [ ] Clash Royale загружается после перезагрузки ПК без ручных команд.
 - [ ] Clash Royale подключается к серверу после `sudo systemctl restart docker`.
 
