@@ -181,6 +181,7 @@ let
             ../../bins
             ../../scripts/sync_okular_theme.sh
             ../../configs/hyprland
+            ../../configs/ps5-pro/.local/share/gta-vi-ps5
             ../../configs/quickshell/.config/quickshell/scripts
             ../home/gws/services/codex-window.py
             ../home/gws/services/outdated-notification.py

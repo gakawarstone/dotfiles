@@ -1,6 +1,7 @@
 .secrets/
 fonts/
 .idea/
+__pycache__/
 /.tasks/bluetooth-designs/
 /.tasks/discord-notifications/
 /.tasks/dualsense-designs/
