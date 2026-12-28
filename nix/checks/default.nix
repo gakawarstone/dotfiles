@@ -268,6 +268,9 @@ packages
 // {
   test-suite = pkgs.linkFarm "dotfiles-tests" tests;
 
+  # Not in the test suite: it downloads the kernel and compiles its modules.
+  gkpc-system = import ./gkpc-system.nix { inherit pkgs hosts; };
+
   # Force the complete derivations: checking their type alone can miss lazy
   # option conflicts in generated configuration files.
   host-evaluation = builtins.deepSeq (builtins.mapAttrs (
