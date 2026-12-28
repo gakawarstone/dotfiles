@@ -7,8 +7,9 @@
 On Arch, Docker sets the `FORWARD` policy to `DROP`, which cuts Android off from
 the internet. Clash Royale then hangs while loading.
 
-`nix/hosts/gkpc/waydroid.nix` adds the needed rules on every Docker start. Until
-the PC runs NixOS, add them by hand after each reboot or Docker restart:
+Rules in Docker's `DOCKER-USER` chain fix this. `nix/hosts/gkpc/waydroid.nix` adds
+them on every Docker start. On Arch, `make bootstrap INSTALLERS=waydroid-docker`
+installs the same rules. If they are missing, add them by hand:
 
 ```sh
 sudo iptables -I DOCKER-USER -o waydroid0 \
