@@ -41,8 +41,9 @@ class Popup:
             self.lines.append("")
 
     def close(self):
-        self.server.shutdown(socket.SHUT_RDWR)
-        self.server.close()
+        if self.server.fileno() >= 0:
+            self.server.shutdown(socket.SHUT_RDWR)
+            self.server.close()
 
     def states(self):
         return [line for line in self.lines if not line.startswith("level ")]

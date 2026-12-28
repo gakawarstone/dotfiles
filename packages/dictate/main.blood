@@ -86,14 +86,14 @@ priv fn toggle() needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Net, st
 
 /// The text of the recording, or none when it was cancelled. Another process transcribes it, since
 /// the libraries cannot be interrupted.
-priv fn transcribe_file(path: str, signals: std.sys.SignalWatcher) -> Option<str>
+priv fn transcribe_file(recording: str, signals: std.sys.SignalWatcher) -> Option<str>
     needs { std.sys.Fs, std.sys.Process, std.sys.Signals } fails { SpeechError, std.sys.IoError } {
     let command = std.sys.command(std.sys.Process.self_path()?)
     std.sys.arg(mut command, "transcribe")
-    std.sys.arg(mut command, path)
+    std.sys.arg(mut command, recording)
     let child = std.sys.spawn_io(command, std.sys.SpawnOptions.piped())?
     let text = std.bytes.Bytes.new()
-    let complete = try { read_text(mut child, mut text, path, signals)? } catch {
+    let complete = try { read_text(mut child, mut text, recording, signals)? } catch {
         std.sys.IoError { kind, path } => {
             std.sys.IoChild.abort(move child)
             fail std.sys.IoError { kind, path }
@@ -112,10 +112,10 @@ priv fn transcribe_file(path: str, signals: std.sys.SignalWatcher) -> Option<str
 }
 
 /// Returns false when the recording was cancelled.
-priv fn read_text(mut child: std.sys.IoChild, mut text: std.bytes.Bytes, path: str, signals: std.sys.SignalWatcher) -> bool
+priv fn read_text(mut child: std.sys.IoChild, mut text: std.bytes.Bytes, recording: str, signals: std.sys.SignalWatcher) -> bool
     needs { std.sys.Fs, std.sys.Signals } fails { std.sys.IoError } {
     loop {
-        if cancelled(signals, path)? { return false }
+        if cancelled(signals, recording)? { return false }
         let ended = try { child.read_stdout_within(mut text, POLL_NS)? == 0 } catch {
             std.sys.IoError { kind, path } => if kind is .TimedOut { false } else { fail std.sys.IoError { kind, path } }
         }

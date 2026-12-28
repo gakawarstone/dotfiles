@@ -27,8 +27,13 @@ priv fn connect(path: str) -> std.os.Fd needs { std.sys.Fs, std.sys.Net, std.sys
 
 priv fn overlay_path() -> str needs { std.sys.Env } fails { SpeechError } { "${variable("XDG_RUNTIME_DIR")?}/dictate-overlay.sock" }
 
-priv fn show(overlay: std.os.Fd, line: str) needs { std.sys.Fs } {
-    try { std.sys.Fs.write_all(overlay, "$line\n")? } catch { std.sys.IoError { .. } => {} }
+priv fn show(overlay: std.os.Fd, line: str) needs { std.sys.Fs, std.sys.Stdio } {
+    try { std.sys.Fs.write_all(overlay, "$line\n")? } catch {
+        // Quickshell was closed or hangs.
+        std.sys.IoError { kind, path } => if !(kind is .BrokenPipe || kind is .WouldBlock) {
+            std.sys.Stdio.eprintln("$path: ${kind.message()}")
+        }
+    }
 }
 
 /// Shows a failure in the popup, or in a notification without Quickshell.
@@ -38,7 +43,10 @@ priv fn show_failure(message: str)
         let socket = connect(overlay_path()?)?
         defer std.sys.Fs.close_quiet(move socket)
         std.sys.Fs.write_all(socket, "error ${message.replace("\n", " ")}\n")?
-    } catch { _ => notify("Dictation failed", message) }
+    } catch {
+        std.sys.IoError { .. } => notify("Dictation failed", message)
+        SpeechError { .. } => notify("Dictation failed", message)
+    }
 }
 
 priv fn notify(title: str, body: str) needs { std.sys.Process, std.sys.Stdio } {
