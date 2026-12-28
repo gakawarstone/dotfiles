@@ -30,6 +30,7 @@ in
     ../fish.nix
     ../git.nix
     ../services/docker-image-cleanup.nix
+    ../services/worktree-cleanup.nix
   ];
 
   home.packages = [
