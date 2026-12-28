@@ -61,10 +61,15 @@ Quickshell's state directory. Shift-right-click resets Pomodoro or stops
 LanMouse when used on those widgets.
 
 The `widgets` table in `BarWidgetSettings.qml` defines labels, default order and
-visibility. User settings take precedence. On the PC, called `archlinux` on Arch and `gkpc` on NixOS, Wi-Fi, PS5 status and Pomodoro are enabled and
-HSFL VPN is hidden. On `gklaptop`, HSFL VPN, Wi-Fi and CPU appear before
-Bluetooth. Media and battery appear only when a player or laptop battery is
-available.
+visibility. User settings take precedence.
+
+On the PC, called `archlinux` on Arch and `gkpc` on NixOS, notifications come first
+in the right section, followed by the iPad screen. Notifications, AI usage, PS5
+status, Pomodoro, microphone, Bluetooth and keyboard layout are enabled. Media,
+Wi-Fi, volume, LocalSend and HSFL VPN are hidden.
+
+On `gklaptop`, HSFL VPN, Wi-Fi and CPU appear before Bluetooth. Media and battery
+appear only when a player or laptop battery is available.
 
 # Cat
 
@@ -147,3 +152,10 @@ Parcel Tracker загружает публичные статусы Hermes и DH
 `${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/parcels/shipments.json`.
 Файл доступен только вашему пользователю. Если у старой записи отсутствует
 перевозчик, его можно указать кнопкой **Изменить**.
+
+# Dictation
+
+Только на ПК. Откройте **Dictation** в лаунчере и выберите модель, которой
+[`dictate`](../../../../packages/dictate) распознаёт речь: Parakeet или TinyASR.
+TinyASR не знает немецкого. Выбор действует со следующей записи и хранится в
+`${XDG_CONFIG_HOME:-$HOME/.config}/dictate/settings.json`.

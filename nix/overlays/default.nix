@@ -21,14 +21,15 @@ let
     chiller = withHostNvidia (final.callPackage ../packages/chiller { });
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
     deckcraft = withHostNvidia (final.callPackage ../packages/deckcraft.nix { });
+    dictate = final.callPackage ../packages/dictate.nix {
+      inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
+    };
     figcraft = withHostNvidia (final.callPackage ../packages/figcraft.nix { });
     firecrawl-blood = final.callPackage ../packages/firecrawl-blood.nix {
       inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
     };
     gkpager = final.callPackage ../packages/gkpager { };
     gridcraft = withHostNvidia (final.callPackage ../packages/gridcraft.nix { });
-    # Transcribes on the GPU through Vulkan.
-    handy = withHostNvidia (unstable.callPackage ../packages/handy.nix { });
     helium = final.callPackage ../packages/helium.nix { };
     helvetica-255 = final.callPackage ../packages/helvetica-255.nix { };
     herdr = final.callPackage ../packages/herdr.nix { };
@@ -56,6 +57,8 @@ let
     telegram-desktop = withHostNvidia (final.callPackage ../packages/telegram-desktop.nix { });
     testgram = final.callPackage ../packages/testgram.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
+    tinyasr = final.callPackage ../packages/tinyasr.nix { };
+    transcribe-cpp = final.callPackage ../packages/transcribe-cpp.nix { };
     wordcraft = withHostNvidia (final.callPackage ../packages/wordcraft.nix { });
     zen-browser = final.callPackage ../packages/zen-browser.nix { };
   };

@@ -140,6 +140,39 @@ let
           touch "$out"
         '';
 
+    dictate =
+      let
+        voices = "https://huggingface.co/rhasspy/piper-voices/resolve/6992629d6fdfcf57cbf19cae34e747a532a390f6";
+        # The voices read the start of the Wikipedia article about rainbows.
+        russian = pkgs.fetchurl {
+          url = "${voices}/ru/ru_RU/irina/medium/samples/speaker_0.mp3";
+          hash = "sha256-SWwbKNVciW28XVpFm/Uf7DbgHy5fNrD0FCvcSMX5daE=";
+        };
+        english = pkgs.fetchurl {
+          url = "${voices}/en/en_US/lessac/medium/samples/speaker_0.mp3";
+          hash = "sha256-UJUiSSU+ZvjUSKzmqLHKMu7hIJqkGoGJjYPnGXnIbFI=";
+        };
+        german = pkgs.fetchurl {
+          url = "${voices}/de/de_DE/thorsten/medium/samples/speaker_0.mp3";
+          hash = "sha256-IQyFGeNGqh7rta8sfR5Us2kaA4eEnFjPDCL1REb6D8M=";
+        };
+      in
+      pkgs.runCommand "dictate-test"
+        {
+          nativeBuildInputs = [
+            pkgs.dictate
+            pkgs.ffmpeg-headless
+            pkgs.python3
+          ];
+        }
+        ''
+          ffmpeg -v error -i ${russian} -ar 16000 -ac 1 -f s16le ru.raw
+          ffmpeg -v error -i ${english} -ar 16000 -ac 1 -f s16le en.raw
+          ffmpeg -v error -i ${german} -ar 16000 -ac 1 -f s16le de.raw
+          DICTATE_SPEECH=$PWD python3 -B ${../../tests/test_dictate.py}
+          touch "$out"
+        '';
+
     desktop-scripts =
       pkgs.runCommand "desktop-scripts"
         {

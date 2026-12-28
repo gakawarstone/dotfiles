@@ -66,6 +66,15 @@ pkgs.testers.runNixOSTest {
       # The VM module replaces the driver. Keep its libraries and kernel modules.
       services.xserver.videoDrivers = lib.mkOverride 5 [ "nvidia" ];
 
+      # For the check of the Waydroid network without Android.
+      environment.systemPackages = [
+        (pkgs.runCommand "network-clients" { } ''
+          mkdir -p "$out/bin"
+          ln -s ${lib.getExe pkgs.busybox} "$out/bin/udhcpc"
+          ln -s ${lib.getExe pkgs.busybox} "$out/bin/nslookup"
+        '')
+      ];
+
       users.users.gws.password = "test";
       sops.secrets = lib.mapAttrs (name: _: { sopsFile = lib.mkForce "${fixtures}/${name}"; }) secrets;
       systemd.tmpfiles.rules = [ "d /home/gws 0700 gws users -" ];

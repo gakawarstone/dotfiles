@@ -11,6 +11,7 @@
   imports = [
     ./hardware.nix
     ./network.nix
+    ./waydroid.nix
     ../../profiles/workstation.nix
     ../../home/gws/nixos.nix
     ../../modules/services/energy-meter.nix
