@@ -38,6 +38,14 @@
     (pkgs.pass.withExtensions (extensions: [ extensions.pass-otp ]))
   ];
 
+  # These only change the laptop.
+  dotfiles.outdatedNotification.ignoredPaths = [
+    "nix/hosts/**"
+    "nix/profiles/**"
+    "nix/home/gws/nixos.nix"
+    "nix/home/gws/profiles/laptop.nix"
+    "nix/home/gws/desktop/laptop-commands.nix"
+  ];
   dotfiles.protectStowFiles = true;
   dotfiles.editableDesktop = true;
   dotfiles.yazi.portproton = true;

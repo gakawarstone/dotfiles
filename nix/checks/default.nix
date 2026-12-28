@@ -107,6 +107,7 @@ let
             ../../tests/test_arch_packages.py
             ../../tests/test_check_overrides.py
             ../../tests/test_machine_commands.py
+            ../../tests/test_upgrade.py
             ../../Makefile
             ../Makefile
             ../hosts
@@ -117,6 +118,7 @@ let
             ../../scripts/check-telegram.py
             ../../scripts/detect-configuration.sh
             ../../scripts/generation.sh
+            ../../scripts/upgrade.sh
           ];
 
           nativeBuildInputs = [
@@ -133,6 +135,7 @@ let
           python3 -B "$src"/tests/test_machine_commands.py
           python3 -B "$src"/tests/test_arch_packages.py
           python3 -B "$src"/tests/test_check_overrides.py
+          python3 -B "$src"/tests/test_upgrade.py
           touch "$out"
         '';
 
@@ -145,6 +148,7 @@ let
             ../../configs/hyprland
             ../../configs/quickshell/.config/quickshell/scripts
             ../home/gws/services/docker-image-cleanup.py
+            ../home/gws/services/outdated-notification.py
             ../home/gws/services/worktree-cleanup.py
             ../../packages/screen-time/screen-time.py
           ];
@@ -175,6 +179,7 @@ let
           python3 -B tests/test_docker_image_cleanup.py
           python3 -B tests/test_lock.py
           python3 -B tests/test_media_spectrum.py
+          python3 -B tests/test_outdated_notification.py
           python3 -B tests/test_screen.py
           python3 -B tests/test_screen_time.py
           python3 -B tests/test_toggle_theme.py
