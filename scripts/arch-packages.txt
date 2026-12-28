@@ -1,6 +1,6 @@
 # Pacman packages of the work PC that stay outside Nix. make check-packages
 # compares this list with the system, and make bootstrap INSTALLERS=system
-# installs it. Packages under "AUR" need yay. Dependencies are not listed.
+# installs it. Dependencies are not listed.
 
 # Boot, kernel and firmware
 amd-ucode base base-devel dosfstools git grub linux-firmware linux-zen
@@ -45,6 +45,3 @@ ttf-nerd-fonts-symbols
 
 # Maintenance
 less man-db man-pages pacman-contrib reflector vim
-
-# AUR
-yay-bin
