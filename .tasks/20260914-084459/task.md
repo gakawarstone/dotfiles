@@ -39,8 +39,16 @@ The live rules disappear when Docker restarts or the machine reboots. Add a
 persistent, interface-scoped rule setup. Do not use Docker's global
 `ip-forward-no-drop` option unless unrestricted host forwarding is acceptable.
 
+The NixOS configuration of the PC does this in `nix/hosts/gkpc/waydroid.nix`.
+NixOS enables forwarding before Docker starts, so Docker leaves the `FORWARD`
+policy at `ACCEPT`. A third rule therefore drops other traffic to `waydroid0`.
+Arch still needs the live rules until the PC moves to NixOS.
+
 ### Acceptance criteria
 
-- [ ] Restore both `waydroid0` rules after every Docker restart.
-- [ ] Keep the rules limited to outbound Waydroid traffic and established replies.
+The first two are tested in a VM with `tests/gkpc-vm.nix`. The last one needs the
+PC to run NixOS.
+
+- [x] Restore both `waydroid0` rules after every Docker restart.
+- [x] Keep the rules limited to outbound Waydroid traffic and established replies.
 - [ ] Verify Clash Royale loads after a reboot without manual commands.

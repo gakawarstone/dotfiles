@@ -37,6 +37,10 @@ nix build -L --impure --file tests/gkpc-vm.nix --out-link /tmp/gkpc-vm
 - Блокировка экрана и разблокировка паролем.
 - Расшифровка секретов ключом хоста. Для теста созданы свои секреты и свой ключ.
 - Настройки ARP, правило udev, подсети Docker, файрвол, вход по SSH только по ключу.
+- Сеть Waydroid до и после перезапуска Docker: DHCP, DNS, исходящие соединения и запрет
+  входящих. В постоянном тесте вместо Android работает сетевое пространство имён.
+- Разово, 28.12.2026: `/var/lib/waydroid` с ПК скопирована командой из этого плана, Android
+  загрузился с программной отрисовкой и вышел в интернет. Данные приложений были новые.
 
 ### Что без железа проверить нельзя
 
@@ -47,6 +51,7 @@ nix build -L --impure --file tests/gkpc-vm.nix --out-link /tmp/gkpc-vm
 - Обои. `hyprpaper` в виртуальной машине падает при программной отрисовке, с
   библиотеками NVIDIA и без них.
 - PS5, экран на iPad, Steam и PortProton.
+- Waydroid на драйвере NVIDIA, с прежними данными приложений и с Clash Royale.
 
 ## Как ПК загружается сейчас
 
@@ -128,6 +133,7 @@ Arch остаётся рабочим и служит откатом. Но дис
 | Тома Docker | 11 ГБ | Скопировать, для баз ещё и дампы |
 | `/nix` | 39 ГБ | Не переносить |
 | Машины в `~/vms` | 10 ГБ | Перенести |
+| Waydroid: `/var/lib/waydroid` и `~/.local/share/waydroid` | 2,3 ГБ и не меньше 1,4 ГБ | Перенести, владельцев файлов не менять |
 | Остальное в домашней папке | около 130 ГБ | Перенести |
 | Соединения NetworkManager, сопряжения Bluetooth | меньше 1 МБ | Скопировать от root |
 
@@ -278,17 +284,25 @@ mount --mkdir -o ro "${disk}p2" /arch
 пользователь входит в `users` с номером 100. Владельцы остальных файлов
 сохраняются.
 
+Данные Waydroid копируются отдельно и без `--groupmap`. Файлы в них принадлежат
+пользователям Android, и группа 1000 там означает `system`, а не `gws`.
+
 ```sh
 rsync -aHAX --numeric-ids --groupmap=1000:100 --info=progress2 \
   --exclude=/.cache --exclude=/.nix-profile --exclude=/.local/state/nix \
   --exclude=/.local/state/home-manager --exclude=/.local/share/Trash \
   --exclude=/.local/share/flatpak --exclude=/.local/share/llama \
+  --exclude=/.local/share/waydroid \
   /arch/home/gws/ /mnt/home/gws/
+rsync -aHAX --numeric-ids /arch/home/gws/.local/share/waydroid /mnt/home/gws/.local/share/
+rsync -aHAX --numeric-ids --exclude='/overlay_work/*' /arch/var/lib/waydroid/ /mnt/var/lib/waydroid/
 rsync -aHAX --numeric-ids /arch/var/lib/docker/volumes/ /mnt/var/lib/docker/volumes/
 rsync -a /arch/etc/NetworkManager/system-connections/ /mnt/etc/NetworkManager/system-connections/
 rsync -a /arch/var/lib/bluetooth/ /mnt/var/lib/bluetooth/
 chmod 710 /mnt/var/lib/docker
 ```
+
+В `overlay_work` лежат служебные файлы OverlayFS. Waydroid создаст их заново.
 
 Chiaki в NixOS берётся из nixpkgs и хранит сопряжение с PS5 в `~/.config/Chiaki`.
 Скопировать его из профиля Flatpak:
@@ -355,6 +369,24 @@ nixos-enter --root /mnt -c 'passwd gws'
 
 Загрузить исправленный файл: `crontab ~/crontab.arch`.
 
+### 8. Вернуть Waydroid
+
+Один раз обновить настройки контейнера под новую систему. `--offline` оставляет
+прежние образы. `waydroid init` не запускать.
+
+```sh
+sudo waydroid upgrade --offline
+grep egl /var/lib/waydroid/waydroid_base.prop     # ro.hardware.egl=swiftshader
+stat -c %u:%g ~/.local/share/waydroid/data        # 1000:1000
+```
+
+При загрузке ПК Waydroid не запускается. Служба `waydroid-container` стартует
+сама, когда открывается ярлык приложения или выполняется `waydroid session start`.
+Остановить её можно командой `sudo systemctl stop waydroid-container`.
+
+- [ ] Clash Royale загружается после перезагрузки ПК без ручных команд.
+- [ ] Clash Royale подключается к серверу после `sudo systemctl restart docker`.
+
 ## Как вернуться на Arch
 
 Раздел Arch остаётся на диске и после разметки только читается. Для возврата открыть
@@ -388,6 +420,10 @@ NixOS хотя бы месяц. Затем отдельным решением �
 - **Файрвол.** На Arch он выключен. В NixOS открыты SSH, mDNS, LocalSend, T3
   Code, Lan Mouse и Sunshine. Опубликованные порты Docker доступны из сети, как и
   раньше. Для серверов разработки, например Vite на 5173, порт нужно открыть.
+- **Waydroid** той же версии 1.6.3, но в сборке для nftables: ядро NixOS не поддерживает
+  `iptables-legacy`, который выбирает обычная сборка. Правила для `waydroid0` в
+  `DOCKER-USER` возвращаются при каждом запуске Docker. Из Android доступны все
+  порты самого ПК, как и на Arch.
 - **IDEA** из nixpkgs хранит настройки в `IntelliJIdea2026.2`, а не в
   `IdeaIC2026.2`. При первом запуске она предложит импорт.
 - **Chiaki** из nixpkgs вместо Flatpak. Flatpak в `gkpc` не установлен. Сборка с
@@ -411,5 +447,5 @@ NixOS хотя бы месяц. Затем отдельным решением �
 - [ ] **Вторая учётная запись** на Arch. В NixOS её нет. Нужны ли она и её папка?
 
 Уже решено 28.12.2026: генерация кадров в Chiaki не нужна, `linux-zen` не нужен,
-MySQL из `/var/lib/mysql` не нужна. Имя процесса swaylock и Waydroid вынесены в
-отдельные PR.
+MySQL из `/var/lib/mysql` не нужна. Имя процесса swaylock вынесено в
+отдельный PR. Waydroid нужен, он описан в [waydroid.nix](../nix/hosts/gkpc/waydroid.nix).
