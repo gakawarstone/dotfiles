@@ -33,20 +33,27 @@ in
   ];
 
   home.packages = [
+    pkgs.bluetui
     pkgs.chiller
     pkgs.autoUpdating.claude-code
+    pkgs.feh
     pkgs.figcraft
     pkgs.gapless
     pkgs.helium
     pkgs.herdr-app
+    # Started by the LanMouse widget in Quickshell.
+    pkgs.lan-mouse
     pkgs.legcord
     pkgs.mailcraft
+    pkgs.nautilus
+    pkgs.pavucontrol
     pkgs.rar
     pkgs.spotifast
     pkgs.stud-gk
     pkgs.telegram-desktop
     pkgs.uxplay
     pkgs.zapfast
+    pkgs.zathura
     localsend
   ];
 
@@ -61,6 +68,7 @@ in
   # The session bus on Arch does not search the Nix profile for services.
   dbus.packages = [
     pkgs.gapless
+    pkgs.nautilus
     pkgs.telegram-desktop
   ];
 

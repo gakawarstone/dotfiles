@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory(prefix="zathura-check-") as tmp:
     env.pop("DBUS_SESSION_BUS_ADDRESS", None)
     config = Path.home() / ".config/zathura"
     proc = subprocess.Popen(
-        ["/usr/bin/zathura", "--config-dir", str(config), "--data-dir", str(root / "data"),
+        ["zathura", "--config-dir", str(config), "--data-dir", str(root / "data"),
          "--cache-dir", str(root / "cache"), str(pdf)],
         env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
     )

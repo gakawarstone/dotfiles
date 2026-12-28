@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory(prefix='okular-check-') as tmp:
     env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=str(root / 'config'), XDG_DATA_HOME=str(data), XDG_CACHE_HOME=str(root / 'cache'), QT_QPA_PLATFORM='xcb')
     for key in ('WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS'):
         env.pop(key, None)
-    proc = subprocess.Popen(['/usr/bin/okular', '--unique', str(pdf)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    proc = subprocess.Popen(['okular', '--unique', str(pdf)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     try:
         deadline = time.monotonic() + 12
         while time.monotonic() < deadline:

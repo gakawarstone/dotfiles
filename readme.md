@@ -81,6 +81,7 @@ files in `~/dotfiles`.
 
    | Name | Installs |
    | --- | --- |
+   | `system` | All [pacman packages of the work PC](scripts/arch-packages.txt), with the NVIDIA driver. Needs multilib |
    | `desktop` | Hyprland, Quickshell and other parts of the session |
    | `orbit` | SDDM with the Orbit login screen, after `desktop` |
    | `thunderbird-policy` | Catppuccin theme for Thunderbird |
@@ -95,7 +96,9 @@ files in `~/dotfiles`.
 
 Apply later changes with `make switch`.
 
-Programs come from Nix where that works on Arch. These stay in pacman:
+Programs come from Nix where that works on Arch. The rest of the work PC is in
+[`scripts/arch-packages.txt`](scripts/arch-packages.txt). `make check-packages`
+shows what the list and the system do not share. The desktop needs these from pacman:
 
 | Packages | Reason |
 | --- | --- |
@@ -104,9 +107,10 @@ Programs come from Nix where that works on Arch. These stay in pacman:
 | `quickshell`, `qt6-5compat`, `python`, `python-pillow`, `libpulse` | Quickshell needs the system's GPU driver, and the panel runs the system Python and `parec` |
 | `wofi` | The Nix version passes its library paths to every program it starts |
 | `flatpak`, `sddm` | Need system services |
-| `yad`, `cabextract`, `perl-image-exiftool`, `mesa-utils`, `vulkan-tools`, `lib32-gnutls`, `jq` | PortProton in `~/PortProton` runs the system's programs and 32-bit libraries |
+| `yad`, `cabextract`, `perl-image-exiftool`, `mesa-utils`, `vulkan-tools`, `lib32-gnutls` | PortProton in `~/PortProton` runs the system's programs and 32-bit libraries |
 | `steam-devices` | Its udev rule lets Sunshine send touch and keyboard input from the iPad |
-| `dolphin`, `brightnessctl` | Not tested from Nix on Arch yet |
+| `gvfs` | Runs the trash, network folders and phones for Nautilus from Nix |
+| `brightnessctl` | Not tested from Nix on Arch yet |
 
 A pacman copy of a program that now comes from Nix does no harm, because the Nix
 profile comes first in `PATH`. Before removing one, check that no other package

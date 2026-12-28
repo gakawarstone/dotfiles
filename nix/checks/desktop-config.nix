@@ -19,6 +19,7 @@ let
       grep -Fxq 'x-scheme-handler/https=${browser}' defaults
       grep -Fxq 'application/pdf=${pdf}' defaults
       grep -Fxq 'video/mp4=mpv.desktop' defaults
+      grep -Fxq 'audio/mpeg=com.github.neithern.g4music.desktop' defaults
       for scheme in tg ton tonsite; do
         grep -Fxq "x-scheme-handler/$scheme=dotfiles-telegram.desktop" defaults
       done

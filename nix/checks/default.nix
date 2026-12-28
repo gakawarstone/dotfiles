@@ -104,12 +104,15 @@ let
       pkgs.runCommand "machine-commands"
         {
           src = sourceFor [
+            ../../tests/test_arch_packages.py
             ../../tests/test_check_overrides.py
             ../../tests/test_machine_commands.py
             ../../Makefile
             ../Makefile
             ../hosts
             ../modules/system/base.nix
+            ../../scripts/arch-packages.sh
+            ../../scripts/arch-packages.txt
             ../../scripts/check-overrides.sh
             ../../scripts/check-telegram.py
             ../../scripts/detect-configuration.sh
@@ -128,6 +131,7 @@ let
         }
         ''
           python3 -B "$src"/tests/test_machine_commands.py
+          python3 -B "$src"/tests/test_arch_packages.py
           python3 -B "$src"/tests/test_check_overrides.py
           touch "$out"
         '';

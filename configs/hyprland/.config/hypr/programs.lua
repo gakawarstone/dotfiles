@@ -1,6 +1,6 @@
 return {
     terminal = "foot",
-    file_manager = "dolphin",
+    file_manager = "nautilus",
     menu = "wofi --show run",
     lockscreen = "lock",
     screen = "screen area",
