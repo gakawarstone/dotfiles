@@ -3,8 +3,17 @@
   lib,
   makeWrapper,
   python3,
+  runCommand,
   stdenvNoCC,
 }:
+
+let
+  # Arch has no /run/opengl-driver. This link dangles on NixOS, where it is skipped.
+  archNvml = runCommand "arch-nvml" { } ''
+    mkdir "$out"
+    ln -s /usr/lib/libnvidia-ml.so.1 "$out"
+  '';
+in
 
 stdenvNoCC.mkDerivation {
   pname = "omaenergy";
@@ -34,7 +43,7 @@ stdenvNoCC.mkDerivation {
     substituteInPlace "$out/libexec/omaenergy" \
       --replace-fail '#!/usr/bin/python3' '#!${python3}/bin/python3'
     makeWrapper "$out/libexec/omaenergy" "$out/bin/omaenergy" \
-      --prefix LD_LIBRARY_PATH : /run/opengl-driver/lib
+      --prefix LD_LIBRARY_PATH : /run/opengl-driver/lib:${archNvml}
     runHook postInstall
   '';
 

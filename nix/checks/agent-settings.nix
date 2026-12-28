@@ -21,6 +21,10 @@ let
         test -s ${files.".claude/skills/${name}".source}/SKILL.md
         test ${files.".claude/skills/${name}".source} = ${files.".agents/skills/${name}".source}
       '') profile.dotfiles.sharedSkills}
+      grep -Fxq "disable-model-invocation: true" ${files.".agents/skills/blast-radius".source}/SKILL.md
+      grep -Fxq "  allow_implicit_invocation: false" ${
+        files.".agents/skills/blast-radius".source
+      }/agents/openai.yaml
     '';
 in
 pkgs.runCommand "agent-settings"

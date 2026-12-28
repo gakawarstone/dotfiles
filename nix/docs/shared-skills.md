@@ -7,9 +7,9 @@ Codex and OpenCode read `~/.agents/skills`. Claude Code reads only
 `~/.claude/skills`, so [claude.nix](../home/gws/apps/claude.nix) links every shared
 skill there too.
 
-Codex and Claude Code can select `unslop` automatically. Invoke
-`grill-with-docs`, `grilling`, `to-tasks`, `typst` and `wizard` by name. Codex
-takes this from each skill's `agents/openai.yaml`, and Claude Code from
+Codex and Claude Code can select `one-by-one` and `unslop` automatically. Invoke
+`blast-radius`, `grill-with-docs`, `grilling`, `to-tasks`, `typst` and `wizard`
+by name. Codex takes this from each skill's `agents/openai.yaml`, and Claude Code from
 `skillOverrides` in
 [shared-settings.json](../../configs/claude/shared-settings.json).
 
@@ -20,6 +20,11 @@ Home Manager also installs local directories under
 the old local copy of `wizard`. Use only one source per skill. To enable a
 local copy, remove its name from the gkstack list and stage the move into
 `skills/` before rebuilding.
+
+`blast-radius` is a standalone local review skill. It checks consequences
+beyond the diff without editing the implementation. Its `SKILL.md` sets
+`disable-model-invocation: true` so [OpenCode v2](https://opencode.ai/docs/skills/#frontmatter)
+keeps it out of the model's default skill list while allowing explicit use by ID.
 
 `grill-with-docs` is a local skill adapted from
 [mattpocock/skills](https://github.com/mattpocock/skills) at `688f28b`. It reads the
@@ -83,7 +88,7 @@ bat configuration is a Nix store snapshot of `configs/bat/.config/bat/config`;
 edits to that file take effect after applying a new Home Manager generation.
 
 `gws@arch` is intentionally minimal: it manages active shared skills, the bat,
-lazygit, zathura, OpenCode, Starship, Yazi, fish, GTK 4, Herdr, Hyprland, Foot, Quickshell, Zen and Sunshine configurations, Okular color schemes, PS5 and XDG links, and selected screen, lock, webcam, theme, stay and tgsend scripts,
+lazygit, zathura, OpenCode, Starship, Yazi, fish, GTK 4, Herdr, Hyprland, Foot, Quickshell, Zen and Sunshine configurations, Okular color schemes, PS5 and XDG links, and selected screen, lock, webcam, theme and tgsend scripts,
 IdeaVim, and the IDEA plugins described in
 [idea-plugins.md](idea-plugins.md). It uses
 `/home/gws` and Home Manager state version `26.05`. It does not install the

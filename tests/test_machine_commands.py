@@ -206,6 +206,42 @@ class NixosTests(MachineTestCase):
                     f"nixos-rebuild switch --flake .#gklaptop {self.limits}",
                 ])
 
+    def panel(self, running_polls):
+        """qs reports a running panel for the given number of polls."""
+        self.env["WAYLAND_DISPLAY"] = "wayland-test"
+        polls = self.root / "polls"
+        polls.write_text("0")
+        self.command("sleep", "")
+        self.command("systemd-run", "")
+        self.command("qs", f'''
+            [ "$1" = list ] || exit 0
+            count=$(cat {polls})
+            echo $((count + 1)) > {polls}
+            [ "$count" -ge {running_polls} ] || echo '[{{"pid": 1}}]\'''')
+
+    def test_panel_restarts_only_after_the_old_one_stops(self):
+        self.nixos()
+        self.panel(running_polls=3)
+        result = self.make("switch")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = [line for line in self.log.read_text().splitlines() if line.startswith(("qs ", "systemd-run "))]
+        self.assertEqual(calls, [
+            "qs list --json", "qs kill", "qs list --json", "qs list --json", "qs list --json",
+            "systemd-run --user --collect --service-type=exec --property=Restart=on-failure "
+            f"{self.bin}/qs --no-duplicate",
+        ])
+
+    def test_panel_that_does_not_run_or_stop_is_not_started(self):
+        self.nixos()
+        self.panel(running_polls=0)
+        self.assertEqual(self.make("switch").returncode, 0)
+        self.assertEqual(self.calls("qs"), ["qs list --json"])
+        self.panel(running_polls=1000)
+        result = self.make("switch")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("did not stop", result.stderr)
+        self.assertEqual(self.calls("systemd-run"), [])
+
     def test_first_switch_builds_with_the_binary_cache(self):
         self.nixos()
         self.nix("https://cache.nixos.org/")

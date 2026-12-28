@@ -1,0 +1,50 @@
+# Pacman packages of the work PC that stay outside Nix. make check-packages
+# compares this list with the system, and make bootstrap INSTALLERS=system
+# installs it. Packages under "AUR" need yay. Dependencies are not listed.
+
+# Boot, kernel and firmware
+amd-ucode base base-devel dosfstools git grub linux-firmware linux-zen
+linux-zen-headers ntfs-3g
+
+# NVIDIA driver and graphics
+gamescope mesa-utils nvidia-container-toolkit nvidia-open-dkms nvidia-settings
+nvidia-utils opencl-nvidia v4l2loopback-dkms vulkan-tools
+
+# Network
+bind inetutils networkmanager networkmanager-vpn-plugin-openconnect openconnect
+openssh rpcbind rsync ufw wget wireguard-tools
+
+# Sound and Bluetooth
+bluez bluez-utils gst-plugin-pipewire libpulse pipewire pipewire-alsa
+pipewire-jack pipewire-pulse wireplumber
+
+# Printers and scanners
+cups hplip sane sane-airscan
+
+# Session
+fish gcr gnome-keyring gvfs hyprland hyprland-qt-support hyprpaper libnotify
+quickshell qt6-5compat sddm swaylock udisks2 upower wofi
+xdg-desktop-portal-hyprland xorg-server
+
+# Libraries for the panel, Chiaki, PortProton, T3 Code and other programs
+# that pacman does not manage
+android-udev cabextract ddcutil imagemagick lib32-gnutls libayatana-appindicator
+libsecret libxml2-legacy miniupnpc perl-image-exiftool python python-pillow
+python-pyqt5 python-tomlkit qt6-multimedia qt6-multimedia-ffmpeg qt6-webengine
+webp-pixbuf-loader xorg-server-xvfb xorg-xwininfo yad
+
+# Containers and virtual machines
+docker docker-compose flatpak qemu-desktop qemu-system-aarch64 waydroid
+
+# Applications
+gparted intellij-idea-oss obs-studio steam thunderbird
+
+# Fonts for programs outside Nix
+adobe-source-sans-fonts noto-fonts noto-fonts-emoji ttf-carlito ttf-dejavu
+ttf-nerd-fonts-symbols
+
+# Maintenance
+less man-db man-pages pacman-contrib reflector vim
+
+# AUR
+t3code-nightly-bin yay-bin zen-browser-bin

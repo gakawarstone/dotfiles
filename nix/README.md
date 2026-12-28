@@ -91,11 +91,14 @@ Run these commands from the repository root, `~/dotfiles`.
 | `make -C nix fmt-check` | Check formatting without changing files |
 | `make check` | Check formatting and fully evaluate both host derivations and flake outputs |
 | `make check-tests` | Run the behavioral flake checks |
+| `make check-overrides` | Find broken links into the checkout, links into other worktrees, programs that hide the Nix version and manual Telegram launchers |
+| `make check-packages` | On the PC, compare the pacman packages with [the list](../scripts/arch-packages.txt) |
 | `make -C nix check-build` | Build local packages and run the flake checks |
 | `make -C nix update` | Update `flake.lock` without activating the system |
 | `make build` | Build this machine's configuration and create a `result` link in the repository root |
 | `make -C nix test CONFIGURATION=<host>` | Activate a host for the running system |
 | `make switch` | Show the package changes, activate the configuration and, on NixOS, update the boot default |
+| `make upgrade` | Fast-forward `master` from GitHub and run `make switch`. Stops with uncommitted changes, on another branch or with commits missing on GitHub |
 | `make rollback` | Show the package changes and activate the previous generation |
 | `make -C nix switch-install-bootloader CONFIGURATION=<host>` | Activate a host, explicitly install the bootloader, and update its boot default |
 | `make clean` | Clear Gradle, IntelliJ IDEA, npm, uv and Yarn caches for idle apps, keep the current generation and one rollback, collect unused paths and optimize the Nix store |
@@ -144,9 +147,43 @@ After changing its version, refresh the Gradle dependency list:
 $(nix build --no-link --print-out-paths .#chiller.updateDeps)
 ```
 
-`telegram-desktop` is the official build with self-updates turned off. Telegram
-ignores data written by a newer version and then looks logged out, so never
-lower its version.
+### Telegram on the PC
+
+Home Manager points both `~/.local/bin/Telegram` and `~/.local/bin/telegram-desktop`
+at the same official build with self-updates disabled. An older client can
+overwrite the account files in the shared profile. Before activation the PC
+checks the version headers of `key_datas` and `settingss` and looks for old
+commands, desktop entries, autostart entries and D-Bus services. If the data is
+newer, update the Nix package first. Never remove the data to bypass this check.
+
+Before the first switch, quit Telegram completely and keep it closed. Run
+`make check-overrides` and review the lines marked `telegram`. Back up the
+profile and move the old commands and generated launchers outside the search
+paths. For the two manual installations on the PC, run this once in Bash:
+
+```bash
+(
+  set -eu
+  umask 077
+  cd "$HOME"
+  mkdir -p .local/state/dotfiles/backups
+  backup=$(mktemp -d .local/state/dotfiles/backups/telegram.XXXXXXXX)
+  echo "$HOME/$backup"
+  cp -a .local/share/TelegramDesktop "$backup/"
+  for path in .local/bin/{Telegram,telegram-desktop} .local/opt/Telegram \
+      .local/share/applications/org.telegram.desktop._*.desktop \
+      .local/share/dbus-1/services/org.telegram.desktop._*.service; do
+    [[ -e $path || -L $path ]] || continue
+    mkdir -p "$backup/${path%/*}"
+    mv -- "$path" "$backup/$path"
+  done
+)
+```
+
+Check again for remaining `telegram` lines before `make switch`. Keep the
+backup private. After switching, log out and back in to refresh the launchers
+and session bus. Verify both commands with `readlink -f ~/.local/bin/{Telegram,telegram-desktop}`.
+Use the same or a newer client if you need to restore the saved profile.
 
 ### Dictation
 
@@ -179,6 +216,29 @@ generation, linked from `~/.local/state/dotfiles/auto-update` next to the logs, 
 an update deletes the one before it. The versions in this repository are the
 fallback, and they take over again once they are newer.
 `DOTFILES_PINNED=1 claude` starts the version from the repository.
+
+Do not run `claude update` or the official installer. Both create a separate
+installation behind `~/.local/bin/claude`, which hides this launcher.
+`make check-overrides` finds it. On the PC, Home Manager owns that path.
+
+### Codex window
+
+The five-hour Codex limit window starts with the first request. On the PC,
+`codex-window.timer` checks every 10 minutes whether a window is running. Reading
+the limits costs no usage. If no window is running,
+[codex-window.py](home/gws/services/codex-window.py) sends one short request to
+`gpt-6-luna` with low effort and checks that the window has started.
+
+- It sends nothing if the weekly limit is used up or the limits are unknown.
+- It sends at most one request an hour. If a request fails, the service stays
+  failed until a window runs or the next request succeeds.
+- The limit belongs to the account, so the laptop does not need this timer.
+- The service uses the Codex version of this repository, not the newest release.
+
+```sh
+systemctl --user list-timers codex-window.timer
+journalctl --user --unit codex-window.service
+```
 
 ## Game library
 
@@ -233,11 +293,11 @@ checks below. `make check` checks formatting and evaluates the flake.
 | `fish-config` | `tests/check_fish.py` with Fish from Nix |
 | `mutable-config-targets` | All `tests/test_*_ownership.py` |
 | `thunderbird-policy` | `tests/test_thunderbird_policy.py` |
-| `machine-commands` | `tests/test_machine_commands.py` checks how `make` chooses a configuration and what it runs on NixOS |
+| `machine-commands` | `tests/test_machine_commands.py` checks how `make` chooses a configuration and what it runs on NixOS. `tests/test_check_overrides.py` checks the scan for overrides. `tests/test_arch_packages.py` checks the pacman list and its comparison. `tests/test_upgrade.py` checks when `make upgrade` stops |
 | `desktop-config` | `nix/checks/desktop-config.nix` verifies both profiles, shared theme links and bundled widgets |
-| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_docker_image_cleanup.py`, `tests/test_lock.py`, `tests/test_media_spectrum.py`, `tests/test_screen.py`, `tests/test_screen_time.py`, `tests/test_toggle_theme.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
+| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_codex_window.py`, `tests/test_docker_image_cleanup.py`, `tests/test_lock.py`, `tests/test_media_spectrum.py`, `tests/test_outdated_notification.py`, `tests/test_screen.py`, `tests/test_screen_time.py`, `tests/test_toggle_theme.py`, `tests/test_worktree_cleanup.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
 | `auto-update` | `tests/test_auto_update.py` |
-| `local-models` | `tests/test_download_models.py` |
+| `local-models` | `tests/test_download_models.py`, `tests/test_local_qwen_server.py` |
 | `sunshine-config-sync` | `tests/test_sunshine_config_sync.py` |
 
 Build an individual check by name for a focused run.
@@ -264,11 +324,11 @@ listed prerequisites.
 | Fish | `python3 -B tests/check_fish.py configs/fish/.config/fish` | Arch system Fish at `/usr/bin/fish` |
 | GTK 4 | `xvfb-run -a /usr/bin/python3 -B tests/check_gtk4.py ~/.config/gtk-4.0` | System Python with PyGObject, GTK 4, Xvfb, and the active Mocha theme |
 | Lazygit | `python3 -B tests/check_lazygit.py` | Git, Lazygit configured to call `gkpager`, and `gkpager` in `PATH` |
-| Okular | `xvfb-run -a python3 -B tests/check_okular.py` | Arch system Okular, installed color schemes, Xvfb, and `xwininfo` |
+| Okular | `xvfb-run -a python3 -B tests/check_okular.py` | `okular` in `PATH`, installed color schemes, Xvfb, and `xwininfo` |
 | OpenCode | `python3 -B tests/check_opencode.py` | Node.js and the installed OpenCode config. The Python script runs the JavaScript check with isolated state. |
 | Thunderbird | `python3 -B tests/check_thunderbird_theme.py` | `thunderbird` in `PATH`. Pass the path to the policy-enabled launcher as an argument to check policy installation. |
 | Yazi | `python3 -B tests/check_yazi.py configs/yazi/.config/yazi` | `yazi` in `PATH` |
-| Zathura | `xvfb-run -a python3 -B tests/check_zathura.py` | Arch system Zathura with a PDF plugin, installed config, Xvfb, and `xwininfo` |
+| Zathura | `xvfb-run -a python3 -B tests/check_zathura.py` | `zathura` with a PDF plugin in `PATH`, installed config, Xvfb, and `xwininfo` |
 
 Complete Lazygit's first-run prompt before running its check. The repository
 config uses `git.diffRenderers`, which requires Lazygit 0.64 or newer.
@@ -360,19 +420,19 @@ extra-trusted-public-keys = gakawarstone.cachix.org-1:/7OF/5iTdONA4XPxuCK3jgPORZ
 To replace an expired token, create one with write access in the cache's settings
 and run `gh secret set CACHIX_AUTH_TOKEN`.
 
-## Java development
+## Java SDKs
 
-The laptop provides Java 25 as the default (`java`, `javac`, and `JAVA_HOME`),
+Both machines provide Java 25 as the default (`java` and `javac`),
 with Java 21 and Java 24 available alongside it. Stable SDK paths for IntelliJ and
 Gradle are `~/.jdks/java-21`, `~/.jdks/java-24`, and `~/.jdks/java-25`;
-`JAVA_21_HOME`, `JAVA_24_HOME`, and `JAVA_25_HOME` also point to the corresponding
-JDKs. After applying the configuration, log in again to
+on the laptop, `JAVA_HOME`, `JAVA_21_HOME`, `JAVA_24_HOME`, and `JAVA_25_HOME` also
+point to the corresponding JDKs. After applying the configuration, log in again to
 refresh the session variables.
 
-Use Java 24 for a project in its terminal:
+Use Java 24 for a project in its terminal, in Bash:
 
 ```sh
-export JAVA_HOME="$JAVA_24_HOME"
+export JAVA_HOME="$HOME/.jdks/java-24"
 export PATH="$JAVA_HOME/bin:$PATH"
 ./gradlew build
 ```
@@ -405,5 +465,5 @@ the Java 24 SDK; the rest of the system stays on the main package inputs.
 
 Feature guides: [dotfiles](docs/dotfiles.md), [shared skills](docs/shared-skills.md), [SOPS](docs/sops.md),
 [HS Flensburg Git](docs/hsflensburg.md), [eduroam](docs/eduroam.md),
-[SSH](docs/ssh.md), [password store](docs/pass.md), and
+[SSH](docs/ssh.md), [languages](docs/languages.md), [password store](docs/pass.md), and
 [Energy Meter](docs/energy-meter.md).

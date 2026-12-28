@@ -24,15 +24,32 @@ let
     forTypes browser [
       "application/xhtml+xml"
       "text/html"
+      "image/svg+xml"
       "x-scheme-handler/http"
       "x-scheme-handler/https"
+      "x-scheme-handler/about"
+      "x-scheme-handler/unknown"
     ]
     // forTypes "dotfiles-telegram.desktop" telegramTypes
     // forTypes "io.github.billsecond.mailcraft.desktop" mailTypes
     // forTypes "dotfiles-thunderbird.desktop" messageLinkTypes
+    // forTypes "dotfiles-nvim.desktop" [ "text/plain" ]
+    // forTypes "com.github.neithern.g4music.desktop" [
+      "audio/mpeg"
+      "audio/flac"
+      "audio/ogg"
+      "audio/x-vorbis+ogg"
+      "audio/x-opus+ogg"
+      "audio/mp4"
+      "audio/x-m4a"
+      "audio/wav"
+      "audio/x-wav"
+      "audio/vnd.wave"
+    ]
     // forTypes "mpv.desktop" [
       "video/mp4"
       "video/x-matroska"
+      "video/webm"
       "video/x-msvideo"
       "video/quicktime"
       "video/x-ms-wmv"
@@ -47,18 +64,17 @@ let
       "application/x-extension-xht"
     ]
     // forTypes "PortProton.desktop" [
+      "application/vnd.microsoft.portable-executable"
       "application/x-ms-dos-executable"
       "application/x-wine-extension-msp"
       "application/x-msi"
       "application/x-msdos-program"
       "text/win-bat"
     ]
-    // forTypes "io.github.ZacharyZhang_NY.OmaPhoto.desktop" [
+    // forTypes "ai.storyteller.photocraft.desktop" [
       "image/jpeg"
       "image/png"
       "image/tiff"
-    ]
-    // forTypes "ai.storyteller.photocraft.desktop" [
       "image/bmp"
       "image/gif"
       "image/webp"
@@ -78,24 +94,17 @@ let
       "application/vnd.ms-powerpoint"
     ]
     // {
-      "video/webm" = "firefox.desktop";
-      "image/svg+xml" = "firefox.desktop";
-      "text/plain" = "nvim.desktop";
       "application/pdf" = "okularApplication_pdf.desktop";
       "inode/directory" = "foot-directory.desktop";
-      "x-scheme-handler/about" = "vivaldi-stable.desktop";
-      "x-scheme-handler/unknown" = "vivaldi-stable.desktop";
       "x-scheme-handler/discord" = "legcord.desktop";
       "x-scheme-handler/jetbrains" = "jetbrainsd.desktop";
       "x-scheme-handler/t3code" = "com.t3tools.T3Code.desktop";
       "x-scheme-handler/codex" = "chatgpt-web.desktop";
     };
   laptopDefaults = {
-    "text/plain" = "dotfiles-nvim.desktop";
     "application/pdf" = "org.pwmt.zathura.desktop";
     "image/jpeg" = "feh.desktop";
     "image/png" = "feh.desktop";
-    "video/webm" = "mpv.desktop";
   };
   defaults = shared // (if arch then archDefaults else laptopDefaults);
 in
@@ -139,7 +148,7 @@ in
         mimeType = mailTypes ++ messageLinkTypes;
         noDisplay = true;
       };
-      dotfiles-nvim = lib.mkIf (!arch) {
+      dotfiles-nvim = {
         name = "Neovim";
         exec = "foot -e nvim %F";
         mimeType = [ "text/plain" ];
