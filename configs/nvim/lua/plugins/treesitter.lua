@@ -16,7 +16,7 @@ return {
 					end
 
 					if not vim.treesitter.language.add(lang) and vim.tbl_contains(treesitter.get_available(), lang) then
-						treesitter.install(lang):await(300000)
+						treesitter.install(lang):wait(300000)
 					end
 
 					if vim.treesitter.language.add(lang) then
