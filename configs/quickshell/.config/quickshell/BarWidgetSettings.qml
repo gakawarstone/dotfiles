@@ -17,30 +17,36 @@ PopupWindow {
     readonly property var widgets: ({
         showWorkspaces: { label: "Рабочие столы", shown: true },
         center: { label: "По центру" },
-        showMedia: { label: "Медиа", shown: true },
+        showMedia: { label: "Медиа", shown: !isPc },
         right: { label: "Справа" },
         showNetworkSpeed: { label: "Скорость сети", shown: !isPc && !isLaptop },
         showCodexUsage: { label: "Использование Codex и Claude", shown: true },
-        showWifi: { label: "Wi-Fi", shown: isPc || isLaptop },
+        showWifi: { label: "Wi-Fi", shown: isLaptop },
         showHsflVpn: { label: "HSFL VPN", shown: !isPc },
         showPs5: { label: "PS5 Pro", shown: isPc },
         showLanMouse: { label: "LanMouse", shown: !isPc && !isLaptop },
         showPomodoro: { label: "Pomodoro", shown: !isLaptop },
-        showVolume: { label: "Громкость", shown: !isLaptop },
+        showVolume: { label: "Громкость", shown: !isPc && !isLaptop },
         showMicrophone: { label: "Микрофон", shown: !isLaptop },
         showCpu: { label: "Процессор", shown: isLaptop },
         showBluetooth: { label: "Bluetooth", shown: true },
-        showLocalSend: { label: "LocalSend", shown: true },
+        showLocalSend: { label: "LocalSend", shown: !isPc },
         showIpadScreen: { label: "Экран iPad", shown: true },
         showBattery: { label: "Батарея", shown: true },
         showKeyboardLayout: { label: "Раскладка клавиатуры", shown: true },
-        showNotificationIndicator: { label: "Уведомления", shown: !isPc && !isLaptop },
+        showNotificationIndicator: { label: "Уведомления", shown: !isLaptop },
         showCat: { label: "Кот", shown: true }
     })
     property var overrides: ({})
     readonly property var defaultOrder: {
         // The cat walks in the free space and has no position of its own.
         const keys = Object.keys(widgets).filter(key => key !== "showCat");
+        if (isPc) {
+            const first = ["showNotificationIndicator", "showLocalSend", "showIpadScreen", "showHsflVpn"];
+            const rest = keys.filter(key => !first.includes(key));
+            rest.splice(rest.indexOf("right") + 1, 0, ...first);
+            return rest;
+        }
         if (isLaptop) {
             keys.splice(keys.indexOf("showWifi"), 1);
             keys.splice(keys.indexOf("showCpu"), 0, "showWifi");
