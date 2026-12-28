@@ -208,6 +208,7 @@ let
           cd "$src"
           python3 -B -c 'from PIL import Image, ImageChops, ImageOps'
           lua tests/test_hyprland_profiles.lua ${archConfig."dotfiles/game-rules.lua".source}
+          lua tests/test_ipad_idle.lua
           python3 -B tests/test_game_library.py ${archConfig."dotfiles/games.json".source}
           python3 -B configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py
           python3 -B configs/quickshell/.config/quickshell/scripts/test_claude_usage.py
