@@ -32,7 +32,8 @@ let
     }:$PATH \
       ${pkgs.bash}/bin/bash ${../sync-sunshine-config.sh} ${mode} ${device} \
       ${lib.escapeShellArg configDir} ${lib.escapeShellArg conf} \
-      ${lib.escapeShellArg apps} "''${oldGenPath:+$oldGenPath/home-files/$sunshineTemplate}" /usr/bin/systemctl
+      ${lib.escapeShellArg apps} "''${oldGenPath:+$oldGenPath/home-files/$sunshineTemplate}" \
+      ${config.systemd.user.systemctlPath}
   '';
 in
 {

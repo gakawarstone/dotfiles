@@ -177,6 +177,7 @@ class DetectionTests(MachineTestCase):
             ("ID=arch\n", "anything", "gws@arch"),
             ('ID=endeavouros\nID_LIKE="arch"\n', "anything", "gws@arch"),
             ("ID=nixos\n", "gklaptop", "gklaptop"),
+            ("ID=nixos\n", "gkpc", "gkpc"),
             ("ID=nixos\n", "vm", "vm"),
         ):
             with self.subTest(os_release=os_release, hostname=hostname):

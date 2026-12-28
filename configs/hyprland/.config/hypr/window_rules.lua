@@ -102,7 +102,7 @@ hl.window_rule({
 -- forwards the controller, so it need not be fullscreen or focused.
 hl.window_rule({
     name = "keep-awake-remote-play",
-    match = { class = "^(chiaki-ng|chiaki-ng-framegen|io\\.github\\.streetpea\\.Chiaki4deck)$" },
+    match = { class = "^(chiaki-ng|io\\.github\\.streetpea\\.Chiaki4deck)$" },
     idle_inhibit = "always",
 })
 

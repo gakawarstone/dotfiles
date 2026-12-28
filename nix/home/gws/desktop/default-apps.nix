@@ -5,8 +5,8 @@
   ...
 }:
 let
-  arch = config.dotfiles.defaultApps.profile == "arch";
-  browser = if arch then "zen-browser.desktop" else "helium.desktop";
+  pc = config.dotfiles.defaultApps.profile == "pc";
+  browser = if pc then "zen-browser.desktop" else "helium.desktop";
   telegram = lib.getExe' pkgs.telegram-desktop "Telegram";
   telegramTypes = [
     "x-scheme-handler/tg"
@@ -54,7 +54,7 @@ let
       "video/quicktime"
       "video/x-ms-wmv"
     ];
-  archDefaults =
+  pcDefaults =
     forTypes browser [
       "x-scheme-handler/chrome"
       "application/x-extension-htm"
@@ -106,12 +106,12 @@ let
     "image/jpeg" = "feh.desktop";
     "image/png" = "feh.desktop";
   };
-  defaults = shared // (if arch then archDefaults else laptopDefaults);
+  defaults = shared // (if pc then pcDefaults else laptopDefaults);
 in
 {
   options.dotfiles.defaultApps.profile = lib.mkOption {
     type = lib.types.enum [
-      "arch"
+      "pc"
       "laptop"
     ];
     description = "Desktop application defaults for this Home Manager profile.";
@@ -123,7 +123,7 @@ in
       defaultApplications = defaults;
       associations.added =
         defaults
-        // lib.optionalAttrs arch {
+        // lib.optionalAttrs pc {
           "x-scheme-handler/t3code" = [
             defaults."x-scheme-handler/t3code"
             "t3code.desktop"
@@ -131,9 +131,9 @@ in
         };
     };
 
-    # Arch already has an unmanaged legacy list. Leave it untouched.
-    xdg.dataFile."applications/mimeapps.list".enable = !arch;
-    dotfiles.protectedFiles = lib.optional arch ".config/mimeapps.list";
+    # The PC already has an unmanaged legacy list. Leave it untouched.
+    xdg.dataFile."applications/mimeapps.list".enable = !pc;
+    dotfiles.protectedFiles = lib.optional pc ".config/mimeapps.list";
 
     xdg.desktopEntries = {
       dotfiles-telegram = {

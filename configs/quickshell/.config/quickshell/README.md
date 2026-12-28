@@ -61,7 +61,7 @@ Quickshell's state directory. Shift-right-click resets Pomodoro or stops
 LanMouse when used on those widgets.
 
 The `widgets` table in `BarWidgetSettings.qml` defines labels, default order and
-visibility. User settings take precedence. On `archlinux`, Wi-Fi, PS5 status and Pomodoro are enabled and
+visibility. User settings take precedence. On the PC, called `archlinux` on Arch and `gkpc` on NixOS, Wi-Fi, PS5 status and Pomodoro are enabled and
 HSFL VPN is hidden. On `gklaptop`, HSFL VPN, Wi-Fi and CPU appear before
 Bluetooth. Media and battery appear only when a player or laptop battery is
 available.
@@ -104,7 +104,7 @@ the selected item: its open windows, a file preview and the available keys.
 
 # PS5 Pro indicator
 
-On `archlinux`, the PlayStation logo is green when the console is on, orange in
+On the PC, the PlayStation logo is green when the console is on, orange in
 Rest Mode and gray when it does not respond. The bar checks the console over
 the local network every 15 seconds using Python 3. If the console doesn't reply,
 the check retries over Wi-Fi when `ip` finds a direct Wi-Fi route to the console.

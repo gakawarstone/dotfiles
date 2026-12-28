@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   data = "${config.home.homeDirectory}/PortProton/data";
 in
@@ -11,7 +16,9 @@ in
         printf 'PortProton is not installed in ~/PortProton.\n' >&2
         exit 1
       fi
-      exec /usr/bin/env bash "$start" "$@"
+      exec ${
+        lib.escapeShellArgs (config.dotfiles.portProton.runner ++ [ "/usr/bin/env" ])
+      } bash "$start" "$@"
     '')
   ];
 

@@ -100,6 +100,9 @@ commit without the decrypted identity.
    `creation_rules` key group.
 3. Re-encrypt any secret files the host needs (`sops updatekeys secrets/foo.yaml`).
 
+The key can also be created before the installation, so that the first boot has
+the secrets. The [migration plan of the PC](../../docs/nixos-pc-migration.md) does this.
+
 A host can't decrypt secrets encrypted before its key was added.
 
 ## Gotchas

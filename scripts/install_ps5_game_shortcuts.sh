@@ -58,4 +58,4 @@ if command -v update-desktop-database >/dev/null; then
 fi
 
 printf 'Installed the PS5 Pro Games launcher and four game shortcuts with artwork.\n'
-printf 'The desktop session needs %s on PATH. Launching requires uv, secret-tool, the paired gws profile and chiaki-ng-framegen.\n' "$bin_dir"
+printf 'The desktop session needs %s on PATH. Launching requires uv, secret-tool and a paired gws profile in Chiaki.\n' "$bin_dir"

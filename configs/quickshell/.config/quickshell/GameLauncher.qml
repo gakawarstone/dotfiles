@@ -59,8 +59,9 @@ Scope {
     property string ps5Stage: ""
     property string ps5Message: ""
     readonly property bool ps5Pending: ["checking", "waiting", "connecting"].includes(ps5Stage)
+    readonly property var chiakiIds: ["chiaki-ng", "io.github.streetpea.Chiaki4deck"]
     readonly property bool ps5StreamVisible: ps5Stage === "connecting" && ToplevelManager.toplevels.values.some(window =>
-        window.appId === "chiaki-ng-framegen" && window.fullscreen && !ps5Launch.existingStreams.includes(window))
+        chiakiIds.includes(window.appId) && window.fullscreen && !ps5Launch.existingStreams.includes(window))
     readonly property string statusText: steamMessage || ps5Message
         || (gta3Pending && gta3Handoff.activeGame ? "Жду заставку GTA3…" : gta3Message)
         || (confirmPoster.running && !confirmedGame?.ps5Key ? "Запускаю…" : "")
@@ -146,7 +147,7 @@ Scope {
         if (game.ps5Key) {
             ps5Launch.game = game
             ps5Launch.existingStreams = ToplevelManager.toplevels.values
-                .filter(window => window.appId === "chiaki-ng-framegen")
+                .filter(window => chiakiIds.includes(window.appId))
             setPs5Status("checking", "Запускаем игру на PS5 Pro…")
         } else if (game.steamAppId) {
             steamMessage = "Жду окно игры Steam…"
