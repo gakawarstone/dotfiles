@@ -264,7 +264,8 @@ For a native game, supply an argument list. For example, inside `games`:
 
 Only `id`, `name`, `icon` and the launch method are required. Use string paths
 for local assets so Nix never imports them. The optional `rules` string contains
-Hyprland Lua, as in the RDR2 entry. Reload Hyprland after changing rules.
+Hyprland Lua, as in the RDR2 entry. The optional `tryExec` names a program that
+must be installed for the desktop shortcut to appear. Reload Hyprland after changing rules.
 Gamescope must be on PATH when enabled. The wrapper applies environment and
 Gamescope to the command it starts. For games started by an already running
 Steam client, configure game-specific options in Steam using `%command%`.
