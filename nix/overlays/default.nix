@@ -57,6 +57,7 @@ let
     testgram = final.callPackage ../packages/testgram.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
     wordcraft = withHostNvidia (final.callPackage ../packages/wordcraft.nix { });
+    zen-browser = final.callPackage ../packages/zen-browser.nix { };
   };
 in
 localPackages
@@ -73,6 +74,7 @@ localPackages
   gapless = withHostNvidia unstable.gapless;
   legcord = withHostNvidia prev.legcord;
   mistral-vibe = unstable.mistral-vibe;
+  mpv = withHostNvidia prev.mpv;
   # The stable release is too old for Qwen4.
   llama-cpp-cuda = withHostNvidia (
     (unstableCuda.llama-cpp.override { cudaSupport = true; }).overrideAttrs (old: {
@@ -90,7 +92,10 @@ localPackages
     };
   };
   # The versions above and in ../packages are the fallback for these.
-  autoUpdating = final.callPackage ../packages/auto-update { inherit (inputs) nixpkgs; };
+  autoUpdating = final.callPackage ../packages/auto-update {
+    inherit (inputs) nixpkgs;
+    inherit withHostNvidia;
+  };
   opencode = unstable.opencode;
   photocraft = withHostNvidia unstable.photocraft;
   pi-coding-agent = unstable.pi-coding-agent;

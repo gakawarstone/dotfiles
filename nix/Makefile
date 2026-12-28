@@ -52,7 +52,8 @@ test: verify-host
 
 clean:
 	bash ../scripts/clean-user-caches.sh
-	sudo nix-collect-garbage --delete-old
+	@bash ../scripts/generation.sh clean "$(CONFIGURATION)"
+	sudo nix-collect-garbage
 	sudo nix store optimise
 
 switch-install-bootloader: verify-host

@@ -14,7 +14,6 @@ freeze_screen() {
     fi
     hyprpicker --render-inactive --no-zoom --quiet >/dev/null 2>&1 &
     freeze_pid=$!
-    trap unfreeze_screen EXIT
     # hyprpicker does not report when the still image is ready.
     sleep 0.2
 }
@@ -27,7 +26,7 @@ unfreeze_screen() {
 }
 
 capture_wayland() {
-    local path=~/Images/screenshot.png
+    local path="$tmpdir/screenshot.png"
     local selection x y width height monitor
     local target=()
 
@@ -67,18 +66,27 @@ capture_wayland() {
 }
 
 capture_x11() {
+    local source="$tmpdir/screenshot.xwd" path="$tmpdir/screenshot.jpg"
+
     if [ "$1" = "root" ]; then
-        xwd -root -out ~/Images/screenshot.xwd || return 1
+        xwd -root -out "$source" || return 1
     elif [ "$1" = "area" ]; then
-        import ~/Images/screenshot.xwd || return 1
+        import "$source" || return 1
     else
         echo "Usage: screen root|area" >&2
         return 2
     fi
-    convert ~/Images/screenshot.xwd ~/Images/screenshot.jpg || return 1
-    rm ~/Images/screenshot.xwd || return 1
-    xclip -sel clipboard -t image/jpg < ~/Images/screenshot.jpg
+    convert "$source" "$path" || return 1
+    xclip -sel clipboard -t image/jpg < "$path"
 }
+
+cleanup() {
+    unfreeze_screen
+    rm -rf -- "$tmpdir"
+}
+
+tmpdir=$(mktemp -d) || exit 1
+trap cleanup EXIT
 
 if [ "$XDG_SESSION_TYPE" = "wayland" ] || [ -n "$WAYLAND_DISPLAY" ]; then
     capture_wayland "$1"

@@ -72,7 +72,6 @@ in
 
     systemPackages = with pkgs; [
       brightnessctl
-      dunst
       foot
       grim
       hyprpaper

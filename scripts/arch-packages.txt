@@ -44,7 +44,7 @@ adobe-source-sans-fonts noto-fonts noto-fonts-emoji ttf-carlito ttf-dejavu
 ttf-nerd-fonts-symbols
 
 # Maintenance
-cronie less man-db man-pages pacman-contrib reflector vim
+less man-db man-pages pacman-contrib reflector vim
 
 # AUR
-t3code-nightly-bin yay-bin zen-browser-bin
+t3code-nightly-bin yay-bin

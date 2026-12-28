@@ -2,7 +2,6 @@ local programs = require("programs")
 
 hl.on("hyprland.start", function()
 	hl.exec_cmd(programs.start_session_services)
-	hl.exec_cmd("systemctl --user stop dunst.service")
 	hl.exec_cmd("quickshell & hyprpaper")
 	hl.exec_cmd("~/.config/hypr/autostart-zen", { workspace = "1 silent" })
 	hl.exec_cmd("[workspace 2 silent] Telegram")

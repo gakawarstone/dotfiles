@@ -192,7 +192,7 @@ fi
 if [[ $(getent passwd gws) != */fish ]]; then
     printf '%s\n' '- Make fish the login shell: sudo pacman -S --needed fish && chsh -s /usr/bin/fish'
 fi
-printf '%s\n' '- Install Zen, Thunderbird and other desktop apps, see readme.md.' \
+printf '%s\n' '- Install Thunderbird and other desktop apps, see readme.md.' \
     '- Download the local language models with make models if you want them.' \
     '- Log in again so that the session finds the Nix profile.'
 
