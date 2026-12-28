@@ -8,6 +8,9 @@ let
   cfg = config.dotfiles.idle;
   dpms = action: "hyprctl eval 'hl.dispatch(hl.dsp.dpms({ action = \"${action}\" }))'";
 
+  # The same pattern as in bins/lock, which explains the second name.
+  isLocked = "pgrep -x 'swaylock|[.]swaylock-wrapp' >/dev/null";
+
   # A film or a game holds back the first rule. The second one ignores them and
   # acts on a locked screen, for example when a paused game stays behind it.
   # It also ends only on real input, not when a window opens.
@@ -19,7 +22,7 @@ let
     {
       inherit timeout;
       ignore_inhibit = true;
-      on-timeout = "pgrep -x swaylock && ${start}";
+      on-timeout = "${isLocked} && ${start}";
       on-resume = stop;
     }
   ];
@@ -29,7 +32,7 @@ let
   suspendOnBattery = pkgs.writeShellScript "suspend-on-battery" ''
     while ${pkgs.systemd}/bin/systemd-ac-power; do
       ${pkgs.coreutils}/bin/sleep 60
-      ${pkgs.procps}/bin/pgrep -x swaylock >/dev/null || exit 0
+      ${pkgs.procps}/bin/${isLocked} || exit 0
     done
     exec ${pkgs.systemd}/bin/systemctl suspend
   '';

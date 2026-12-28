@@ -18,6 +18,9 @@ only logind handles closing the lid.
 because swaylock from Nix cannot check the password through the PAM of Arch.
 If the screen is already locked, `lock` does nothing.
 
+NixOS wraps swaylock, so its process is called `.swaylock-wrapp` there. `lock` and
+`idle.nix` look for both names.
+
 ## Password attempts on Arch
 
 `make bootstrap` and `make init` allow unlimited password attempts at the lock

@@ -158,6 +158,7 @@ let
             pkgs.jq
             pkgs.lua
             pkgs.media-spectrum
+            pkgs.procps
             pkgs.screen-time
             quickshell.python
             pkgs.util-linux
@@ -173,7 +174,7 @@ let
           python3 -B tests/test_hyprland_autostart.py
           python3 -B tests/test_dictation_engine.py
           python3 -B tests/test_docker_image_cleanup.py
-          python3 -B tests/test_lock.py
+          HYPRIDLE_CONF=${hosts.gklaptop.config.home-manager.users.gws.dotfiles.idle.configFile} python3 -B tests/test_lock.py
           python3 -B tests/test_media_spectrum.py
           python3 -B tests/test_screen.py
           python3 -B tests/test_screen_time.py
