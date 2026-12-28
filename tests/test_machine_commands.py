@@ -75,6 +75,99 @@ class MachineTestCase(unittest.TestCase):
         return [line for line in self.log.read_text().splitlines() if line.startswith(name + " ")]
 
 
+class HomeRollbackTests(MachineTestCase):
+    def test_missing_profile_has_no_earlier_generation(self):
+        self.system("ID=arch\n")
+        profile = self.root / "home/.local/state/nix/profiles/home-manager"
+        profile.parent.mkdir(parents=True)
+        result = self.make("rollback")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"no earlier generation of {profile}", result.stderr)
+
+        profile.symlink_to("home-manager-1-link")
+        result = self.make("rollback")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Invalid generation link", result.stderr)
+
+
+class CleanTests(MachineTestCase):
+    def setUp(self):
+        super().setUp()
+        self.command("pgrep", "exit 1")
+        self.command("sudo", 'exec "$@"')
+        self.command("nix-env", "")
+        self.command("nix-collect-garbage", "")
+        self.command("nix", "")
+
+    def test_system_keeps_current_and_nearest_previous_across_gaps(self):
+        self.nixos()
+        profile = self.root / "nix/var/nix/profiles/system"
+        cache = self.root / "home/.cache/uv"
+        cache.mkdir(parents=True)
+        result = self.make("clean")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(cache.exists())
+        self.assertEqual(self.calls("sudo"), [
+            f"sudo nix-env --profile {profile} --delete-generations 1",
+            "sudo nix-collect-garbage", "sudo nix store optimise"])
+
+    def test_rolled_back_home_profile_discards_newer_generations_as_user(self):
+        self.system("ID=arch\n")
+        self.command("id", "echo tester")
+        self.env["XDG_STATE_HOME"] = str(self.root / "state")
+        for directory in ("nix/var/nix/profiles/per-user/tester", "state/nix/profiles"):
+            with self.subTest(directory=directory):
+                self.log.write_text("")
+                profile = self.root / directory / "home-manager"
+                profile.parent.mkdir(parents=True)
+                for number in (1, 4, 10, 15):
+                    profile.with_name(f"home-manager-{number}-link").symlink_to(self.root)
+                profile.symlink_to("home-manager-10-link")
+                result = self.make("clean")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.calls("nix-env"), [
+                    f"nix-env --profile {profile} --delete-generations 1 15"])
+                self.assertEqual(self.calls("sudo"), [
+                    "sudo nix-collect-garbage", "sudo nix store optimise"])
+
+    def test_home_cleanup_keeps_only_the_current_package_profile(self):
+        self.system("ID=arch\n")
+        profiles = self.root / "home/.local/state/nix/profiles"
+        profiles.mkdir(parents=True)
+        for name, numbers in (("home-manager", (1, 2)), ("profile", (6, 7))):
+            for number in numbers:
+                (profiles / f"{name}-{number}-link").symlink_to(self.root)
+            (profiles / name).symlink_to(f"{name}-{numbers[-1]}-link")
+        result = self.make("clean")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls("nix-env"), [
+            f"nix-env --profile {profiles}/profile --delete-generations old"])
+
+    def test_oldest_generation_has_no_rollback(self):
+        self.nixos()
+        self.activate(1)
+        profile = self.root / "nix/var/nix/profiles/system"
+        result = self.make("clean")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls("nix-env"), [
+            f"nix-env --profile {profile} --delete-generations 10 2"])
+
+    def test_two_generations_need_no_deletion(self):
+        self.nixos()
+        (self.root / "nix/var/nix/profiles/system-1-link").unlink()
+        result = self.make("clean")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls("nix-env"), [])
+        self.assertEqual(self.calls("sudo"), [
+            "sudo nix-collect-garbage", "sudo nix store optimise"])
+
+    def test_broken_profile_stops_before_garbage_collection(self):
+        self.nixos()
+        self.activate(3)
+        self.assertNotEqual(self.make("clean").returncode, 0)
+        self.assertEqual(self.calls("sudo"), [])
+
+
 class DetectionTests(MachineTestCase):
     def detect(self):
         return subprocess.run(["bash", str(DETECT)], env=self.env, capture_output=True, text=True)

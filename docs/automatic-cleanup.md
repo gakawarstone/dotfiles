@@ -21,6 +21,16 @@ On the laptop, the boot menu can list a deleted system generation until the next
 Home Manager only installs the timer. It does not write
 `~/.config/nix/nix.conf`, because `nix.settings` stays empty there.
 
+## Manual cleanup
+
+`make clean` keeps the current generation and the highest generation number
+below it, if one exists. After a rollback it also deletes newer generations.
+It prunes only the NixOS system profile or, on Arch, your standalone Home
+Manager profile. On Arch it also keeps only the current generation of your Nix
+profile, because a rollback installs its own packages again. It then collects
+unused store paths and optimizes the store.
+The weekly timers can still expire the previous generation after 30 days.
+
 ## Docker images
 
 Docker does not record when an image was last used, and `docker image prune

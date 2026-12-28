@@ -112,6 +112,7 @@ let
             ../Makefile
             ../hosts
             ../modules/system/base.nix
+            ../../scripts/clean-user-caches.sh
             ../../scripts/arch-packages.sh
             ../../scripts/arch-packages.txt
             ../../scripts/check-overrides.sh
