@@ -50,5 +50,4 @@ use `java` from `PATH`.
 After `make switch`, log in again and check that `type -a node go cargo java` lists
 `~/.nix-profile/bin` first. Then check each old package with `pactree -r <package>`
 before removing it. `nodejs`, `npm` and `jdk21-openjdk` stay while packages such as
-`zed` and `intellij-idea-oss` depend on them. Building AUR packages can
-install `go` or `rust` again as build dependencies.
+`zed` and `intellij-idea-oss` depend on them.

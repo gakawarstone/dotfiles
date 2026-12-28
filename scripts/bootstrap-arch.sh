@@ -90,8 +90,7 @@ install_system() {
     mapfile -t packages < <(bash scripts/arch-packages.sh list)
     # Without the explicit mark, removing another package could take these along.
     install_packages "${packages[@]}" &&
-        sudo pacman -D --asexplicit "${packages[@]}" > /dev/null &&
-        printf 'Install these from the AUR with yay: %s\n' "$(bash scripts/arch-packages.sh aur | xargs)"
+        sudo pacman -D --asexplicit "${packages[@]}" > /dev/null
 }
 
 install_packages() {
