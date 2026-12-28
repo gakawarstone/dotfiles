@@ -20,7 +20,7 @@ class ProtectedFileTests(unittest.TestCase):
 
     def test_free_and_managed_targets_only(self):
         for name in (".codex/AGENTS.md", ".config/bat/config", ".config/lazygit/config.yml",
-                     ".config/zathura/zathurarc", ".config/mimeapps.list", ".local/bin/stay",
+                     ".config/zathura/zathurarc", ".config/mimeapps.list", ".local/bin/lock",
                      ".config/opencode/plugins/wakatime.js", ".config/gtk-4.0/gtk.css"):
             with self.subTest(name=name):
                 path = self.home / name
