@@ -6,6 +6,7 @@
 let
   arch = homes."gws@arch".config;
   laptop = hosts.gklaptop.config.home-manager.users.gws;
+  gkpc = hosts.gkpc.config.home-manager.users.gws;
   check =
     profile: browser: pdf:
     let
@@ -43,12 +44,15 @@ in
 pkgs.runCommand "desktop-config" { } ''
   test "${pkgs.lib.boolToString arch.xdg.dataFile."applications/mimeapps.list".enable}" = false
   ${check arch "zen.desktop" "okularApplication_pdf.desktop"}
+  ${check gkpc "zen.desktop" "okularApplication_pdf.desktop"}
   ${check laptop "helium.desktop" "org.pwmt.zathura.desktop"}
   # The PC must never suspend itself: containers and agents run on it.
   if grep -Fq suspend ${arch.xdg.configFile.hypr.source}/hypridle.conf; then exit 1; fi
+  if grep -Fq suspend ${gkpc.xdg.configFile.hypr.source}/hypridle.conf; then exit 1; fi
   grep -Fq suspend-on-battery ${laptop.xdg.configFile.hypr.source}/hypridle.conf
   # Without a microphone of its own, the laptop needs the headset mode in calls.
   test -s ${arch.xdg.configFile.${pcAudio}.source}
+  test -s ${gkpc.xdg.configFile.${pcAudio}.source}
   test "${pkgs.lib.boolToString (laptop.xdg.configFile ? ${pcAudio})}" = false
   test "$(readlink ${editable}/shell.qml)" = "${arch.home.homeDirectory}/dotfiles/configs/quickshell/.config/quickshell/shell.qml"
   for app in kaufland parcels; do

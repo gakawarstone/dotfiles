@@ -79,6 +79,7 @@
       };
       nixosConfigurations = {
         gklaptop = mkHost "gklaptop";
+        gkpc = mkHost "gkpc";
         vm = mkHost "vm";
       };
     };

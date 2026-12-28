@@ -34,6 +34,7 @@ pkgs.runCommand "agent-settings"
   ''
     ${check homes."gws@arch".config}
     ${check hosts.gklaptop.config.home-manager.users.gws}
+    ${check hosts.gkpc.config.home-manager.users.gws}
     # The tests skip themselves without tomlkit.
     python3 -B -c 'import tomlkit'
     python3 -B ${source}/tests/test_merge_settings.py
