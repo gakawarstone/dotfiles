@@ -64,6 +64,44 @@ for command in (
 ):
     check(command)
 
+step("Waydroid")
+# Android itself needs 2.3 GB of images. A network namespace takes its place,
+# and another one is a server outside the PC.
+check("! systemctl is-active waydroid-container", "Waydroid does not start at boot")
+check(user("busctl --system introspect id.waydro.Container /ContainerManager") + " && systemctl is-active waydroid-container",
+      "D-Bus starts Waydroid for gws")
+check("mkdir /tmp/binder && mount -t binder binder /tmp/binder && test -c /tmp/binder/binder-control")
+machine.succeed(
+    "$(dirname $(readlink -f /run/current-system/sw/bin/waydroid))/data/scripts/waydroid-net.sh start >&2",
+    "ip netns add android && ip link add veth-android type veth peer name eth0 netns android",
+    "ip link set veth-android master waydroid0 up && ip -n android link set eth0 up",
+    "ip netns add server && ip link add veth-server type veth peer name eth0 netns server",
+    "ip addr add 172.31.0.1/24 dev veth-server && ip link set veth-server up",
+    "ip -n server addr add 172.31.0.2/24 dev eth0 && ip -n server link set eth0 up",
+    "ip -n server route add 192.168.240.0/24 via 172.31.0.1",
+    "mkdir /tmp/empty",
+)
+for name in ("android", "server"):
+    machine.succeed(f"systemd-run --unit http-{name} ip netns exec {name} /usr/bin/python3 -m http.server -d /tmp/empty 80")
+lease = machine.succeed("ip netns exec android udhcpc -i eth0 -n -q -f -s /bin/true 2>&1")
+print(lease)
+address = lease.split("lease of ")[1].split()[0]
+machine.succeed(
+    f"ip -n android addr add {address}/24 dev eth0",
+    "ip -n android route add default via 192.168.240.1",
+)
+curl = "curl -sS -o /dev/null --connect-timeout 2"
+machine.wait_until_succeeds(f"{curl} http://172.31.0.2 && {curl} http://{address}", timeout=20)
+for moment in ("before", "after"):
+    if moment == "after":
+        # The policy that Docker sets on Arch.
+        machine.succeed("iptables -P FORWARD DROP", "systemctl restart docker")
+    print(machine.succeed("iptables -S FORWARD; iptables -S DOCKER-USER"))
+    check("test $(iptables -S DOCKER-USER | grep -c waydroid0) = 3", f"DOCKER-USER rules {moment} the restart of Docker")
+    check(f"ip netns exec android {curl} http://172.31.0.2", f"Outgoing connection {moment}")
+    check(f"! ip netns exec server {curl} http://{address}", f"No incoming connection {moment}")
+check("ip netns exec android nslookup raspberry 192.168.240.1 | grep -F 192.168.178.90", "DNS for Android")
+
 step("Programs")
 commands = [
     "claude --version",
