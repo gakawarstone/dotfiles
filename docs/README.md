@@ -45,6 +45,7 @@ and the [tests](../nix/README.md#tests).
 - [Idle lock](idle-lock.md): when the screen locks, what holds it back, how to turn it off
 - [Automatic cleanup](automatic-cleanup.md) of Nix generations, Docker images and the pacman cache
 - [Update notification](outdated-notification.md): when a machine is behind `master`, and `make upgrade`
+- [Problem notifications](problem-notification.md): failed services, disks and free space
 - [Local models](local-models.md) for llama.cpp on the PC
 - [Energy Meter](../nix/docs/energy-meter.md), [Screen Time](../packages/screen-time/README.md)
 - [PS5 Pro](../configs/ps5-pro/README.md), [iPad](../configs/sunshine-ipad/README.md)
