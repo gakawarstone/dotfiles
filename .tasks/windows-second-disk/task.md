@@ -2,8 +2,12 @@
 
 - STATUS: OPEN
 - PRIORITY: 3
+- BLOCKED BY: the move of the PC to NixOS (PR #107)
 
 This is an idea. No installation date is set.
+
+The move to NixOS uses this disk for a copy of the PC's data. Installing Windows
+earlier could erase the only copy.
 
 The second disk in the work PC is a WALRAM 480GB SATA SSD. The previous Windows
 installation lagged badly once the disk was more than 60 to 70% full. A smaller
@@ -25,11 +29,12 @@ The fast cache lasted for about 120 GB of continuous writes on the empty disk.
 With 200 GB used, an estimated 70 GB of cache would remain. Nobody has measured
 that number. Larger downloads would still drop to about 33 MB/s.
 
-The disk is now empty and trimmed.
+The disk was empty and trimmed on 2026-12-28, before the move.
 
 ## Plan
 
-1. Check that the disk still holds nothing needed.
+1. Check that the move to NixOS is finished, regular backups work and the copy on
+   the WALRAM disk is no longer needed.
 2. Disconnect the Samsung 990 PRO or disable it in the BIOS. Otherwise the
    Windows installer may put its boot loader there.
 3. Create a 204800 MB partition on the WALRAM disk and install Windows.

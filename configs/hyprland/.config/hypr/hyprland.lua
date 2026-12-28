@@ -16,7 +16,6 @@ hl.env("HYPRCURSOR_SIZE", "24")
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("localsend --hidden")
-    hl.exec_cmd("handy --start-hidden")
 end)
 
 hl.config({
@@ -135,9 +134,6 @@ hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd(programs.menu))
 hl.bind(mainMod .. " + D", hl.dsp.layout("togglesplit"))
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc call notifications toggle"))
 hl.bind(mainMod .. " + P", hl.dsp.exec_cmd("qs ipc call launcher toggle"))
-hl.bind(mainMod .. " + J", hl.dsp.exec_cmd("handy --toggle-transcription"))
-hl.bind(mainMod .. " + SHIFT + J", hl.dsp.exec_cmd("handy --cancel"))
-hl.bind(mainMod .. " + ALT + J", hl.dsp.exec_cmd("dictation-engine toggle"))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd("qs ipc call launcher toggle"))
 
 hl.bind(mainMod .. " + left", hl.dsp.focus({ direction = "left" }))
@@ -178,5 +174,7 @@ require("scrolling")
 require("groups")
 
 if host.pc then
+    hl.bind(mainMod .. " + J", hl.dsp.exec_cmd("handy --toggle-transcription"))
+    hl.bind(mainMod .. " + SHIFT + J", hl.dsp.exec_cmd("handy --cancel"))
     hl.bind("CTRL + SHIFT + 2", hl.dsp.global("com.t3tools.T3Code:capture-window"))
 end

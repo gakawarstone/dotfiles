@@ -40,7 +40,8 @@ local programs = assert(loadfile(root .. "programs.lua"))()
 
 -- Register the shared bindings together. A shortcut can be free in the main
 -- file but already in use by the scrolling or grouping module.
-local bindings = {}
+local bindings
+local hostname
 local function noop() end
 local function command(value) return value end
 local bindings_env = setmetatable({
@@ -52,7 +53,7 @@ local bindings_env = setmetatable({
             bindings[key] = action or true
         end,
         dsp = {
-            exec_cmd = command, layout = command, exit = noop, focus = noop,
+            exec_cmd = command, global = command, layout = command, exit = noop, focus = noop,
             window = { close = noop, float = noop, move = noop, drag = noop, resize = noop },
             workspace = { toggle_special = noop },
             group = { toggle = noop, next = noop, prev = noop, lock_active = noop },
@@ -61,15 +62,22 @@ local bindings_env = setmetatable({
 }, { __index = _G })
 function bindings_env.require(name)
     if name == "programs" then return programs end
+    if name == "host" then return host(hostname) end
     if name == "scrolling" or name == "groups" then
         return assert(loadfile(root .. name .. ".lua", "t", bindings_env))()
     end
     return {}
 end
-assert(loadfile(root .. "hyprland.lua", "t", bindings_env))()
-assert(bindings["SUPER+SPACE"] == "qs ipc call launcher toggle")
-assert(bindings["SUPER+L"] == "focus r")
-assert(bindings["SUPER+ESCAPE"] == "lock")
+for _, name in ipairs({ "archlinux", "gklaptop" }) do
+    hostname = name
+    bindings = {}
+    assert(loadfile(root .. "hyprland.lua", "t", bindings_env))()
+    assert(bindings["SUPER+SPACE"] == "qs ipc call launcher toggle")
+    assert(bindings["SUPER+L"] == "focus r")
+    assert(bindings["SUPER+ESCAPE"] == "lock")
+    -- Dictation is only installed on the PC.
+    assert((bindings["SUPER+J"] ~= nil) == (name == "archlinux"), name)
+end
 
 local env = setmetatable({
     hl = {

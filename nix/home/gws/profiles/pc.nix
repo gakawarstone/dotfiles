@@ -11,6 +11,7 @@
     ../services/arch-sunshine.nix
     ../services/codex-window.nix
     ../services/energy-meter.nix
+    ../apps/arch-handy.nix
     ../apps/arch-pi.nix
     ../apps/portproton.nix
     ../apps/arch-zen.nix

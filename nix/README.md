@@ -188,15 +188,11 @@ Use the same or a newer client if you need to restore the saved profile.
 
 ### Dictation
 
-Handy types what you say. `Super+J` starts and stops a recording, and
+On the PC, Handy types what you say. `Super+J` starts and stops a recording, and
 `Super+Shift+J` cancels it. It is built from source with a
 [patch](packages/handy-mocha.patch) that makes its dark theme Catppuccin Mocha.
 Activation resets the keys in `configs/handy/shared-settings.json`, including the
 model, and leaves the other settings alone.
-
-`Super+Alt+J` switches between the local model and OpenAI. With OpenAI, a hook
-sends each recording to ChatGPT with the login of Codex, over the undocumented
-endpoint that Codex uses. If that fails, the local text is pasted.
 
 ### Claude Code, Codex, T3 Code and Zen
 
