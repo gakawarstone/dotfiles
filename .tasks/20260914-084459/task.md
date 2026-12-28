@@ -47,7 +47,10 @@ Arch still needs the live rules until the PC moves to NixOS.
 ### Acceptance criteria
 
 The first two are tested in a VM with `tests/gkpc-vm.nix`. The last one needs the
-PC to run NixOS.
+PC to run NixOS. After a reboot of the VM, Android reached
+`game.clashroyaleapp.com:9339` without manual commands, also after a Docker
+restart. The game itself exits in the VM: its protection code throws an exception
+before it uses the network. The reason is unknown.
 
 - [x] Restore both `waydroid0` rules after every Docker restart.
 - [x] Keep the rules limited to outbound Waydroid traffic and established replies.
