@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  nvimSource,
   pkgs,
   ...
 }:
@@ -43,23 +42,19 @@ let
     yamlfmt
   ];
 
-  # Use the IntelliJ launcher and allow time for ktlint startup.
-  nvimConfig = pkgs.applyPatches {
-    name = "nvim-config";
-    src = nvimSource;
-    patches = [ ./nvim-kotlin.patch ];
-  };
+  checkout = "${config.home.homeDirectory}/dotfiles/configs/nvim";
+  # Keeps the plugins and history already stored under this app name.
+  standaloneName = "nvim-nix-trial";
 
   nvim = pkgs.writeShellScriptBin "nvim" ''
     export NVIM_NIX=1
     exec "${pkgs.neovim}/bin/nvim" "$@"
   '';
 
-  # Keeps the plugins and history already stored under this app name.
   standaloneNvim = pkgs.writeShellScript "gakawarstone-nvim" ''
-    export NVIM_APPNAME=nvim-nix-trial
+    export NVIM_APPNAME=${standaloneName}
     export PATH="${lib.makeBinPath languageTools}:$PATH"
-    exec "${nvim}/bin/nvim" -u "${nvimConfig}/init.lua" "$@"
+    exec "${nvim}/bin/nvim" "$@"
   '';
 
   profileNvim = pkgs.writeShellScript "gakawarstone-nvim" ''
@@ -68,18 +63,28 @@ let
   '';
 in
 {
-  # Arch has its own compiler and Git, and ~/.config/nvim there is a
-  # working checkout. Neither may be shadowed or replaced.
-  options.dotfiles.nvim.standalone = lib.mkEnableOption "Neovim with private tools and configuration";
+  # Arch has its own compiler and Git, which the language tools must not shadow.
+  # Its configuration is the editable checkout, so lazy.nvim can write the lockfile.
+  options.dotfiles.nvim.standalone = lib.mkEnableOption "Neovim with private tools and the editable configuration";
 
   config = lib.mkMerge [
     {
       home.file.".local/bin/nvim".source =
         if config.dotfiles.nvim.standalone then standaloneNvim else profileNvim;
     }
+    (lib.mkIf config.dotfiles.nvim.standalone {
+      xdg.configFile.${standaloneName}.source = config.lib.file.mkOutOfStoreSymlink checkout;
+      dotfiles.protectedFiles = [ ".config/${standaloneName}" ];
+      home.activation.checkNvimSource = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+        if [[ ! -f ${lib.escapeShellArg checkout}/init.lua ]]; then
+          errorEcho ${lib.escapeShellArg "nvim: local configuration source is missing: ${checkout}"}
+          exit 1
+        fi
+      '';
+    })
     (lib.mkIf (!config.dotfiles.nvim.standalone) {
       home.packages = [ nvim ] ++ baseTools ++ languageTools;
-      xdg.configFile."nvim".source = nvimConfig;
+      xdg.configFile."nvim".source = ../../../configs/nvim;
     })
   ];
 }

@@ -11,7 +11,18 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
+-- lazy.nvim rewrites its lockfile after each install and update. On the laptop
+-- this directory is in the read-only Nix store, so start from a fresh copy.
+local lockfile = vim.fn.stdpath("config") .. "/lazy-lock.json"
+if vim.uv.fs_stat(lockfile) and not vim.uv.fs_access(lockfile, "W") then
+	local lines = vim.fn.readfile(lockfile)
+	vim.fn.mkdir(vim.fn.stdpath("state"), "p")
+	lockfile = vim.fn.stdpath("state") .. "/lazy-lock.json"
+	vim.fn.writefile(lines, lockfile)
+end
+
 require("lazy").setup({
+	lockfile = lockfile,
 	spec = {
 		-- import your plugins
 		{ import = "plugins" },
