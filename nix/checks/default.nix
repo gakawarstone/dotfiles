@@ -145,13 +145,16 @@ let
             ../../configs/hyprland
             ../../configs/quickshell/.config/quickshell/scripts
             ../home/gws/services/docker-image-cleanup.py
+            ../home/gws/services/worktree-cleanup.py
             ../../packages/screen-time/screen-time.py
           ];
 
           nativeBuildInputs = [
             pkgs.bash
             pkgs.coreutils
+            pkgs.findutils
             pkgs.gawk
+            pkgs.git
             pkgs.jq
             pkgs.lua
             pkgs.media-spectrum
@@ -175,6 +178,7 @@ let
           python3 -B tests/test_screen.py
           python3 -B tests/test_screen_time.py
           python3 -B tests/test_toggle_theme.py
+          python3 -B tests/test_worktree_cleanup.py
           touch "$out"
         '';
 
