@@ -16,7 +16,8 @@ SHA256 = "a" * 64
 
 FAKE_NIX = """
 echo "$*" >> "$ROOT/nix.log"
-[[ ! -e $ROOT/slow ]] || { touch "$ROOT/building"; sleep 30; }
+# Ctrl-C while touch exits would be lost, so the shell creates the file itself.
+[[ ! -e $ROOT/slow ]] || { : > "$ROOT/building"; sleep 30; }
 [[ ! -e $ROOT/broken ]] || exit 1
 while (($#)); do
   case $1 in
