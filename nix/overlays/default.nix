@@ -57,6 +57,7 @@ let
     testgram = final.callPackage ../packages/testgram.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
     wordcraft = withHostNvidia (final.callPackage ../packages/wordcraft.nix { });
+    zen-browser = final.callPackage ../packages/zen-browser.nix { };
   };
 in
 localPackages
@@ -115,6 +116,10 @@ localPackages
           assert prev.lib.hasInfix smbd old.postPatch;
           prev.lib.replaceStrings [ smbd ] [ "" ] old.postPatch;
       });
+  # With its own QEMU, for the PC on NixOS.
+  quickemu-nixos = unstable.quickemu;
+  # The scene collections on the PC come from OBS 33.
+  obs-studio = unstable.obs-studio;
   # Encodes the picture for the iPad with the host's NVENC library.
   sunshine = withHostNvidia prev.sunshine;
   uxplay = withHostNvidia unstable.uxplay;
