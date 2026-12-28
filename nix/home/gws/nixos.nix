@@ -49,6 +49,7 @@
     backupFileExtension = "hm-bak";
     sharedModules = [
       inputs.gkstack.homeManagerModules.default
+      { dotfiles.sourceInfo = inputs.self.sourceInfo; }
     ];
   };
 

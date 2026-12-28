@@ -14,13 +14,19 @@ class ScreenTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.home = Path(self.tmp.name)
-        (self.home / "Images").mkdir()
+        self.tempdir = self.home / "temp files"
+        self.tempdir.mkdir()
         self.bin = self.home / "bin"
         self.bin.mkdir()
         self.bash = shutil.which("bash")
         self.assertIsNotNone(self.bash, "Bash is required")
         self.env = dict(os.environ, HOME=str(self.home), XDG_SESSION_TYPE="wayland",
+                        TMPDIR=str(self.tempdir), WAYLAND_DISPLAY="", SCREEN_FROZEN="",
                         PATH=f"{self.bin}:{os.environ['PATH']}", TEST_HOME=str(self.home))
+        self.command("xwd", 'printf new > "${@: -1}"')
+        self.command("import", 'printf new > "$1"')
+        self.command("convert", 'cat "$1" > "$2"')
+        self.command("xclip", '[[ "$*" == "-sel clipboard -t image/jpg" ]] && cat > "$TEST_HOME/clipboard"')
         self.command("slurp", 'printf "10 20 100 80 DP-1\\n"')
         self.command("grim", 'printf "%s\\n" "$*" > "$TEST_HOME/grim-args"; printf new > "${@: -1}"')
         self.command("wl-copy", 'cat > "$TEST_HOME/clipboard"')
@@ -43,8 +49,10 @@ class ScreenTests(unittest.TestCase):
 
     def run_screen(self, mode):
         (self.home / "freeze-pid").unlink(missing_ok=True)
-        return subprocess.run([self.bash, str(SCRIPT), mode], env=self.env,
-                              capture_output=True, text=True)
+        result = subprocess.run([self.bash, str(SCRIPT), mode], env=self.env,
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(list(self.tempdir.iterdir()), [])
+        return result
 
     def test_success_copies_new_screenshot(self):
         result = self.run_screen("area")
@@ -110,6 +118,7 @@ class ScreenTests(unittest.TestCase):
         self.assert_unfrozen()
 
     def test_cancellation_and_capture_failure_do_not_copy_old_screenshot(self):
+        (self.home / "Images").mkdir()
         (self.home / "Images/screenshot.png").write_text("old")
         self.command("slurp", "exit 1")
         self.assertNotEqual(self.run_screen("area").returncode, 0)
@@ -121,19 +130,58 @@ class ScreenTests(unittest.TestCase):
     def test_x11_failure_does_not_copy_old_screenshot(self):
         self.env.update(XDG_SESSION_TYPE="x11", WAYLAND_DISPLAY="")
         self.command("xwd", "exit 1")
-        self.command("xclip", 'cat > "$TEST_HOME/clipboard"')
+        (self.home / "Images").mkdir()
         (self.home / "Images/screenshot.jpg").write_text("old")
         self.assertNotEqual(self.run_screen("root").returncode, 0)
         self.assertFalse((self.home / "clipboard").exists())
 
-    def test_x11_success_copies_new_screenshot(self):
-        self.env.update(XDG_SESSION_TYPE="x11", WAYLAND_DISPLAY="")
-        self.command("xwd", 'printf source > "${@: -1}"')
-        self.command("convert", 'printf new > "$2"')
-        self.command("xclip", 'cat > "$TEST_HOME/clipboard"')
-        result = self.run_screen("root")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.home / "clipboard").read_text(), "new")
+    def test_clipboard_only_without_images_directory(self):
+        for session in ("wayland", "x11"):
+            self.env["XDG_SESSION_TYPE"] = session
+            for mode in ("root", "area"):
+                with self.subTest(session=session, mode=mode):
+                    clipboard = self.home / "clipboard"
+                    clipboard.unlink(missing_ok=True)
+                    result = self.run_screen(mode)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(clipboard.read_text(), "new")
+                    self.assertFalse((self.home / "Images").exists())
+
+    def test_overlapping_captures_keep_their_own_files(self):
+        images = self.home / "Images"
+        images.mkdir()
+        for suffix in ("png", "jpg", "xwd"):
+            (images / f"screenshot.{suffix}").write_text("old")
+        self.env.update(SCRIPT=str(SCRIPT), CAPTURE="")
+        for session, capture in (("wayland", "grim"), ("x11", "xwd")):
+            with self.subTest(session=session):
+                self.env["XDG_SESSION_TYPE"] = session
+                # Run a second capture before the first can read its image.
+                self.command(capture, '''
+                    path="${@: -1}"
+                    [[ "$path" == "$TMPDIR"/*/* ]] || exit 1
+                    printf %s "${CAPTURE:-outer}" > "$path" || exit 1
+                    if [[ -z "$CAPTURE" ]]; then
+                        CAPTURE=inner "$BASH" "$SCRIPT" root || exit 1
+                        [[ $(cat "$TEST_HOME/clipboard") == inner ]] || exit 1
+                    fi
+                ''')
+                result = self.run_screen("root")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual((self.home / "clipboard").read_text(), "outer")
+                for suffix in ("png", "jpg", "xwd"):
+                    self.assertEqual((images / f"screenshot.{suffix}").read_text(), "old")
+
+    def test_cleanup_after_conversion_or_clipboard_failure(self):
+        for session, command in (("wayland", "wl-copy"), ("x11", "xclip"), ("x11", "convert")):
+            with self.subTest(command=command):
+                self.env["XDG_SESSION_TYPE"] = session
+                fake = self.bin / command
+                original = fake.read_text()
+                self.command(command, 'printf partial > "$2"; exit 1' if command == "convert" else "exit 1")
+                self.assertNotEqual(self.run_screen("area").returncode, 0)
+                self.assertFalse((self.home / "clipboard").exists())
+                fake.write_text(original)
 
     def test_invalid_mode_fails(self):
         self.assertNotEqual(self.run_screen("other").returncode, 0)

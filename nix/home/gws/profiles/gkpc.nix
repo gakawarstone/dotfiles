@@ -16,7 +16,14 @@
     pkgs.quickemu-nixos
     pkgs.tgsend
     pkgs.xdg-utils
-    pkgs.zen-browser
+  ];
+
+  # These only change the laptop or the PC on Arch.
+  dotfiles.outdatedNotification.ignoredPaths = [
+    "nix/hosts/gklaptop/**"
+    "nix/hosts/vm/**"
+    "nix/home/gws/profiles/arch.nix"
+    "nix/home/gws/profiles/laptop.nix"
   ];
 
   home.file.".local/bin/webcam".source = ../../../../bins/webcam;

@@ -75,6 +75,7 @@
           inputs.gkstack.homeManagerModules.default
           inputs.sops-nix.homeManagerModules.sops
           ./nix/home/gws/profiles/arch.nix
+          { dotfiles.sourceInfo = self.sourceInfo; }
         ];
       };
       nixosConfigurations = {

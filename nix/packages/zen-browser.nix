@@ -1,6 +1,4 @@
-# The official build of Zen, which nixpkgs does not package. It follows the
-# recipe of firefox-bin. Take the hash of a new version from
-# nix store prefetch-file <url>.
+# The official build, prepared like firefox-bin in nixpkgs.
 {
   adwaita-icon-theme,
   alsa-lib,
@@ -18,9 +16,12 @@
   stdenv,
   wrapFirefox,
   wrapGAppsHook3,
+
+  version ? "1.28b",
+  hash ? "sha256-QMi/jKUCfew2/aqs9FW3c9GVdoXotcYg8vXD4VxZbaQ=",
 }:
+
 let
-  version = "1.28b";
   libName = "zen-${version}";
 
   unwrapped = stdenv.mkDerivation {
@@ -29,7 +30,7 @@ let
 
     src = fetchurl {
       url = "https://github.com/zen-browser/desktop/releases/download/${version}/zen.linux-x86_64.tar.xz";
-      hash = "sha256-QMi/jKUCfew2/aqs9FW3c9GVdoXotcYg8vXD4VxZbaQ=";
+      inherit hash;
     };
 
     nativeBuildInputs = [
@@ -50,27 +51,23 @@ let
       pciutils
     ];
     appendRunpaths = [ "${pipewire}/lib" ];
-    # Firefox processes its relocations from a fixed offset.
+    # Firefox processes relocations from a fixed offset itself.
     patchelfFlags = [ "--no-clobber-old-sections" ];
 
     installPhase = ''
       runHook preInstall
-      mkdir -p "$out/lib/${libName}" "$out/bin"
-      cp -r * "$out/lib/${libName}"
+      mkdir -p "$out/lib" "$out/bin"
+      cp -r . "$out/lib/${libName}"
       ln -s "$out/lib/${libName}/zen" "$out/bin/zen"
-      for size in 16 32 48 64 128; do
-        install -Dm444 "browser/chrome/icons/default/default$size.png" \
-          "$out/share/icons/hicolor/''${size}x$size/apps/zen.png"
-      done
       runHook postInstall
     '';
 
     passthru = {
       applicationName = "Zen Browser";
       binaryName = "zen";
+      inherit gtk3 libName;
       ffmpegSupport = true;
       gssSupport = true;
-      inherit gtk3 libName;
     };
 
     meta = {
@@ -79,14 +76,18 @@ let
       license = lib.licenses.mpl20;
       mainProgram = "zen";
       platforms = [ "x86_64-linux" ];
-      sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
+      sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
     };
   };
 in
-# The desktop entry is zen.desktop and the window class is zen, as on Arch.
-(wrapFirefox unwrapped { pname = "zen-browser"; }).overrideAttrs (old: {
-  # The session starts it with the command of the Arch package.
-  buildCommand = old.buildCommand + ''
-    ln -s zen "$out/bin/zen-browser"
-  '';
-})
+# The wrapper turns off profiles for each installation path. Zen would otherwise
+# start with an empty profile after every update, because its store path changes.
+wrapFirefox unwrapped {
+  pname = "zen-browser";
+  nameSuffix = "-browser";
+  # /etc/zen/policies/policies.json replaces these.
+  extraPolicies = {
+    DisableAppUpdate = true;
+    DefaultSerialGuardSetting = 3;
+  };
+}

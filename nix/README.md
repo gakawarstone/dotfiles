@@ -99,13 +99,14 @@ Run these commands from the repository root, `~/dotfiles`.
 | `make build` | Build this machine's configuration and create a `result` link in the repository root |
 | `make -C nix test CONFIGURATION=<host>` | Activate a host for the running system |
 | `make switch` | Show the package changes, activate the configuration and, on NixOS, update the boot default |
+| `make upgrade` | Fast-forward `master` from GitHub and run `make switch`. Stops with uncommitted changes, on another branch or with commits missing on GitHub |
 | `make rollback` | Show the package changes and activate the previous generation |
 | `make -C nix switch-install-bootloader CONFIGURATION=<host>` | Activate a host, explicitly install the bootloader, and update its boot default |
-| `make clean` | Clear Gradle, IntelliJ IDEA, npm, uv and Yarn caches for idle apps, delete old generations and optimize the Nix store |
+| `make clean` | Clear Gradle, IntelliJ IDEA, npm, uv and Yarn caches for idle apps, keep the current generation and one rollback, collect unused paths and optimize the Nix store |
 
 Old generations and unused Docker images also expire weekly, see [automatic cleanup](../docs/automatic-cleanup.md).
 
-`build`, `switch` and `rollback` work on both machines and
+`build`, `switch`, `rollback` and `clean` work on both machines and
 [choose the configuration](../scripts/detect-configuration.sh) themselves.
 `CONFIGURATION=<host>` overrides the choice, for example to build another host.
 `test` and `switch-install-bootloader` exist only for NixOS. With `DRY_RUN=1`,
@@ -197,10 +198,10 @@ model, and leaves the other settings alone.
 sends each recording to ChatGPT with the login of Codex, over the undocumented
 endpoint that Codex uses. If that fails, the local text is pasted.
 
-### Claude Code, Codex and T3 Code
+### Claude Code, Codex, T3 Code and Zen
 
-`claude`, `codex` and, on the laptop, `t3code` install their newest release when
-they start. The launcher in [auto-update](packages/auto-update) compares versions,
+`claude`, `codex`, `t3code` on the laptop and `zen-browser` on the PC install their
+newest release when they start. The launcher in [auto-update](packages/auto-update) compares versions,
 builds a newer release with Nix and then starts it.
 
 - In a terminal the program waits for the update. Ctrl-C skips it.
@@ -209,6 +210,8 @@ builds a newer release with Nix and then starts it.
 - Without a terminal, for example in T3 Code or a script, the installed version
   starts at once and the update runs in the background for the next start, at most
   once an hour.
+- Zen always starts at once. A notification says when the update is ready for the
+  next start or has failed.
 - If the check or the build fails, the installed version starts.
 
 T3 Code follows its nightly releases. Updates live outside the Home Manager
@@ -220,6 +223,25 @@ fallback, and they take over again once they are newer.
 Do not run `claude update` or the official installer. Both create a separate
 installation behind `~/.local/bin/claude`, which hides this launcher.
 `make check-overrides` finds it. On the PC, Home Manager owns that path.
+
+### Codex window
+
+The five-hour Codex limit window starts with the first request. On the PC,
+`codex-window.timer` checks every 10 minutes whether a window is running. Reading
+the limits costs no usage. If no window is running,
+[codex-window.py](home/gws/services/codex-window.py) sends one short request to
+`gpt-6-luna` with low effort and checks that the window has started.
+
+- It sends nothing if the weekly limit is used up or the limits are unknown.
+- It sends at most one request an hour. If a request fails, the service stays
+  failed until a window runs or the next request succeeds.
+- The limit belongs to the account, so the laptop does not need this timer.
+- The service uses the Codex version of this repository, not the newest release.
+
+```sh
+systemctl --user list-timers codex-window.timer
+journalctl --user --unit codex-window.service
+```
 
 ## Game library
 
@@ -274,11 +296,11 @@ checks below. `make check` checks formatting and evaluates the flake.
 | `fish-config` | `tests/check_fish.py` with Fish from Nix |
 | `mutable-config-targets` | All `tests/test_*_ownership.py` |
 | `thunderbird-policy` | `tests/test_thunderbird_policy.py` |
-| `machine-commands` | `tests/test_machine_commands.py` checks how `make` chooses a configuration and what it runs on NixOS. `tests/test_check_overrides.py` checks the scan for overrides. `tests/test_arch_packages.py` checks the pacman list and its comparison |
-| `desktop-config` | `nix/checks/desktop-config.nix` verifies both profiles, shared theme links and bundled widgets |
-| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_docker_image_cleanup.py`, `tests/test_lock.py`, `tests/test_media_spectrum.py`, `tests/test_screen.py`, `tests/test_screen_time.py`, `tests/test_toggle_theme.py`, `tests/test_worktree_cleanup.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
+| `machine-commands` | `tests/test_machine_commands.py` checks how `make` chooses a configuration and what it runs on NixOS. `tests/test_check_overrides.py` checks the scan for overrides. `tests/test_arch_packages.py` checks the pacman list and its comparison. `tests/test_upgrade.py` checks when `make upgrade` stops |
+| `desktop-config` | `nix/checks/desktop-config.nix` verifies both profiles, shared web apps, theme links and bundled widgets |
+| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_codex_usage.py`, `tests/test_ps5_pro.py`, `tests/test_codex_window.py`, `tests/test_lock.py`, `tests/test_media_spectrum.py`, `tests/test_outdated_notification.py`, `tests/test_screen.py`, `tests/test_screen_time.py`, `tests/test_toggle_theme.py`, `tests/test_worktree_cleanup.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
 | `auto-update` | `tests/test_auto_update.py` |
-| `local-models` | `tests/test_download_models.py` |
+| `local-models` | `tests/test_download_models.py`, `tests/test_local_qwen_server.py` |
 | `sunshine-config-sync` | `tests/test_sunshine_config_sync.py` |
 
 Build an individual check by name for a focused run.

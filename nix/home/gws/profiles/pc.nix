@@ -9,6 +9,7 @@
     ../arch-ps5.nix
     ../arch-xdg-links.nix
     ../services/arch-sunshine.nix
+    ../services/codex-window.nix
     ../services/energy-meter.nix
     ../apps/arch-pi.nix
     ../apps/portproton.nix

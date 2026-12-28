@@ -4,7 +4,9 @@
 # The output has screenshots. The VM has no NVIDIA card, Bluetooth or second monitor.
 let
   flake = builtins.getFlake (toString ../.);
-  inherit (flake) inputs;
+  inputs = flake.inputs // {
+    self = flake;
+  };
   inherit (inputs.nixpkgs) lib;
   pkgs = import inputs.nixpkgs {
     system = "x86_64-linux";
