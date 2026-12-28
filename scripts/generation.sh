@@ -74,7 +74,8 @@ previous_generation() {
 
 reload_quickshell() {
     if [[ -n ${WAYLAND_DISPLAY:-} ]] && qs list --json | grep -q '"pid"'; then
-        qs kill && qs --daemonize
+        # A daemon still belongs to the calling terminal or agent's systemd scope.
+        qs kill && systemd-run --user --collect --service-type=exec --property=Restart=on-failure "$(command -v qs)" --no-duplicate
     fi
 }
 

@@ -3,4 +3,6 @@ pkgs: with pkgs; [
   font-awesome
   corefonts
   helvetica-255
+  # Chinese, Japanese and Korean.
+  noto-fonts-cjk-sans
 ]

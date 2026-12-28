@@ -11,6 +11,7 @@ The same commands work on both machines. Run them from the repository root.
 | `make bootstrap` | Set up a clean Arch Linux |
 | `make build` | Build the configuration without applying it |
 | `make switch` | Show which packages are added, updated and removed, then apply |
+| `make upgrade` | Fast-forward `master` from GitHub, then `make switch`. Stops on local changes |
 | `make rollback` | Return to the previous generation, also showing the changes |
 
 They choose the configuration from `/etc/os-release` and, on NixOS, the
@@ -58,10 +59,14 @@ files in `~/dotfiles`.
    present. The setup then enables flakes in `/etc/nix/nix.conf` and applies the
    profile. Running it again only does what is missing.
 
-   Existing files are never replaced. If one is in the way, activation stops
+   Setup replaces the stock Arch swaylock PAM rules to allow
+   [unlimited password attempts at the lock screen](docs/idle-lock.md#password-attempts-on-arch).
+   Custom PAM rules stop setup and stay untouched.
+
+   Home Manager preserves existing user files. If one is in the way, activation stops
    before changing anything and names it. Move the file aside and run the
-   command again. The only files it edits are the settings of Claude Code and
-   Codex, where it [sets the shared keys](nix/docs/dotfiles.md) and keeps the rest.
+   command again. The only files it edits are the settings of Claude Code,
+   Codex and Pi, where it [sets the shared keys](nix/docs/dotfiles.md) and keeps the rest.
 
    No secrets are needed. If the SOPS key is missing, the setup says how to
    restore it. Until then WakaTime, tgsend and GitLab have no credentials, and Git
@@ -77,20 +82,25 @@ files in `~/dotfiles`.
 
    | Name | Installs |
    | --- | --- |
+   | `system` | All [pacman packages of the work PC](scripts/arch-packages.txt), with the NVIDIA driver. Needs multilib |
    | `desktop` | Hyprland, Quickshell and other parts of the session |
    | `orbit` | SDDM with the Orbit login screen, after `desktop` |
    | `thunderbird-policy` | Catppuccin theme for Thunderbird |
    | `zen-policy` | [Extensions and settings for Zen](configs/zen/readme.md) |
    | `ps5-pro`, `ps5-framegen`, `ps5-games` | [PS5 streaming](configs/ps5-pro/README.md) |
    | `ipad-screen` | [iPad as a screen](configs/sunshine-ipad/README.md), from inside Hyprland |
+   | `energy-meter` | Access to the CPU energy counter for [Energy Meter](nix/docs/energy-meter.md) |
+   | `split-dns` | Only university names use the DNS servers of the [HSFL VPN](nix/docs/hsflensburg.md) |
 
-4. **Install the remaining apps.** The profile expects Zen, Thunderbird, and
-   Telegram in `~/.local/opt/Telegram`, but does not install them. Then log in
-   again.
+4. **Install the remaining apps.** The profile expects Zen and Thunderbird, but does not
+   install them. Then log in again.
 
-Apply later changes with `make switch`.
+Apply later changes with `make switch`, or fetch and apply them with `make upgrade`.
+A [daily notification](docs/outdated-notification.md) says when the machine is behind `master`.
 
-Programs come from Nix where that works on Arch. These stay in pacman:
+Programs come from Nix where that works on Arch. The rest of the work PC is in
+[`scripts/arch-packages.txt`](scripts/arch-packages.txt). `make check-packages`
+shows what the list and the system do not share. The desktop needs these from pacman:
 
 | Packages | Reason |
 | --- | --- |
@@ -99,7 +109,10 @@ Programs come from Nix where that works on Arch. These stay in pacman:
 | `quickshell`, `qt6-5compat`, `python`, `python-pillow`, `libpulse` | Quickshell needs the system's GPU driver, and the panel runs the system Python and `parec` |
 | `wofi` | The Nix version passes its library paths to every program it starts |
 | `flatpak`, `sddm` | Need system services |
-| `dolphin`, `brightnessctl` | Not tested from Nix on Arch yet |
+| `yad`, `cabextract`, `perl-image-exiftool`, `mesa-utils`, `vulkan-tools`, `lib32-gnutls` | PortProton in `~/PortProton` runs the system's programs and 32-bit libraries |
+| `steam-devices` | Its udev rule lets Sunshine send touch and keyboard input from the iPad |
+| `gvfs` | Runs the trash, network folders and phones for Nautilus from Nix |
+| `brightnessctl` | Not tested from Nix on Arch yet |
 
 A pacman copy of a program that now comes from Nix does no harm, because the Nix
 profile comes first in `PATH`. Before removing one, check that no other package
@@ -137,6 +150,7 @@ profile on first launch. See the [Zen setup](configs/zen/readme.md).
 
 - Add an application config under `configs/` and connect it through a Home Manager module.
 - Add a personal command under `bins/` and install it through a Home Manager module.
+- Run `make check-overrides` to find links and programs in the home directory that bypass this repository.
 - Use [`scripts/clean.sh`](scripts/clean.sh) for Nix garbage collection.
 - See the [test commands](nix/README.md#tests) for flake checks and local scenarios.
 

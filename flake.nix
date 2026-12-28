@@ -8,10 +8,6 @@
     # Keep Java 24 available for projects that require it after its removal.
     nixpkgs-java24.url = "github:nixos/nixpkgs/nixos-25.05";
     sops-nix.url = "github:Mic92/sops-nix";
-    nvim = {
-      url = "github:gakawarstone/nvim";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     gkstack.url = "github:gakawarstone/gkstack";
     blood-nix = {
       url = "github:grisetio/blood-nix";
@@ -75,13 +71,11 @@
       };
       homeConfigurations."gws@arch" = inputs.home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
-        extraSpecialArgs = {
-          nvimSource = inputs.nvim;
-        };
         modules = [
           inputs.gkstack.homeManagerModules.default
           inputs.sops-nix.homeManagerModules.sops
           ./nix/home/gws/profiles/arch.nix
+          { dotfiles.sourceInfo = self.sourceInfo; }
         ];
       };
       nixosConfigurations = {
