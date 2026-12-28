@@ -10,3 +10,6 @@ fonts/
 /.tasks/ps5-notifications/
 /.tasks/t3-notifications/
 /.tasks/zamay-notifications/
+# Links created by make build and nix build
+/result
+/result-*

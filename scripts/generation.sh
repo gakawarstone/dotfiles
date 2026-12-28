@@ -72,11 +72,21 @@ previous_generation() {
     printf '%s' "$best"
 }
 
+panel_runs() { qs list --json | grep -q '"pid"'; }
+
 reload_quickshell() {
-    if [[ -n ${WAYLAND_DISPLAY:-} ]] && qs list --json | grep -q '"pid"'; then
-        # A daemon still belongs to the calling terminal or agent's systemd scope.
-        qs kill && systemd-run --user --collect --service-type=exec --property=Restart=on-failure "$(command -v qs)" --no-duplicate
-    fi
+    [[ -n ${WAYLAND_DISPLAY:-} ]] && panel_runs || return 0
+    qs kill
+    # With --no-duplicate, a new panel exits if the old one is still stopping.
+    for _ in {1..50}; do
+        if ! panel_runs; then
+            # A daemon still belongs to the calling terminal or agent's systemd scope.
+            systemd-run --user --collect --service-type=exec --property=Restart=on-failure "$(command -v qs)" --no-duplicate
+            return
+        fi
+        sleep 0.1
+    done
+    fail 'The configuration is active, but the old panel did not stop. Restart it with: qs kill; qs -d'
 }
 
 # Home Manager would list every link it creates, so keep only the outcome of its
