@@ -22,10 +22,16 @@ case "$1" in
         ;;
 esac
 
-kwriteconfig6 --file okularrc --group UiSettings --key ColorScheme "$scheme"
-kwriteconfig6 --file okularpartrc --group Document --key ChangeColors true
-kwriteconfig6 --file okularpartrc --group Document --key RenderMode Recolor
-kwriteconfig6 --file okularpartrc --group 'Dlg Accessibility' --key RecolorForeground "$foreground"
-kwriteconfig6 --file okularpartrc --group 'Dlg Accessibility' --key RecolorBackground "$background"
-kwriteconfig6 --file okularpartrc --group PageView --key UseCustomBackgroundColor true
-kwriteconfig6 --file okularpartrc --group PageView --key BackgroundColor "$surround"
+status=0
+write_config() {
+    kwriteconfig6 "$@" || status=1
+}
+
+write_config --file okularrc --group UiSettings --key ColorScheme "$scheme"
+write_config --file okularpartrc --group Document --key ChangeColors true
+write_config --file okularpartrc --group Document --key RenderMode Recolor
+write_config --file okularpartrc --group 'Dlg Accessibility' --key RecolorForeground "$foreground"
+write_config --file okularpartrc --group 'Dlg Accessibility' --key RecolorBackground "$background"
+write_config --file okularpartrc --group PageView --key UseCustomBackgroundColor true
+write_config --file okularpartrc --group PageView --key BackgroundColor "$surround"
+exit "$status"

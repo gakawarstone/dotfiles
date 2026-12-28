@@ -10,8 +10,7 @@ it is missing. Existing options stay available under **Help → Edit Custom VM
 Options**. To apply the two settings to an existing file, add them there and
 remove any `-Dawt.toolkit.name=XToolkit` override. Restart IDEA afterwards.
 
-For an installation that uses `IntelliJIdea2026.2`, the `idea` directory can
-also be installed with `stow -d ~/dotfiles/configs -t ~ idea`.
+Installations that use `IntelliJIdea2026.2` need the same file in that directory.
 
 See [JetBrains' explanation of window decorations](https://support.jetbrains.com/hc/en-us/articles/40254552079634-Why-window-control-buttons-in-IDE-look-or-placed-differently-from-other-Linux-applications)
 and [how IDEA selects Wayland](https://support.jetbrains.com/hc/en-us/articles/40248905603986-Linux-how-to-turn-on-off-native-Wayland-mode).

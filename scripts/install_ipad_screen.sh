@@ -16,7 +16,7 @@ if [[ "${1:-}" != --configure-only ]]; then
     }
     # steam-devices gives the desktop user access to /dev/uinput, which
     # Sunshine needs for touch and keyboard input.
-    sudo pacman -S --needed jq steam-devices
+    sudo pacman -S --needed steam-devices
 fi
 
 mkdir -p "$HOME/.local/bin" "$config_dir/credentials"
