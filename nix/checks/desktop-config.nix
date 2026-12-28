@@ -14,6 +14,9 @@ let
       hypr = profile.xdg.configFile.hypr.source;
       shell = profile.xdg.configFile.quickshell.source;
     in
+    assert profile.xdg.dataFile."applications/chatgpt-web.desktop".enable;
+    assert profile.xdg.dataFile."applications/chatgpt-your-dot.desktop".enable;
+    assert profile.xdg.dataFile."applications/tldraw-web.desktop".enable;
     ''
       sed -n '/^\[Default Applications\]$/,/^\[/p' ${mime} > defaults
       grep -Fxq 'x-scheme-handler/https=${browser}' defaults

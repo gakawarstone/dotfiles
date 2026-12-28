@@ -178,6 +178,7 @@ let
           python3 -B tests/test_game_library.py ${archConfig."dotfiles/games.json".source}
           python3 -B configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py
           python3 -B configs/quickshell/.config/quickshell/scripts/test_claude_usage.py
+          python3 -B tests/test_codex_usage.py
           python3 -B tests/test_hyprland_autostart.py
           python3 -B tests/test_dictation_engine.py
           python3 -B tests/test_codex_window.py
@@ -185,6 +186,7 @@ let
           HYPRIDLE_CONF=${hosts.gklaptop.config.home-manager.users.gws.dotfiles.idle.configFile} python3 -B tests/test_lock.py
           python3 -B tests/test_media_spectrum.py
           python3 -B tests/test_outdated_notification.py
+          python3 -B tests/test_ps5_pro.py
           python3 -B tests/test_screen.py
           python3 -B tests/test_screen_time.py
           python3 -B tests/test_toggle_theme.py

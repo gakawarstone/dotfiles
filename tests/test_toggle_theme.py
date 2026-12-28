@@ -225,6 +225,21 @@ while [ -f "{marker}" ]; do sleep 0.1; done
             time.sleep(0.1)
         self.assertTrue(marker.exists())
 
+    def test_stuck_panel_does_not_get_a_duplicate(self):
+        (self.shell / "shell.qml").touch()
+        self.command(self.bin / "sleep", "exit 0")
+        self.command(self.bin / "qs", """
+            case "$1" in
+                list) echo '[{"id":"stuck"}]' ;;
+                kill) exit 0 ;;
+                *) echo started > "$HOME/duplicate" ;;
+            esac
+        """)
+        result = self.run_toggle()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"did not stop", result.stderr)
+        self.assertFalse((Path(self.env["HOME"]) / "duplicate").exists())
+
     def test_waits_for_the_running_panels_to_exit_before_restarting(self):
         calls = self.bin / 'calls'
         polls = self.bin / 'polls'
