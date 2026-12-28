@@ -28,10 +28,8 @@ and the [tests](../nix/README.md#tests).
   and the [Arch packages](../Makefile) when required.
 - Add local packages to `localPackages` in [the overlay](../nix/overlays/default.nix).
   The flake exports and checks that set automatically.
-- The `nvim` flake input pins the editor configuration. Both profiles
-  apply [the Kotlin patch](../nix/home/gws/editor.nix). On Arch the `nvim` launcher
-  loads that configuration from the Nix store with its own language tools, and
-  leaves the editable checkout in `~/.config/nvim` alone.
+- [Neovim](../configs/nvim/README.md) uses the same files and plugin versions on both
+  machines. Arch links to the editable checkout, the laptop to the Nix store.
 - Add command-line tools to [the shared list](../nix/home/gws/cli-tools.nix). On
   Arch, copies in `~/.npm-global`, `~/.bun`, `~/.cargo` and `~/.local/bin` come
   first in `PATH` and hide the Nix versions until they are removed.
