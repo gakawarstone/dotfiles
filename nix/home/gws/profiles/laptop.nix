@@ -8,7 +8,7 @@
     ../fish.nix
     ../services/energy-meter.nix
     ../ssh.nix
-    ../desktop/laptop-commands.nix
+    ../desktop/nixos-commands.nix
     ../services/activitywatch.nix
   ];
 

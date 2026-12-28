@@ -72,7 +72,8 @@ let
             "steam://rungameid/${game.steamAppId}"
           ]
         else if isProton then
-          [
+          config.dotfiles.portProton.runner
+          ++ [
             start
             game.portProton
           ]
@@ -139,9 +140,15 @@ let
   rendered = map render games;
 in
 {
-  home.packages = [ (pkgs.linkFarm "game-shortcuts" (map (g: g.desktop) rendered)) ];
-  xdg.configFile."dotfiles/games.json".text = builtins.toJSON (map (g: g.entry) rendered);
-  xdg.configFile."dotfiles/game-rules.lua".text = lib.concatMapStringsSep "\n" (
+  options.dotfiles.portProton.runner = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    default = [ ];
+    description = "Command that starts PortProton's scripts. NixOS needs an FHS environment.";
+  };
+
+  config.home.packages = [ (pkgs.linkFarm "game-shortcuts" (map (g: g.desktop) rendered)) ];
+  config.xdg.configFile."dotfiles/games.json".text = builtins.toJSON (map (g: g.entry) rendered);
+  config.xdg.configFile."dotfiles/game-rules.lua".text = lib.concatMapStringsSep "\n" (
     g: g.rules or ""
   ) games;
 }

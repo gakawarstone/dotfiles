@@ -50,10 +50,9 @@
     sharedModules = [
       inputs.gkstack.homeManagerModules.default
     ];
-    users.gws = import ./profiles/laptop.nix;
   };
 
-  # The laptop has Neovim through Home Manager; other hosts keep the Vim default.
+  # Home Manager installs Neovim. The VM keeps the Vim default.
   environment.variables = {
     EDITOR = "nvim";
     VISUAL = "nvim";

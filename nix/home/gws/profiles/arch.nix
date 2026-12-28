@@ -15,7 +15,7 @@
     ../services/energy-meter.nix
     ../apps/arch-claude.nix
     ../apps/arch-pi.nix
-    ../apps/arch-portproton.nix
+    ../apps/portproton.nix
     ../apps/arch-telegram.nix
     ../apps/arch-zen.nix
     ../idea-plugins.nix
