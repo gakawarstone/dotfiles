@@ -15,6 +15,7 @@
     ../services/codex-window.nix
     ../services/energy-meter.nix
     ../apps/arch-claude.nix
+    ../apps/arch-handy.nix
     ../apps/arch-pi.nix
     ../apps/arch-portproton.nix
     ../apps/arch-telegram.nix

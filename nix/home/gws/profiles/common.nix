@@ -7,7 +7,6 @@ in
     ../lib/merged-settings.nix
     ../lib/protected-files.nix
     ../apps/configs.nix
-    ../apps/handy.nix
     ../apps/mpv.nix
     ../apps/opencode.nix
     ../apps/pi.nix
