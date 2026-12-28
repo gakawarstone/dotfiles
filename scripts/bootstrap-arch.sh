@@ -17,14 +17,15 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 # Parts of the session that depend on the system's GPU driver, portals or
 # libraries. Home Manager installs the rest, such as Foot and Grim.
 desktop_packages=(
-    hyprland hyprpaper quickshell qt6-5compat wofi dolphin brightnessctl
+    hyprland hyprpaper quickshell qt6-5compat wofi gvfs brightnessctl
     xdg-desktop-portal-hyprland
 )
 
 # Optional installers in the order they run. Each needs sudo, a device or a
 # manual step, so none of them runs unless it is named.
-installers=(desktop orbit thunderbird-policy zen-policy ps5-pro ps5-framegen ps5-games ipad-screen energy-meter)
+installers=(system desktop orbit thunderbird-policy zen-policy ps5-pro ps5-framegen ps5-games ipad-screen energy-meter split-dns)
 declare -A about=(
+    [system]="All pacman packages of the work PC, with the NVIDIA driver (sudo)"
     [desktop]="Hyprland, Quickshell and other parts of the session (sudo)"
     [orbit]="SDDM login screen, enabled at boot (sudo, after desktop)"
     [thunderbird-policy]="Catppuccin theme for Thunderbird (sudo)"
@@ -32,12 +33,14 @@ declare -A about=(
     [ps5-pro]="Chiaki-ng from Flatpak, then pair the PS5 (sudo for ddcutil)"
     [ps5-framegen]="Chiaki-ng with frame generation, built from source"
     [ps5-games]="PS5 game shortcuts, need ps5-framegen (sudo for ImageMagick)"
-    [ipad-screen]="Sunshine for the iPad, then pair it, inside Hyprland (sudo)"
+    [ipad-screen]="iPad as a screen, then pair it, inside Hyprland (sudo)"
     [energy-meter]="Access to the CPU energy counter for Energy Meter (sudo)"
+    [split-dns]="Only university names use the DNS servers of the HSFL VPN (sudo)"
 )
 
 is_installed() {
     case $1 in
+        system) bash scripts/arch-packages.sh list | xargs pacman -T > /dev/null ;;
         desktop) pacman -T "${desktop_packages[@]}" > /dev/null ;;
         orbit) [[ -e /etc/sddm.conf.d/90-orbit.conf ]] ;;
         thunderbird-policy) [[ -e /etc/thunderbird/policies/policies.json ]] ;;
@@ -45,14 +48,16 @@ is_installed() {
         ps5-pro) flatpak info --user io.github.streetpea.Chiaki4deck &> /dev/null && pacman -Q ddcutil &> /dev/null ;;
         ps5-framegen) [[ -x $HOME/.local/opt/chiaki-ng-framegen/chiaki ]] ;;
         ps5-games) [[ -e $HOME/.local/bin/ps5-game ]] ;;
-        ipad-screen) pacman -Q sunshine &> /dev/null ;;
+        ipad-screen) [[ -e $HOME/.config/sunshine-ipad/sunshine_state.json ]] ;;
         energy-meter) [[ -e /etc/udev/rules.d/99-omarchy-energy-rapl.rules ]] ;;
+        split-dns) [[ $(readlink -f /etc/resolv.conf) == /run/systemd/resolve/stub-resolv.conf ]] ;;
     esac
 }
 
 # Runs with set -e disabled, so chain dependent commands with &&.
 run_installer() {
     case $1 in
+        system) install_system ;;
         desktop) install_packages "${desktop_packages[@]}" ;;
         orbit) sudo bash scripts/install-orbit.sh ;;
         thunderbird-policy)
@@ -73,7 +78,23 @@ run_installer() {
             ;;
         ipad-screen) bash scripts/install_ipad_screen.sh ;;
         energy-meter) bash packages/energy-meter/install.sh ;;
+        split-dns) sudo bash scripts/install_split_dns.sh ;;
     esac
+}
+
+# The list describes the work PC. It does not set up the bootloader or services.
+install_system() {
+    local packages
+    # Steam and the 32-bit libraries come from multilib, which Arch disables.
+    if ! pacman-conf --repo-list | grep -qx multilib; then
+        printf 'Enable the multilib repository in /etc/pacman.conf first.\n' >&2
+        return 1
+    fi
+    mapfile -t packages < <(bash scripts/arch-packages.sh list)
+    # Without the explicit mark, removing another package could take these along.
+    install_packages "${packages[@]}" &&
+        sudo pacman -D --asexplicit "${packages[@]}" > /dev/null &&
+        printf 'Install these from the AUR with yay: %s\n' "$(bash scripts/arch-packages.sh aur | xargs)"
 }
 
 install_packages() {

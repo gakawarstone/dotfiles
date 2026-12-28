@@ -104,16 +104,21 @@ let
       pkgs.runCommand "machine-commands"
         {
           src = sourceFor [
+            ../../tests/test_arch_packages.py
             ../../tests/test_check_overrides.py
             ../../tests/test_machine_commands.py
+            ../../tests/test_upgrade.py
             ../../Makefile
             ../Makefile
             ../hosts
             ../modules/system/base.nix
+            ../../scripts/arch-packages.sh
+            ../../scripts/arch-packages.txt
             ../../scripts/check-overrides.sh
             ../../scripts/check-telegram.py
             ../../scripts/detect-configuration.sh
             ../../scripts/generation.sh
+            ../../scripts/upgrade.sh
           ];
 
           nativeBuildInputs = [
@@ -128,7 +133,9 @@ let
         }
         ''
           python3 -B "$src"/tests/test_machine_commands.py
+          python3 -B "$src"/tests/test_arch_packages.py
           python3 -B "$src"/tests/test_check_overrides.py
+          python3 -B "$src"/tests/test_upgrade.py
           touch "$out"
         '';
 
@@ -140,17 +147,23 @@ let
             ../../bins
             ../../configs/hyprland
             ../../configs/quickshell/.config/quickshell/scripts
+            ../home/gws/services/codex-window.py
             ../home/gws/services/docker-image-cleanup.py
+            ../home/gws/services/outdated-notification.py
+            ../home/gws/services/worktree-cleanup.py
             ../../packages/screen-time/screen-time.py
           ];
 
           nativeBuildInputs = [
             pkgs.bash
             pkgs.coreutils
+            pkgs.findutils
             pkgs.gawk
+            pkgs.git
             pkgs.jq
             pkgs.lua
             pkgs.media-spectrum
+            pkgs.procps
             pkgs.screen-time
             quickshell.python
             pkgs.util-linux
@@ -165,12 +178,15 @@ let
           python3 -B configs/quickshell/.config/quickshell/scripts/test_claude_usage.py
           python3 -B tests/test_hyprland_autostart.py
           python3 -B tests/test_dictation_engine.py
+          python3 -B tests/test_codex_window.py
           python3 -B tests/test_docker_image_cleanup.py
-          python3 -B tests/test_lock.py
+          HYPRIDLE_CONF=${hosts.gklaptop.config.home-manager.users.gws.dotfiles.idle.configFile} python3 -B tests/test_lock.py
           python3 -B tests/test_media_spectrum.py
+          python3 -B tests/test_outdated_notification.py
           python3 -B tests/test_screen.py
           python3 -B tests/test_screen_time.py
           python3 -B tests/test_toggle_theme.py
+          python3 -B tests/test_worktree_cleanup.py
           touch "$out"
         '';
 

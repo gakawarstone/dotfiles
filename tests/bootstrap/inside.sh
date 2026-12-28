@@ -55,6 +55,7 @@ systemctl is-active --quiet nix-daemon.service
 systemctl --user is-active --quiet nix-gc.timer
 [[ $(readlink -f ~/.config/starship.toml) == /nix/store/* ]] || fail "starship.toml is not managed"
 [[ $(readlink -f ~/.config/hypr/hyprland.lua) == ~/dotfiles/* ]] || fail "Hyprland files are not editable"
+[[ $(readlink -f ~/.config/nvim-nix-trial/init.lua) == ~/dotfiles/* ]] || fail "Neovim files are not editable"
 [[ $(readlink ~/.local/state/dotfiles-theme/current) == mocha ]] || fail "no default theme"
 bash -lc 'command -v starship' | grep -q nix-profile || fail "the login shell does not find the profile"
 

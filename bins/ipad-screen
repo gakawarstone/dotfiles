@@ -29,7 +29,7 @@ remove_screen() {
 
 case "${1:-status}" in
     on)
-        command -v sunshine >/dev/null || fail "Install first: bash ~/dotfiles/scripts/install_ipad_screen.sh"
+        command -v sunshine >/dev/null || fail "Sunshine comes from Nix. Run make switch in ~/dotfiles first."
         [[ -r "$config_dir/sunshine.conf" && -r "$lua_config" ]] || fail "Run install_ipad_screen.sh first."
         [[ -n "${WAYLAND_DISPLAY:-}" ]] || fail "Run this command inside your Hyprland session."
         lua_path=$(jq -nr --arg path "$lua_config" '$path | @json')

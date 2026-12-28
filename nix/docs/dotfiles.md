@@ -7,14 +7,11 @@ from the active Home Manager generation. Edit their sources in the repository
 and apply a new generation to use the changes. Start a fresh graphical session
 so running applications load the new files.
 
-`nix/home/gws/editor.nix` patches the pinned Neovim source to select the official
-JetBrains Kotlin server installed by Nix and give ktlint a 10-second formatting
-timeout for JVM startup. Other filetypes keep the 500 ms save timeout. Running
-`make -C nix switch` from the repository root includes these changes without
-overriding the input to a local checkout.
-Remove `nix/home/gws/nvim-kotlin.patch` and the source override when the `nvim` input
-is updated to a revision that includes these changes. Completion remains manual:
-press `Ctrl-Space` in insert mode to show suggestions.
+[Neovim](../../configs/nvim/README.md) also comes from the active generation. For
+Kotlin it starts the official JetBrains server installed by Nix and gives ktlint
+a 10-second formatting timeout for JVM startup. Other filetypes keep the 500 ms
+save timeout. Completion is manual: press `Ctrl-Space` in insert mode to show
+suggestions.
 
 The Kotlin server runs on Java 25, while its Gradle importer defaults to a
 Nix-provided Java 21 so it works with Gradle 8 projects and avoids incompatible
@@ -195,14 +192,14 @@ profile defaults there. Yazi keeps its own opening rules.
 
 | Type | Arch | NixOS laptop |
 | --- | --- | --- |
-| Web | Zen, Vivaldi for about and unknown | Helium |
+| Web and SVG | Zen | Helium |
 | Mail links and `.eml` files | MailCraft | MailCraft |
 | Message links (`mid:`) | Thunderbird | Thunderbird |
-| Plain text | Existing Neovim launcher | Neovim in Foot |
+| Plain text | Neovim in Foot | Neovim in Foot |
 | PDF | Okular | Zathura |
 | JPEG and PNG | PhotoCraft | feh |
-| MP4 and Matroska | mpv | mpv |
-| WebM | Firefox | mpv |
+| MP4, Matroska and WebM | mpv | mpv |
+| MP3, FLAC, OGG, M4A and WAV | Gapless | Gapless |
 
 The old Arch file had no explicit video or image entries. The mappings capture
 the installed XDG choices, including PhotoCraft for images. The laptop
