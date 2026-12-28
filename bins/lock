@@ -13,7 +13,8 @@ swaylock=/usr/bin/swaylock
 exec {guard}>"${XDG_RUNTIME_DIR:?}/dotfiles-lock.guard"
 flock "$guard"
 
-if pgrep -u "$UID" -x swaylock >/dev/null; then
+# NixOS wraps swaylock, and the kernel cuts ".swaylock-wrapped" to 15 characters.
+if pgrep -u "$UID" -x 'swaylock|[.]swaylock-wrapp' >/dev/null; then
     exit 0
 fi
 
