@@ -213,6 +213,18 @@ while [ -f "{marker}" ]; do sleep 0.1; done
         self.assertEqual(self.run_toggle().returncode, 0)
         self.assertEqual(self.current.readlink(), Path("mocha"))
 
+    def test_starts_hyprpaper_that_exits_before_the_kill(self):
+        marker = self.bin / "wallpaper-started"
+        self.command(self.bin / "pgrep", '[ "$4" = hyprpaper ]')
+        self.command(self.bin / "pkill", "exit 1")
+        self.command(self.bin / "hyprpaper", f'echo started > "{marker}"')
+        self.assertIn(b"hyprpaper", self.run_toggle().stderr)
+        for _ in range(50):
+            if marker.exists():
+                break
+            time.sleep(0.1)
+        self.assertTrue(marker.exists())
+
     def test_waits_for_the_running_panels_to_exit_before_restarting(self):
         calls = self.bin / 'calls'
         polls = self.bin / 'polls'
