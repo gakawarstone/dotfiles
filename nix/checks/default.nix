@@ -147,6 +147,7 @@ let
             ../../bins
             ../../configs/hyprland
             ../../configs/quickshell/.config/quickshell/scripts
+            ../home/gws/services/codex-window.py
             ../home/gws/services/docker-image-cleanup.py
             ../home/gws/services/outdated-notification.py
             ../home/gws/services/worktree-cleanup.py
@@ -177,6 +178,7 @@ let
           python3 -B configs/quickshell/.config/quickshell/scripts/test_claude_usage.py
           python3 -B tests/test_hyprland_autostart.py
           python3 -B tests/test_dictation_engine.py
+          python3 -B tests/test_codex_window.py
           python3 -B tests/test_docker_image_cleanup.py
           HYPRIDLE_CONF=${hosts.gklaptop.config.home-manager.users.gws.dotfiles.idle.configFile} python3 -B tests/test_lock.py
           python3 -B tests/test_media_spectrum.py

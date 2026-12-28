@@ -221,6 +221,25 @@ Do not run `claude update` or the official installer. Both create a separate
 installation behind `~/.local/bin/claude`, which hides this launcher.
 `make check-overrides` finds it. On the PC, Home Manager owns that path.
 
+### Codex window
+
+The five-hour Codex limit window starts with the first request. On the PC,
+`codex-window.timer` checks every 10 minutes whether a window is running. Reading
+the limits costs no usage. If no window is running,
+[codex-window.py](home/gws/services/codex-window.py) sends one short request to
+`gpt-6-luna` with low effort and checks that the window has started.
+
+- It sends nothing if the weekly limit is used up or the limits are unknown.
+- It sends at most one request an hour. If a request fails, the service stays
+  failed until a window runs or the next request succeeds.
+- The limit belongs to the account, so the laptop does not need this timer.
+- The service uses the Codex version of this repository, not the newest release.
+
+```sh
+systemctl --user list-timers codex-window.timer
+journalctl --user --unit codex-window.service
+```
+
 ## Game library
 
 Edit the shared list in [games.nix](home/gws/desktop/games.nix) and rebuild the
@@ -276,7 +295,7 @@ checks below. `make check` checks formatting and evaluates the flake.
 | `thunderbird-policy` | `tests/test_thunderbird_policy.py` |
 | `machine-commands` | `tests/test_machine_commands.py` checks how `make` chooses a configuration and what it runs on NixOS. `tests/test_check_overrides.py` checks the scan for overrides. `tests/test_arch_packages.py` checks the pacman list and its comparison. `tests/test_upgrade.py` checks when `make upgrade` stops |
 | `desktop-config` | `nix/checks/desktop-config.nix` verifies both profiles, shared theme links and bundled widgets |
-| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_docker_image_cleanup.py`, `tests/test_lock.py`, `tests/test_media_spectrum.py`, `tests/test_outdated_notification.py`, `tests/test_screen.py`, `tests/test_screen_time.py`, `tests/test_toggle_theme.py`, `tests/test_worktree_cleanup.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
+| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_codex_window.py`, `tests/test_docker_image_cleanup.py`, `tests/test_lock.py`, `tests/test_media_spectrum.py`, `tests/test_outdated_notification.py`, `tests/test_screen.py`, `tests/test_screen_time.py`, `tests/test_toggle_theme.py`, `tests/test_worktree_cleanup.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
 | `auto-update` | `tests/test_auto_update.py` |
 | `local-models` | `tests/test_download_models.py` |
 | `sunshine-config-sync` | `tests/test_sunshine_config_sync.py` |
