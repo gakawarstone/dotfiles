@@ -60,6 +60,7 @@ let
     testgram = final.callPackage ../packages/testgram.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
     tinyasr = final.callPackage ../packages/tinyasr.nix { };
+    transcribe-cpp = final.callPackage ../packages/transcribe-cpp.nix { };
     wordcraft = withHostNvidia (final.callPackage ../packages/wordcraft.nix { });
     zen-browser = final.callPackage ../packages/zen-browser.nix { };
   };

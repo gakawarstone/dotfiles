@@ -1,0 +1,41 @@
+/// Speech recognition with Parakeet through transcribe.cpp, whose C API `transcribe.h` describes.
+namespace dictate
+
+/// Handles are pointers. A 0 selects the defaults. Functions return 0 on success.
+extern service Transcribe {
+    fn log_set(callback: u64, userdata: u64) = "transcribe_log_set";
+    fn open(model: std.ffi.CStr, load: u64, session: u64, mut out: u64) -> i32 = "transcribe_open";
+    // The length is an int in C. x86-64 passes both in the same register.
+    fn run(session: u64, samples: [f32], params: u64) -> i32 = "transcribe_run";
+    fn full_text(session: u64) -> Option<std.ffi.CStr> = "transcribe_full_text";
+    fn status_string(status: i32) -> Option<std.ffi.CStr> = "transcribe_status_string";
+    fn close(session: u64) = "transcribe_close";
+}
+
+/// The text of little-endian 16-bit mono samples at `RATE`, or "" without speech. Parakeet finds
+/// the language itself.
+priv fn parakeet(model: str, pcm: [u8]) -> str needs { Transcribe } fails { SpeechError } {
+    let samples = to_floats(pcm)
+    provide { std.mem.Arena } {
+        Transcribe.log_set(0, 0)
+        let session: u64 = 0
+        check(Transcribe.open(c_string(model)?, 0, 0, mut session))?
+        defer Transcribe.close(session)
+        check(Transcribe.run(session, samples, 0))?
+        let .Some(text) = Transcribe.full_text(session) else { return "" }
+        utf8(text)?.trim()
+    }
+}
+
+priv fn check(status: i32) needs { Transcribe } fails { SpeechError } {
+    if status == 0 { return }
+    let reason = match Transcribe.status_string(status) {
+        .Some(text) => utf8(text)?
+        .None => "error $status"
+    }
+    fail SpeechError { message: "Parakeet: $reason" }
+}
+
+priv fn utf8(text: std.ffi.CStr) -> str fails { SpeechError } {
+    try { text.to_str()? } catch { _ => fail SpeechError { message: "Parakeet returned malformed text" } }
+}

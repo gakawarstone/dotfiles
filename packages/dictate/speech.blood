@@ -27,7 +27,7 @@ extern service Tinyasr {
 }
 
 /// The text of little-endian 16-bit mono samples at `RATE`, or "" without speech.
-pub fn transcribe(models: str, pcm: [u8]) -> str
+priv fn tinyasr(models: str, pcm: [u8]) -> str
     needs { std.sys.Fs, Tinyasr } fails { SpeechError, std.sys.IoError } {
     let samples = to_floats(pcm)
     let language = detect_language(models, samples)?

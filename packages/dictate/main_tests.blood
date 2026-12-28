@@ -24,3 +24,10 @@ test "the header describes the samples" {
     assert header.len() == HEADER
     assert header.byte(4) == 42 && header.byte(40) == 6
 }
+
+test "the settings choose TinyASR or else Parakeet" {
+    assert parse_model(r#"{"model": "tinyasr"}"#)? is .TinyAsr
+    assert parse_model(r#"{"other": [1], "model": "tinyasr"}"#)? is .TinyAsr
+    assert parse_model(r#"{"model": "parakeet"}"#)? is .Parakeet
+    assert parse_model(r#"{"model": "unknown"}"#)? is .Parakeet
+}

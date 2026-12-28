@@ -19,12 +19,12 @@ priv const HEADER: u64 = 44
 pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Signals, std.sys.Stdio } {
     let args = std.os.args()
     try {
-        if args.len() == 1 && args[0] == "toggle" { provide { Tinyasr } { toggle()? } }
+        if args.len() == 1 && args[0] == "toggle" { provide { Tinyasr, Transcribe } { toggle()? } }
         else if args.len() == 1 && args[0] == "cancel" { signal_recorder(SIGUSR2)? }
         else if args.len() == 2 && args[0] == "transcribe" {
             let wav = std.sys.Fs.read(args[1])?
             if wav.len() < HEADER { fail SpeechError { message: "${args[1]} is not a recording" } }
-            let text = provide { Tinyasr } { transcribe(models()?, wav.view_of()[HEADER..])? }
+            let text = provide { Tinyasr, Transcribe } { transcribe(wav.view_of()[HEADER..])? }
             std.sys.Stdio.write_out("$text\n")?
         } else {
             std.sys.Stdio.eprintln("usage: dictate toggle | cancel | transcribe FILE")
@@ -43,7 +43,7 @@ priv fn report(message: str) -> u8 needs { std.sys.Process, std.sys.Stdio } {
     1
 }
 
-priv fn toggle() needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Signals, std.sys.Stdio, Tinyasr }
+priv fn toggle() needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Signals, std.sys.Stdio, Tinyasr, Transcribe }
     fails { SpeechError, std.sys.IoError } {
     // Watch before the pid is public, or a quick second press would kill this process.
     let signals = std.sys.Signals.open([.Usr1, .Usr2, .Term, .Int, .Hup])?
@@ -66,7 +66,7 @@ priv fn toggle() needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process
     // Kept until the text is typed.
     let path = recording_path()?
     save(path, pcm)?
-    let text = transcribe(models()?, pcm)?
+    let text = transcribe(pcm)?
     if text.is_empty() {
         notify("No speech recognized", "")
     } else {
@@ -177,8 +177,16 @@ priv fn recording_path() -> str needs { std.sys.Env, std.sys.Fs } fails { Speech
     "$state/dotfiles/dictation.wav"
 }
 
-/// The directory with the model files, which the Nix wrapper sets.
-priv fn models() -> str needs { std.sys.Env } fails { SpeechError } { variable("DICTATE_MODELS")? }
+/// The text of the samples from the model in the settings. The Nix wrapper sets the model paths.
+priv fn transcribe(pcm: [u8]) -> str needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, Tinyasr, Transcribe }
+    fails { SpeechError, std.sys.IoError } {
+    // transcribe.cpp refuses this.
+    if pcm.is_empty() { return "" }
+    match chosen_model() {
+        .Parakeet => parakeet(variable("DICTATE_PARAKEET")?, pcm)?
+        .TinyAsr => tinyasr(variable("DICTATE_TINYASR")?, pcm)?
+    }
+}
 
 priv fn variable(name: str) -> str needs { std.sys.Env } fails { SpeechError } {
     let .Some(value) = std.sys.Env.var_non_empty(name) else { fail SpeechError { message: "$name is not set" } }
