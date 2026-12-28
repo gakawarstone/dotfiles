@@ -1,0 +1,7 @@
+#%PAM-1.0
+# Local swaylock policy based on Arch login, without pam_faillock.
+auth requisite pam_nologin.so
+auth required pam_shells.so
+-auth [success=1 default=ignore] pam_systemd_home.so
+auth required pam_unix.so try_first_pass
+auth required pam_env.so

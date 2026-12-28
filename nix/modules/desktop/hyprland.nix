@@ -60,6 +60,9 @@ in
     ];
   };
 
+  # Trash, network folders and phones in Nautilus.
+  services.gvfs.enable = true;
+
   environment = {
     sessionVariables = {
       NIXOS_OZONE_WL = "1";
@@ -69,7 +72,6 @@ in
 
     systemPackages = with pkgs; [
       brightnessctl
-      kdePackages.dolphin
       dunst
       foot
       grim

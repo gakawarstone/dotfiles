@@ -1,0 +1,3 @@
+# Lets the wheel group read package-level CPU energy. Finer zones stay root-only,
+# because they can leak key material (CVE-2020-8694).
+ACTION=="add", SUBSYSTEM=="powercap", KERNEL=="intel-rapl:*", ATTR{name}=="package-*", RUN+="/usr/bin/chgrp wheel /sys%p/energy_uj", RUN+="/usr/bin/chmod 0440 /sys%p/energy_uj"
