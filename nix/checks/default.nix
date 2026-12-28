@@ -19,6 +19,8 @@ let
   tests = {
     desktop-config = import ./desktop-config.nix { inherit pkgs hosts homes; };
 
+    problem-notification = import ./problem-notification.nix { inherit pkgs hosts homes; };
+
     git-config = import ./git-config.nix { inherit pkgs hosts homes; };
 
     agent-settings = import ./agent-settings.nix {
@@ -184,6 +186,7 @@ let
             ../../configs/quickshell/.config/quickshell/scripts
             ../home/gws/services/codex-window.py
             ../home/gws/services/outdated-notification.py
+            ../home/gws/services/problem-notification.py
             ../home/gws/services/worktree-cleanup.py
             ../../packages/screen-time/screen-time.py
           ];
@@ -216,6 +219,7 @@ let
           HYPRIDLE_CONF=${hosts.gklaptop.config.home-manager.users.gws.dotfiles.idle.configFile} python3 -B tests/test_lock.py
           python3 -B tests/test_media_spectrum.py
           python3 -B tests/test_outdated_notification.py
+          python3 -B tests/test_problem_notification.py
           python3 -B tests/test_ps5_pro.py
           python3 -B tests/test_screen.py
           python3 -B tests/test_screen_time.py
