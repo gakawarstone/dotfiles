@@ -46,7 +46,8 @@
     {
       overlays.default = import ./nix/overlays { inherit inputs; };
       packages.${system} = localPackages // {
-        inherit (pkgs) nixos-rebuild;
+        # opencode is here so that CI can publish it to the binary cache.
+        inherit (pkgs) nixos-rebuild opencode;
         home-manager = inputs.home-manager.packages.${system}.default;
       };
       formatter.${system} = pkgs.nixfmt-tree;

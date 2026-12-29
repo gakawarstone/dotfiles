@@ -430,6 +430,8 @@ CI publishes the packages in
 [`cached-packages.json`](scripts/cached-packages.json) to
 <https://gakawarstone.cachix.org>, so the laptop downloads them instead of compiling
 them. The cache is public: list only packages whose license allows redistribution.
+A listed package must also be in `packages` in [`flake.nix`](../flake.nix). `opencode`
+is there because building it on the laptop needs more free space than it has.
 
 Pull requests publish what they build. After a merge, `master` builds whatever is
 still missing. Update the laptop once CI has finished, otherwise it compiles
