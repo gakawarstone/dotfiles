@@ -1,4 +1,4 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 model=qwen/qwen4-35b-a3b
 # Must match --ctx-size in nix/home/gws/apps/local-models/models.nix.
