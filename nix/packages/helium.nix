@@ -20,6 +20,9 @@ in
 appimageTools.wrapType2 {
   inherit pname version src;
 
+  # Helium loads libva at run time to decode video on the GPU.
+  extraPkgs = pkgs: [ pkgs.libva ];
+
   # The FHS environment hides host fonts referenced by /etc/fonts on Arch.
   extraBuildCommands = "mkdir -p $out/usr/share/fonts";
   extraBwrapArgs = [
