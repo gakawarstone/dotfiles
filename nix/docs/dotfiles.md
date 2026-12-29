@@ -130,6 +130,7 @@ Changes take effect after applying a new Home Manager generation.
 | `~/.codex/config.toml` | `configs/codex/shared-config.toml` | Merged on activation |
 | `~/.claude/settings.json` | `configs/claude/shared-settings.json` | Merged on activation |
 | `~/.pi/agent/extensions/firecrawl.ts` | `configs/pi/firecrawl.ts` | Read-only link |
+| `~/.pi/agent/extensions/pi-greeting.ts` | `configs/pi/pi-greeting.ts` | Read-only link |
 | `~/.pi/agent/settings.json` (PC) | `configs/pi/shared-settings.json` | Merged on activation |
 | `~/.pi/agent/themes/catppuccin-mocha.json` (PC) | `configs/pi/themes/catppuccin-mocha.json` | Read-only link |
 

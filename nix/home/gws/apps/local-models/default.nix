@@ -41,7 +41,11 @@ in
   ];
 
   home.file.".local/bin/local-qwen".source = ../../../../../bins/local-qwen;
-  home.file.".local/bin/local-qwen-pi".source = ../../../../../bins/local-qwen-pi;
+  home.file.".local/bin/local-qwen-pi".source = pkgs.replaceVarsWith {
+    src = ../../../../../bins/local-qwen-pi;
+    isExecutable = true;
+    replacements.pi = lib.getExe' pkgs.pi-coding-agent "pi";
+  };
   home.file.".local/bin/local-qwen-server".source = ../../../../../bins/local-qwen-server;
   xdg.dataFile."applications/local-qwen.desktop".source =
     ../../../../../configs/xdg/.local/share/applications/local-qwen.desktop;

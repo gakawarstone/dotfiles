@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 
 model=qwen/qwen4-35b-a3b
-pi_bin="$HOME/.nix-profile/bin/pi"
+pi_bin="@pi@"
 
 fail() {
     printf '\n%s\n' "$1" >&2
@@ -9,7 +9,7 @@ fail() {
     exit 1
 }
 
-[[ -x "$pi_bin" ]] || fail 'pi не найден в ~/.nix-profile/bin/pi.'
+[[ -x "$pi_bin" ]] || fail "pi не найден в $pi_bin."
 "$HOME/.local/bin/local-qwen-server" || fail 'Не удалось запустить сервер Qwen4.'
 
 if [[ ${1:-} == --temp ]]; then
