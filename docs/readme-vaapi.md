@@ -9,7 +9,14 @@ Without VA-API drivers, video playback is decoded entirely in software on the CP
 ## Solution
 Install Intel VA-API drivers to enable hardware-accelerated video decoding via Intel Quick Sync Video.
 
-### Install
+### NixOS (current laptop setup)
+`nix/hosts/gklaptop/hardware.nix` adds `intel-media-driver` to `hardware.graphics.extraPackages`.
+`nix/packages/helium.nix` adds `libva` to the FHS environment of Helium. Without either one,
+Helium decodes video on the CPU, even when `chrome://gpu` says that video decode is enabled.
+
+Verify with `nix shell nixpkgs#libva-utils -c vainfo`.
+
+### Install on Arch
 ```bash
 sudo pacman -S libva-intel-driver intel-media-driver libva-utils
 ```
