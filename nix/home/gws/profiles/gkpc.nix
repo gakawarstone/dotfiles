@@ -26,8 +26,6 @@
     "nix/home/gws/profiles/laptop.nix"
   ];
 
-  home.file.".local/bin/webcam".source = ../../../../bins/webcam;
-
   # The IDEA from nixpkgs is the unified edition.
   dotfiles.ideaPlugins.profile = "IntelliJIdea2026.2";
 

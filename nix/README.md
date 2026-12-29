@@ -402,7 +402,7 @@ public. The only secret is `CACHIX_AUTH_TOKEN`, for the [binary cache](#binary-c
 | --- | --- |
 | Format and evaluate | `make check` |
 | Tests | `make check-tests` |
-| Build parts of the PC | Compiles the NVIDIA and v4l2loopback modules for the kernel of `gkpc`, builds its initrd and checks its udev, sysctl and modprobe settings. The complete system is too big for a runner |
+| Build parts of the PC | Compiles the NVIDIA modules for the kernel of `gkpc`, builds its initrd and checks its udev, sysctl and modprobe settings. The complete system is too big for a runner |
 | Bootstrap Arch Linux | Pull requests only. [`make bootstrap` in a container](#arch-bootstrap) |
 | Build `<package>` | On pull requests, builds each local package whose derivation differs from `master`. On `master`, builds what the [binary cache](#binary-cache) lacks |
 | CI | Combines the results above. Branch protection should require only this check |

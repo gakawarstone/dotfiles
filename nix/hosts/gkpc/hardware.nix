@@ -1,4 +1,3 @@
-{ config, ... }:
 {
   imports = [ ./hardware-configuration.nix ];
 
@@ -8,9 +7,6 @@
     configurationLimit = 10;
   };
   boot.loader.efi.canTouchEfiVariables = true;
-
-  # For the webcam command, which loads the module itself.
-  boot.extraModulePackages = [ config.boot.kernelPackages.v4l2loopback ];
 
   # RTX 4070 SUPER. The open kernel module is the one Arch uses, too.
   services.xserver.videoDrivers = [ "nvidia" ];
