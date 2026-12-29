@@ -23,15 +23,14 @@ desktop_packages=(
 
 # Optional installers in the order they run. Each needs sudo, a device or a
 # manual step, so none of them runs unless it is named.
-installers=(system desktop orbit thunderbird-policy zen-policy ps5-pro ps5-games ipad-screen energy-meter split-dns waydroid-docker)
+installers=(system desktop orbit thunderbird-policy zen-policy ps5-pro ipad-screen energy-meter split-dns waydroid-docker)
 declare -A about=(
     [system]="All pacman packages of the work PC, with the NVIDIA driver (sudo)"
     [desktop]="Hyprland, Quickshell and other parts of the session (sudo)"
     [orbit]="SDDM login screen, enabled at boot (sudo, after desktop)"
     [thunderbird-policy]="Catppuccin theme for Thunderbird (sudo)"
     [zen-policy]="Extensions and settings for Zen (sudo)"
-    [ps5-pro]="Chiaki-ng from Flatpak, then pair the PS5 (sudo for ddcutil)"
-    [ps5-games]="PS5 game shortcuts, need ps5-pro (sudo for ImageMagick)"
+    [ps5-pro]="Chiaki-ng from Flatpak, then pair the PS5 (sudo for ddcutil and libsecret)"
     [ipad-screen]="iPad as a screen, then pair it, inside Hyprland (sudo)"
     [energy-meter]="Access to the CPU energy counter for Energy Meter (sudo)"
     [split-dns]="Only university names use the DNS servers of the HSFL VPN (sudo)"
@@ -45,8 +44,7 @@ is_installed() {
         orbit) [[ -e /etc/sddm.conf.d/90-orbit.conf ]] ;;
         thunderbird-policy) [[ -e /etc/thunderbird/policies/policies.json ]] ;;
         zen-policy) [[ -e /etc/zen/policies/policies.json ]] ;;
-        ps5-pro) flatpak info --user io.github.streetpea.Chiaki4deck &> /dev/null && pacman -Q ddcutil &> /dev/null ;;
-        ps5-games) [[ -e $HOME/.local/bin/ps5-game ]] ;;
+        ps5-pro) flatpak info --user io.github.streetpea.Chiaki4deck &> /dev/null && pacman -T ddcutil libsecret &> /dev/null ;;
         ipad-screen) [[ -e $HOME/.config/sunshine-ipad/sunshine_state.json ]] ;;
         energy-meter) [[ -e /etc/udev/rules.d/99-omarchy-energy-rapl.rules ]] ;;
         split-dns) [[ $(readlink -f /etc/resolv.conf) == /run/systemd/resolve/stub-resolv.conf ]] ;;
@@ -69,11 +67,8 @@ run_installer() {
             ;;
         ps5-pro)
             # ddcutil switches the monitor to the console for PS5 PRO HDMI.
-            install_packages ddcutil && bash scripts/install_ps5_pro.sh
-            ;;
-        ps5-games)
-            install_packages imagemagick libsecret &&
-                bash scripts/install_ps5_game_shortcuts.sh
+            # The game shortcuts read the PSN token with secret-tool from libsecret.
+            install_packages ddcutil libsecret && bash scripts/install_ps5_pro.sh
             ;;
         ipad-screen) bash scripts/install_ipad_screen.sh ;;
         energy-meter) bash packages/energy-meter/install.sh ;;

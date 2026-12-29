@@ -183,6 +183,7 @@ let
             ../../bins
             ../../scripts/sync_okular_theme.sh
             ../../configs/hyprland
+            ../../configs/ps5-pro/.local/share/gta-vi-ps5
             ../../configs/quickshell/.config/quickshell/scripts
             ../home/gws/services/codex-window.py
             ../home/gws/services/outdated-notification.py
@@ -210,6 +211,7 @@ let
           cd "$src"
           python3 -B -c 'from PIL import Image, ImageChops, ImageOps'
           lua tests/test_hyprland_profiles.lua ${archConfig."dotfiles/game-rules.lua".source}
+          lua tests/test_ipad_idle.lua
           python3 -B tests/test_game_library.py ${archConfig."dotfiles/games.json".source}
           python3 -B configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py
           python3 -B configs/quickshell/.config/quickshell/scripts/test_claude_usage.py

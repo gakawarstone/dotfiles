@@ -172,6 +172,7 @@ hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd(programs.lockscreen), { locked 
 
 require("scrolling")
 require("groups")
+require("ipad-idle")
 
 if host.pc then
     hl.bind(mainMod .. " + J", hl.dsp.exec_cmd("dictate toggle"))
