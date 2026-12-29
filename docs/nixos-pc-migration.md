@@ -283,6 +283,9 @@ mount --mkdir -o ro "${disk}p2" /arch
 
 ### 3. Скопировать данные
 
+На новом разделе ещё нет каталогов `/home`, `/var/lib` и `/etc`. Параметр
+`--mkpath` создаёт недостающие родительские каталоги.
+
 `--groupmap` нужен, потому что группа `gws` на Arch имеет номер 1000, а в NixOS
 пользователь входит в `users` с номером 100. Владельцы остальных файлов
 сохраняются.
@@ -291,17 +294,17 @@ mount --mkdir -o ro "${disk}p2" /arch
 пользователям Android, и группа 1000 там означает `system`, а не `gws`.
 
 ```sh
-rsync -aHAX --numeric-ids --groupmap=1000:100 --info=progress2 \
+rsync --mkpath -aHAX --numeric-ids --groupmap=1000:100 --info=progress2 \
   --exclude=/.cache --exclude=/.nix-profile --exclude=/.local/state/nix \
   --exclude=/.local/state/home-manager --exclude=/.local/share/Trash \
   --exclude=/.local/share/flatpak --exclude=/.local/share/llama \
   --exclude=/.local/share/waydroid \
   /arch/home/gws/ /mnt/home/gws/
-rsync -aHAX --numeric-ids /arch/home/gws/.local/share/waydroid /mnt/home/gws/.local/share/
-rsync -aHAX --numeric-ids --exclude='/overlay_work/*' /arch/var/lib/waydroid/ /mnt/var/lib/waydroid/
-rsync -aHAX --numeric-ids /arch/var/lib/docker/volumes/ /mnt/var/lib/docker/volumes/
-rsync -a /arch/etc/NetworkManager/system-connections/ /mnt/etc/NetworkManager/system-connections/
-rsync -a /arch/var/lib/bluetooth/ /mnt/var/lib/bluetooth/
+rsync --mkpath -aHAX --numeric-ids /arch/home/gws/.local/share/waydroid /mnt/home/gws/.local/share/
+rsync --mkpath -aHAX --numeric-ids --exclude='/overlay_work/*' /arch/var/lib/waydroid/ /mnt/var/lib/waydroid/
+rsync --mkpath -aHAX --numeric-ids /arch/var/lib/docker/volumes/ /mnt/var/lib/docker/volumes/
+rsync --mkpath -a /arch/etc/NetworkManager/system-connections/ /mnt/etc/NetworkManager/system-connections/
+rsync --mkpath -a /arch/var/lib/bluetooth/ /mnt/var/lib/bluetooth/
 chmod 710 /mnt/var/lib/docker
 ```
 
