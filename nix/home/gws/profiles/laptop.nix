@@ -2,6 +2,7 @@
 {
   imports = [
     ./common.nix
+    ../apps/local-models
     ../apps/thunderbird.nix
     ../packages.nix
     ../development.nix
@@ -24,6 +25,8 @@
   ];
   dotfiles.defaultApps.profile = "laptop";
   dotfiles.idle.suspendOnBattery = true;
+  # The PC is called archlinux on Arch and gkpc on NixOS.
+  dotfiles.localModels.remoteHost = "archlinux";
   home.stateVersion = "26.05";
   home.sessionVariables = {
     EDITOR = "nvim";

@@ -263,6 +263,7 @@ let
             ../../tests/test_download_models.py
             ../../tests/test_local_qwen_server.py
             ../../bins/local-qwen-server
+            ../../bins/local-qwen-server-remote
             ../../scripts/download-models.sh
           ];
 

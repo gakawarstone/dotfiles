@@ -355,6 +355,8 @@ nixos-enter --root /mnt -c 'passwd gws'
 - [ ] `ip -4 route get` до PS5 идёт через `eno1`. `cat /proc/sys/net/ipv4/conf/eno1/arp_ignore`
       выводит 1.
 - [ ] `omaenergy now` показывает процессор и видеокарту.
+- [ ] В [laptop.nix](../nix/home/gws/profiles/laptop.nix) `dotfiles.localModels.remoteHost`
+      заменён на `gkpc`. После `ssh gkpc` и `make switch` на ноутбуке там работает `local-qwen`.
 - [ ] Вход с ноутбука по SSH, LocalSend, VPN университета, печать и сканирование.
 - [ ] Zen и Thunderbird открыли прежние профили. После первого запуска Zen
       выполнить `make switch`.
