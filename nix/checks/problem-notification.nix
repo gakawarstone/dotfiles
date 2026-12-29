@@ -6,28 +6,21 @@
 }:
 let
   inherit (pkgs) lib;
-  unitsOf =
+  handler = "dotfiles-failure@";
+  # Reads only the settings. The unit files would pull in every program they
+  # start, for example llama.cpp with CUDA.
+  wrong =
     home:
-    lib.filterAttrs (
-      name: _: builtins.match "systemd/user/[^/]+\\.(service|timer)" name != null
-    ) home.xdg.configFile;
-  check = home: ''
-    ${lib.concatStrings (
-      lib.mapAttrsToList (name: file: ''
-        expect ${lib.escapeShellArg (baseNameOf name)} ${file.source}
-      '') (unitsOf home)
-    )}
-  '';
+    let
+      inherit (home.systemd.user) services timers;
+      silent = lib.filterAttrs (
+        _: unit: !lib.elem "${handler}%n.service" (lib.toList (unit.Unit.OnFailure or [ ]))
+      );
+    in
+    lib.attrNames (silent (removeAttrs services [ handler ]))
+    ++ lib.attrNames (silent timers)
+    ++ lib.optional (services.${handler}.Unit ? OnFailure) handler;
+  units = wrong homes."gws@arch".config ++ wrong hosts.gklaptop.config.home-manager.users.gws;
 in
-pkgs.runCommand "problem-notification" { } ''
-  expect() {
-    if [[ $1 == dotfiles-failure@.service ]]; then
-      ! grep '^OnFailure=' "$2"
-    else
-      grep -qxF 'OnFailure=dotfiles-failure@%n.service' "$2" || { echo "$1 has no OnFailure"; exit 1; }
-    fi
-  }
-  ${check homes."gws@arch".config}
-  ${check hosts.gklaptop.config.home-manager.users.gws}
-  touch "$out"
-''
+assert lib.assertMsg (units == [ ]) "Wrong OnFailure in: ${toString units}";
+pkgs.runCommand "problem-notification" { } ''touch "$out"''
