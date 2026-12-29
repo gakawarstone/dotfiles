@@ -14,7 +14,7 @@
 | Проверка в GitHub Actions | [nix/checks/gkpc-system.nix](../nix/checks/gkpc-system.nix) |
 
 Полная система занимает 37 ГиБ, поэтому GitHub Actions её не собирает. CI
-вычисляет всю конфигурацию, компилирует модули NVIDIA и `v4l2loopback` для
+вычисляет всю конфигурацию, компилирует модули NVIDIA для
 текущего ядра, собирает initrd и проверяет настройки udev, sysctl и modprobe.
 
 Собрать всю систему на Arch, ничего не активируя:

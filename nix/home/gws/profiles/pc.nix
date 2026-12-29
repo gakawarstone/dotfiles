@@ -24,7 +24,7 @@
     pkgs.deckcraft
     pkgs.gridcraft
     pkgs.wordcraft
-    # Used by the webcam command.
+    # Mirror and control the Android phone.
     pkgs.scrcpy
     # sync_okular_theme calls kwriteconfig6 from kconfig.
     pkgs.kdePackages.kconfig

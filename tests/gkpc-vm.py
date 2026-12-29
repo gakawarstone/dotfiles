@@ -60,7 +60,7 @@ for command in (
     "iptables -S nixos-fw | grep -e '-i eno1 .*--dport 53317'",
     "grep DisableAppUpdate /etc/zen/policies/policies.json",
     "getent hosts raspberry",
-    "modinfo v4l2loopback nvidia-drm",
+    "modinfo nvidia-drm",
 ):
     check(command)
 
@@ -123,7 +123,7 @@ commands = [
     "chiaki-cli --help",
     "/bin/bash --version",
     "test -x /usr/bin/quickshell -a -x /usr/bin/notify-send -a -x /usr/bin/secret-tool",
-    "type -p steam idea t3code webcam lock screen toggle_theme portproton ps5-pro ipad-screen",
+    "type -p steam idea t3code lock screen toggle_theme portproton ps5-pro ipad-screen",
 ]
 # All at once: each one mostly waits for the disk.
 jobs = " ".join(

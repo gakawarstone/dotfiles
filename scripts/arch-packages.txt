@@ -8,7 +8,7 @@ linux-zen-headers ntfs-3g
 
 # NVIDIA driver and graphics
 gamescope mesa-utils nvidia-container-toolkit nvidia-open-dkms nvidia-settings
-nvidia-utils opencl-nvidia v4l2loopback-dkms vulkan-tools
+nvidia-utils opencl-nvidia vulkan-tools
 
 # Network
 bind inetutils networkmanager networkmanager-vpn-plugin-openconnect openconnect
