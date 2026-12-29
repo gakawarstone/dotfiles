@@ -12,6 +12,7 @@ let
       configFiles = profile.xdg.configFile;
     in
     ''
+      test -s ${files.".pi/agent/extensions/pi-greeting.ts".source}
       for file in ${files.".codex/AGENTS.md".source} ${files.".claude/CLAUDE.md".source} ${
         configFiles."opencode/AGENTS.md".source
       }; do
