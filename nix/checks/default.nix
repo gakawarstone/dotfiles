@@ -108,11 +108,15 @@ let
           src = sourceFor [
             ../../tests/test_arch_packages.py
             ../../tests/test_check_overrides.py
+            ../../tests/test_laptop_builds.py
             ../../tests/test_machine_commands.py
             ../../tests/test_upgrade.py
             ../../Makefile
             ../Makefile
             ../hosts
+            ../scripts/cached-packages.json
+            ../scripts/laptop-builds.py
+            ../scripts/local-builds.json
             ../modules/system/base.nix
             ../../scripts/clean-user-caches.sh
             ../../scripts/arch-packages.sh
@@ -138,6 +142,7 @@ let
           python3 -B "$src"/tests/test_machine_commands.py
           python3 -B "$src"/tests/test_arch_packages.py
           python3 -B "$src"/tests/test_check_overrides.py
+          python3 -B "$src"/tests/test_laptop_builds.py
           python3 -B "$src"/tests/test_upgrade.py
           touch "$out"
         '';

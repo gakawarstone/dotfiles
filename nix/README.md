@@ -400,7 +400,7 @@ public. The only secret is `CACHIX_AUTH_TOKEN`, for the [binary cache](#binary-c
 
 | Job | What it does |
 | --- | --- |
-| Format and evaluate | `make check` |
+| Format and evaluate | `make check` and [`make check-laptop-builds`](#binary-cache) |
 | Tests | `make check-tests` |
 | Build parts of the PC | Compiles the NVIDIA modules for the kernel of `gkpc`, builds its initrd and checks its udev, sysctl and modprobe settings. The complete system is too big for a runner |
 | Bootstrap Arch Linux | Pull requests only. [`make bootstrap` in a container](#arch-bootstrap) |
@@ -432,6 +432,13 @@ CI publishes the packages in
 them. The cache is public: list only packages whose license allows redistribution.
 A listed package must also be in `packages` in [`flake.nix`](../flake.nix). `opencode`
 is there because building it on the laptop needs more free space than it has.
+
+`make check-laptop-builds` fails if the laptop would have to build a package that
+neither this cache nor `cache.nixos.org` has. That happens mostly after an update of
+`flake.lock`. Then publish the package as above, or wait until `cache.nixos.org` has
+it. Packages that are cheap to build or must not be published belong in
+[`local-builds.json`](scripts/local-builds.json) with the reason. The check only
+looks up store paths, so it needs no build and no free space.
 
 Pull requests publish what they build. After a merge, `master` builds whatever is
 still missing. Update the laptop once CI has finished, otherwise it compiles

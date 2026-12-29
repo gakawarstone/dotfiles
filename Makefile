@@ -5,7 +5,7 @@
 # checks the password through the system's PAM.
 ARCH_PACKAGES := curl flatpak libpulse python python-pillow swaylock
 
-.PHONY: init bootstrap check-overrides check-packages check check-tests build switch rollback clean upgrade
+.PHONY: init bootstrap check-overrides check-packages check check-tests check-laptop-builds build switch rollback clean upgrade
 init:
 	sudo pacman -S --needed --noconfirm $(ARCH_PACKAGES)
 	sudo bash scripts/install-swaylock-pam.sh
@@ -22,7 +22,7 @@ check-overrides:
 check-packages:
 	@bash scripts/arch-packages.sh diff
 
-check check-tests build switch rollback clean:
+check check-tests check-laptop-builds build switch rollback clean:
 	$(MAKE) -C nix $@
 
 # Fast-forwards master from GitHub and applies it. Stops on local changes.
