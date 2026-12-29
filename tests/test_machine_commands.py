@@ -242,7 +242,7 @@ class NixosTests(MachineTestCase):
         self.assertEqual(calls, [
             "qs list --json", "qs kill", "qs list --json", "qs list --json", "qs list --json",
             "systemd-run --user --collect --service-type=exec --property=Restart=on-failure "
-            f"{self.bin}/qs --no-duplicate",
+            f"--setenv=XDG_SESSION_TYPE=wayland {self.bin}/qs --no-duplicate",
         ])
 
     def test_panel_that_does_not_run_or_stop_is_not_started(self):
