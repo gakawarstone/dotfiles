@@ -122,9 +122,9 @@ in
     }
     // lib.optionalAttrs remote {
       # The PC gets all shared settings from arch-pi.nix.
-      ".pi/agent/settings.json" = pkgs.writeText "pi-compaction.json" (
+      ".pi/agent/settings.json" = pkgs.writeText "pi-settings.json" (
         builtins.toJSON {
-          inherit (lib.importJSON ../../../../../configs/pi/shared-settings.json) compaction;
+          inherit (lib.importJSON ../../../../../configs/pi/shared-settings.json) compaction theme;
         }
       );
     };
