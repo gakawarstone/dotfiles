@@ -190,6 +190,8 @@ Use the same or a newer client if you need to restore the saved profile.
 
 Dictation is only on the PC and runs offline. `Super+J` starts and stops a
 recording, then types its text into the focused window. `Super+Shift+J` cancels it.
+A popup of Quickshell at the bottom of the screen shows the microphone level, the
+transcription and failures, and also has a button to cancel.
 
 [`dictate`](../packages/dictate) is a small Blood program with two models:
 

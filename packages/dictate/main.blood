@@ -3,6 +3,7 @@
 /// of a recording that could not be typed.
 ///
 /// The process that records holds the lock on its pid file, and the other commands signal it.
+/// Quickshell shows what it does in a popup, see `overlay.blood`.
 namespace dictate
 
 priv const SIGUSR1: i32 = 10
@@ -16,10 +17,11 @@ priv const TAIL_NS: u64 = 150000000
 /// Size of `wav_header`.
 priv const HEADER: u64 = 44
 
-pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Signals, std.sys.Stdio } {
+pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Net, std.sys.Signals, std.sys.Stdio, std.sys.Unix } {
     let args = std.os.args()
+    let from_shortcut = !(args.len() == 2 && args[0] == "transcribe")
     try {
-        if args.len() == 1 && args[0] == "toggle" { provide { Tinyasr, Transcribe } { toggle()? } }
+        if args.len() == 1 && args[0] == "toggle" { toggle()? }
         else if args.len() == 1 && args[0] == "cancel" { signal_recorder(SIGUSR2)? }
         else if args.len() == 2 && args[0] == "transcribe" {
             let wav = std.sys.Fs.read(args[1])?
@@ -32,18 +34,19 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Proc
         }
         0
     } catch {
-        SpeechError { message } => report(message)
-        std.sys.IoError { path, kind } => report("$path: ${kind.message()}")
+        SpeechError { message } => report(message, from_shortcut)
+        std.sys.IoError { path, kind } => report("$path: ${kind.message()}", from_shortcut)
     }
 }
 
-priv fn report(message: str) -> u8 needs { std.sys.Process, std.sys.Stdio } {
+priv fn report(message: str, from_shortcut: bool) -> u8
+    needs { std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.sys.Stdio, std.sys.Unix } {
     std.sys.Stdio.eprintln(message)
-    notify("Dictation failed", message)
+    if from_shortcut { show_failure(message) }
     1
 }
 
-priv fn toggle() needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Signals, std.sys.Stdio, Tinyasr, Transcribe }
+priv fn toggle() needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.sys.Signals, std.sys.Stdio, std.sys.Unix }
     fails { SpeechError, std.sys.IoError } {
     // Watch before the pid is public, or a quick second press would kill this process.
     let signals = std.sys.Signals.open([.Usr1, .Usr2, .Term, .Int, .Hup])?
@@ -57,30 +60,85 @@ priv fn toggle() needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process
     std.sys.Fs.truncate(lock, 0)?
     std.sys.Fs.write_all(lock, "${std.sys.Process.pid()}")?
 
+    // The popup hides when this closes, however the process ends.
+    let overlay = open_overlay()?
+    defer std.sys.Fs.close_quiet(move overlay)
+    show(overlay, "recording")
     let pcm = std.bytes.Bytes.new()
-    if !record(mut pcm, signals)? {
-        notify("Dictation cancelled", "")
-        return
-    }
+    if !record(mut pcm, signals, overlay)? { return }
     let stopped = std.sys.Clock.now()
+    show(overlay, "transcribing")
     // Kept until the text is typed.
     let path = recording_path()?
     save(path, pcm)?
-    let text = transcribe(pcm)?
+    let .Some(text) = transcribe_file(path, signals)? else { return }
     if text.is_empty() {
-        notify("No speech recognized", "")
+        show(overlay, "silence")
     } else {
         let elapsed = (std.sys.Clock.now() - stopped) / 1000000
         if elapsed < RELEASE_MS { std.sys.Clock.sleep(std.time.millis((RELEASE_MS - elapsed).to_i64())) }
+        if cancelled(signals, path)? { return }
         // The window needs a moment to load the keymap of wtype, or the first letter is lost.
         run("wtype", ["-s", "100", "--", text])?
     }
     std.sys.Fs.remove(path)?
 }
 
+/// The text of the recording, or none when it was cancelled. Another process transcribes it, since
+/// the libraries cannot be interrupted.
+priv fn transcribe_file(recording: str, signals: std.sys.SignalWatcher) -> Option<str>
+    needs { std.sys.Fs, std.sys.Process, std.sys.Signals } fails { SpeechError, std.sys.IoError } {
+    let command = std.sys.command(std.sys.Process.self_path()?)
+    std.sys.arg(mut command, "transcribe")
+    std.sys.arg(mut command, recording)
+    let child = std.sys.spawn_io(command, std.sys.SpawnOptions.piped())?
+    let text = std.bytes.Bytes.new()
+    let complete = try { read_text(mut child, mut text, recording, signals)? } catch {
+        std.sys.IoError { kind, path } => {
+            std.sys.IoChild.abort(move child)
+            fail std.sys.IoError { kind, path }
+        }
+    }
+    if !complete {
+        std.sys.IoChild.abort(move child)
+        return .None
+    }
+    let output = std.sys.IoChild.close(move child)?
+    if !(output.status is .Code(0)) {
+        let reason = output.stderr.trim()
+        fail SpeechError { message: if reason.is_empty() { "The speech recognition crashed" } else { reason } }
+    }
+    .Some(std.text.from_utf8_lossy(text).trim())
+}
+
 /// Returns false when the recording was cancelled.
-priv fn record(mut pcm: std.bytes.Bytes, signals: std.sys.SignalWatcher) -> bool
-    needs { std.sys.Clock, std.sys.Process, std.sys.Signals, std.sys.Stdio } fails { SpeechError, std.sys.IoError } {
+priv fn read_text(mut child: std.sys.IoChild, mut text: std.bytes.Bytes, recording: str, signals: std.sys.SignalWatcher) -> bool
+    needs { std.sys.Fs, std.sys.Signals } fails { std.sys.IoError } {
+    loop {
+        if cancelled(signals, recording)? { return false }
+        let ended = try { child.read_stdout_within(mut text, POLL_NS)? == 0 } catch {
+            std.sys.IoError { kind, path } => if kind is .TimedOut { false } else { fail std.sys.IoError { kind, path } }
+        }
+        if ended { return true }
+    }
+}
+
+/// Drops the recording after `dictate cancel`. Other signals keep it, such as at logout.
+priv fn cancelled(signals: std.sys.SignalWatcher, path: str) -> bool
+    needs { std.sys.Fs, std.sys.Signals } fails { std.sys.IoError } {
+    match std.sys.Signals.try_recv(signals)? {
+        .None | .Some(.Usr1) => false
+        .Some(.Usr2) => {
+            std.sys.Fs.remove(path)?
+            true
+        }
+        .Some(_) => true
+    }
+}
+
+/// Returns false when the recording was cancelled.
+priv fn record(mut pcm: std.bytes.Bytes, signals: std.sys.SignalWatcher, overlay: std.os.Fd) -> bool
+    needs { std.sys.Clock, std.sys.Fs, std.sys.Process, std.sys.Signals, std.sys.Stdio } fails { SpeechError, std.sys.IoError } {
     let capture = std.sys.spawn_stdout_raw(parec(), std.sys.SpawnOptions {
         stdin: .Null
         stdout: .Inherit
@@ -89,7 +147,6 @@ priv fn record(mut pcm: std.bytes.Bytes, signals: std.sys.SignalWatcher) -> bool
         reset_sigpipe: true
     })?
     defer std.sys.ReadPipeChild.abort(move capture)
-    notify("Recording", "Super+J types the text, Super+Shift+J cancels")
     let end: Option<u64> = .None
     loop {
         match std.sys.Signals.try_recv(signals)? {
@@ -98,10 +155,12 @@ priv fn record(mut pcm: std.bytes.Bytes, signals: std.sys.SignalWatcher) -> bool
             .None => {}
         }
         if end is .Some(at) && std.sys.Clock.now() >= at { return true }
+        let before = pcm.len()
         let ended = try { capture.read_within(mut pcm, POLL_NS)? == 0 } catch {
             std.sys.IoError { kind, path } => if kind is .TimedOut { false } else { fail std.sys.IoError { kind, path } }
         }
         if ended { fail SpeechError { message: "The microphone stopped" } }
+        if pcm.len() > before { show(overlay, level_line(pcm)) }
     }
 }
 
@@ -191,16 +250,6 @@ priv fn transcribe(pcm: [u8]) -> str needs { std.sys.Env, std.sys.Fs, std.sys.St
 priv fn variable(name: str) -> str needs { std.sys.Env } fails { SpeechError } {
     let .Some(value) = std.sys.Env.var_non_empty(name) else { fail SpeechError { message: "$name is not set" } }
     value
-}
-
-priv fn notify(title: str, body: str) needs { std.sys.Process, std.sys.Stdio } {
-    try {
-        run("notify-send", ["--app-name=Dictation", "--icon=audio-input-microphone", "--transient", "--", title.clone(), body.clone()])?
-    } catch {
-        // Dictation works without a notification server.
-        SpeechError { message } => std.sys.Stdio.eprintln(message)
-        std.sys.IoError { path, kind } => std.sys.Stdio.eprintln("$path: ${kind.message()}")
-    }
 }
 
 priv fn run(program: str, args: Vec<str>) needs { std.sys.Process } fails { SpeechError, std.sys.IoError } {

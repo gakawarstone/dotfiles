@@ -159,3 +159,7 @@ Parcel Tracker загружает публичные статусы Hermes и DH
 [`dictate`](../../../../packages/dictate) распознаёт речь: Parakeet или TinyASR.
 TinyASR не знает немецкого. Выбор действует со следующей записи и хранится в
 `${XDG_CONFIG_HOME:-$HOME/.config}/dictate/settings.json`.
+
+Во время диктовки `DictationOverlay.qml` показывает окно внизу активного монитора.
+`dictate` передаёт ему состояние через сокет `$XDG_RUNTIME_DIR/dictate-overlay.sock`.
+Когда соединение закрывается, окно исчезает, даже если `dictate` упал.
