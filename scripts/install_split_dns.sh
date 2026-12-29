@@ -21,6 +21,8 @@ cat > /etc/systemd/resolved.conf.d/10-dotfiles.conf <<'EOF'
 [Resolve]
 LLMNR=no
 MulticastDNS=no
+# The router knows LAN devices by short name but announces no search domain.
+ResolveUnicastSingleLabel=yes
 EOF
 systemctl enable systemd-resolved.service
 systemctl restart systemd-resolved.service

@@ -53,6 +53,8 @@
     settings.Resolve = {
       LLMNR = false;
       MulticastDNS = false;
+      # The router knows LAN devices by short name but announces no search domain.
+      ResolveUnicastSingleLabel = true;
     };
   };
 
