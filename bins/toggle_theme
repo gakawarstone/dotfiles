@@ -44,7 +44,9 @@ restart_quickshell() {
     for _ in {1..50}; do
         instances=$(quickshell_ids) || return 1
         if [[ -z $instances ]]; then
-            systemd-run --user --collect --service-type=exec --property=Restart=on-failure "$(command -v qs)" --no-duplicate
+            # Without XDG_SESSION_TYPE, Chromium started from the panel uses XWayland.
+            systemd-run --user --collect --service-type=exec --property=Restart=on-failure \
+                --setenv=XDG_SESSION_TYPE=wayland "$(command -v qs)" --no-duplicate
             return
         fi
         sleep 0.1

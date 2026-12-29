@@ -107,7 +107,9 @@ reload_quickshell() {
     for _ in {1..50}; do
         if ! panel_runs; then
             # A daemon still belongs to the calling terminal or agent's systemd scope.
-            systemd-run --user --collect --service-type=exec --property=Restart=on-failure "$(command -v qs)" --no-duplicate
+            # The user manager has no XDG_SESSION_TYPE, and without it Chromium uses XWayland.
+            systemd-run --user --collect --service-type=exec --property=Restart=on-failure \
+                --setenv=XDG_SESSION_TYPE=wayland "$(command -v qs)" --no-duplicate
             return
         fi
         sleep 0.1

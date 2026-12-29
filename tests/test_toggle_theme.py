@@ -265,7 +265,7 @@ esac
         self.assertEqual(calls.read_text().splitlines(), [
             'list --json', 'kill --id panel-1', 'kill --id panel-2',
             'list --json', 'list --json',
-            f'systemd-run --user --collect --service-type=exec --property=Restart=on-failure {self.bin}/qs --no-duplicate',
+            f'systemd-run --user --collect --service-type=exec --property=Restart=on-failure --setenv=XDG_SESSION_TYPE=wayland {self.bin}/qs --no-duplicate',
         ])
 
 
