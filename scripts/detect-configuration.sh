@@ -21,6 +21,9 @@ case $systems in
         host=
         [[ ! -r $root/etc/hostname ]] || read -r host < "$root/etc/hostname" || true
         host=${host:-$(uname -n)}
+        if [[ $host == gklaptop && -f $root/etc/dotfiles/full-disk ]]; then
+            host=gklaptop-full-disk
+        fi
         [[ $host =~ ^[a-zA-Z0-9-]+$ && -d $repo_dir/nix/hosts/$host ]] ||
             fail "this NixOS machine is called '$host', and nix/hosts has no such host."
         printf '%s\n' "$host"

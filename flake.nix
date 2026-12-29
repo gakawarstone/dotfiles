@@ -7,6 +7,10 @@
     nixpkgs-localsend.url = "github:NixOS/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575";
     # Keep Java 24 available for projects that require it after its removal.
     nixpkgs-java24.url = "github:nixos/nixpkgs/nixos-25.05";
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     sops-nix.url = "github:Mic92/sops-nix";
     gkstack.url = "github:gakawarstone/gkstack";
     blood-nix = {
@@ -83,6 +87,7 @@
       };
       nixosConfigurations = {
         gklaptop = mkHost "gklaptop";
+        gklaptop-full-disk = mkHost "gklaptop-full-disk";
         gkpc = mkHost "gkpc";
         vm = mkHost "vm";
       };
