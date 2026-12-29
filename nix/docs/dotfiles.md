@@ -131,8 +131,8 @@ Changes take effect after applying a new Home Manager generation.
 | `~/.claude/settings.json` | `configs/claude/shared-settings.json` | Merged on activation |
 | `~/.pi/agent/extensions/firecrawl.ts` | `configs/pi/firecrawl.ts` | Read-only link |
 | `~/.pi/agent/extensions/pi-greeting.ts` | `configs/pi/pi-greeting.ts` | Read-only link |
-| `~/.pi/agent/settings.json` (PC) | `configs/pi/shared-settings.json` | Merged on activation |
-| `~/.pi/agent/themes/catppuccin-mocha.json` (PC) | `configs/pi/themes/catppuccin-mocha.json` | Read-only link |
+| `~/.pi/agent/settings.json` | `configs/pi/shared-settings.json` (laptop: only `compaction` and `theme`) | Merged on activation |
+| `~/.pi/agent/themes/catppuccin-mocha.json` | `configs/pi/themes/catppuccin-mocha.json` | Read-only link |
 
 Codex, Claude Code and Pi write to their own settings files, and a link into the Nix
 store makes those writes fail. Home Manager instead sets the declared keys and
