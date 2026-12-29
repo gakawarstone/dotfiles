@@ -44,6 +44,7 @@ let
     media-spectrum = final.callPackage ../packages/media-spectrum.nix {
       inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
     };
+    mpv-sponsorblock = final.callPackage ../packages/mpv-sponsorblock.nix { };
     omaenergy = final.callPackage ../packages/omaenergy.nix { };
     python-for-wheels = final.callPackage ../packages/python-for-wheels.nix {
       python = final.python314;

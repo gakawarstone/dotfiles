@@ -38,6 +38,9 @@ jobs:
           persist-credentials: false
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - run: make check
+      # Also after a failed check, so that one run shows every problem.
+      - if: always()
+        run: make check-laptop-builds
 
   tests:
     name: Tests
