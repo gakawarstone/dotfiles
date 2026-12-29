@@ -21,7 +21,6 @@ in
     ../desktop/default-apps.nix
     ../desktop/gtk.nix
     ../helium-userstyles.nix
-    ../herdr.nix
     ../languages.nix
     ../apps/ideavim.nix
     ../desktop/web-apps.nix

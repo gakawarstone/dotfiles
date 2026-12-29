@@ -15,8 +15,6 @@ let
       Use the directory names you need, escaping any regular expression metacharacters in them. Choose a
       single-digit depth for the search. If needed, put `2>/dev/null` immediately after `-type d`.
     '';
-    "opencode/plugins/herdr-agent.js".source = sourceDir + /plugins/herdr-agent.js;
-    "opencode/plugins/herdr-pane-title.js".source = sourceDir + /plugins/herdr-pane-title.js;
     "opencode/plugins/wakatime.js".source = sourceDir + /plugins/wakatime.js;
   };
 in

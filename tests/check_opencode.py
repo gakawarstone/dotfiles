@@ -20,10 +20,5 @@ with tempfile.TemporaryDirectory(prefix="opencode-check-") as tmp:
     wakatime.chmod(0o755)
     env = dict(os.environ, HOME=tmp, WAKATIME_HOME=str(root / "wakatime"),
                PATH=f'{binary}:{os.environ.get("PATH", "")}')
-    for key in list(env):
-        if key.startswith("HERDR_"):
-            env.pop(key)
-    env.update(HERDR_ENV="1", HERDR_PANE_ID="isolated-test",
-               HERDR_SOCKET_PATH=str(root / "unused.sock"))
     subprocess.run(["node", str(Path(__file__).with_suffix(".mjs")), str(config)],
                    env=env, cwd=root, timeout=15, check=True)
