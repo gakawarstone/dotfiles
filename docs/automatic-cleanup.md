@@ -74,8 +74,9 @@ A worktree goes only if all of this is true:
 
 A check that cannot be done also keeps the worktree. If GitHub, Docker or the T3 Code
 database does not answer, everything stays, the service fails, and it tries again
-twice, 30 minutes apart. Before each removal, the checks run again. Only the search
-for links reuses a result, for up to a minute.
+twice, 30 minutes apart. Only the last failure sends a
+[notification](problem-notification.md#services). Before each removal, the checks run
+again. Only the search for links reuses a result, for up to a minute.
 
 The local branch always stays. When a thread continues, T3 Code creates its missing
 worktree again from that branch, without the ignored files.
