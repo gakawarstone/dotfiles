@@ -1,13 +1,17 @@
 [
+  "blood",
   "chiller",
   "deckcraft",
   "figcraft",
+  "firecrawl-blood",
   "gkpager",
   "gridcraft",
-  "handy",
   "klartext",
   "localsend-catppuccin",
   "mailcraft",
+  "mpv-sponsorblock",
+  "opencode",
+  "sops-install-secrets",
   "tgsend",
   "wordcraft"
 ]

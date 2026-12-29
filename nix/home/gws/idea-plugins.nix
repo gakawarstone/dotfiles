@@ -34,8 +34,7 @@ let
     hash = "sha256-wDP00X+zworiq+IWYmv3C0IuwdPpZS6nXf3qBwEDhiI=";
     directory = "Catppuccin Theme";
   };
-  profile = "IdeaIC2026.2";
-  pluginDir = ".local/share/JetBrains/${profile}";
+  pluginDir = ".local/share/JetBrains/${cfg.profile}";
   seedVmOptions = pkgs.writeShellApplication {
     name = "seed-idea-vm-options";
     runtimeInputs = [ pkgs.coreutils ];
@@ -57,8 +56,13 @@ let
 in
 {
   options.dotfiles.ideaPlugins = {
-    ideaVim = lib.mkEnableOption "IdeaVim for IntelliJ IDEA 2026.2 on Arch";
-    catppuccin = lib.mkEnableOption "Catppuccin for IntelliJ IDEA 2026.2 on Arch";
+    profile = lib.mkOption {
+      type = lib.types.str;
+      default = "IdeaIC2026.2";
+      description = "Directory of the IDEA version below ~/.config/JetBrains. It depends on the edition.";
+    };
+    ideaVim = lib.mkEnableOption "IdeaVim for IntelliJ IDEA 2026.2 on the PC";
+    catppuccin = lib.mkEnableOption "Catppuccin for IntelliJ IDEA 2026.2 on the PC";
   };
 
   config.home.file = lib.mkMerge [
@@ -67,6 +71,6 @@ in
   ];
 
   config.home.activation.seedIdeaVmOptions = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run ${lib.getExe seedVmOptions} ${lib.escapeShellArg "${config.xdg.configHome}/JetBrains/${profile}"}
+    run ${lib.getExe seedVmOptions} ${lib.escapeShellArg "${config.xdg.configHome}/JetBrains/${cfg.profile}"}
   '';
 }

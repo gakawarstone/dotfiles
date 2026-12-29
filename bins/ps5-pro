@@ -1,11 +1,14 @@
 #!/usr/bin/python3
 """Wake the locally paired PS5 before opening Chiaki-ng."""
 
+import argparse
 import configparser
 import fcntl
 import os
 from pathlib import Path
 import re
+import shutil
+import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -14,16 +17,18 @@ import time
 APP = "io.github.streetpea.Chiaki4deck"
 HOST = os.environ.get("PS5_PRO_HOST", "192.168.178.60")
 FLATPAK = ["/usr/bin/flatpak", "run", "--user", "--branch=master"]
-CLI = FLATPAK + ["--command=chiaki-cli", APP]
-CONFIG = Path.home() / ".var/app" / APP / "config/Chiaki/Chiaki.conf"
-FRAMEGEN = Path.home() / ".local/bin/chiaki-ng-framegen"
-FRAMEGEN_CONFIG = (
+# NixOS has Chiaki from nixpkgs. On Arch it is a Flatpak.
+NATIVE = shutil.which("chiaki")
+CHIAKI = [NATIVE] if NATIVE else FLATPAK + [APP]
+CLI = ["chiaki-cli"] if NATIVE else FLATPAK + ["--command=chiaki-cli", APP]
+CONFIG = (
     Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-    / "chiaki-ng-framegen/Chiaki/Chiaki.conf"
-)
+    if NATIVE else Path.home() / ".var/app" / APP / "config"
+) / "Chiaki/Chiaki.conf"
 NOTIFY = Path("/usr/bin/notify-send")
 LG_SERIAL = "312NTSU0H038"
 LG_OUTPUT = "DP-1"
+CHIAKI_CLASS = "^(chiaki-ng|io[.]github[.]streetpea[.]Chiaki4deck)$"
 
 
 def run(args, timeout=8):
@@ -55,6 +60,36 @@ def registration_key(config=None):
     return match[1]
 
 
+def close_chiaki():
+    if NATIVE:
+        # The Nix wrapper changes the process name, so compare the program itself.
+        program = os.path.dirname(os.path.realpath(NATIVE)) + "/"
+        for entry in Path("/proc").glob("[0-9]*/exe"):
+            try:
+                if os.readlink(entry).startswith(program):
+                    # Chiaki ignores SIGTERM. `flatpak kill` sends the same signal.
+                    os.kill(int(entry.parent.name), signal.SIGKILL)
+            except OSError:
+                pass  # It ended, or belongs to another user.
+        return
+    rows = run(["/usr/bin/flatpak", "ps", "--columns=application,instance,branch"])
+    for row in rows.stdout.splitlines():
+        fields = row.split()
+        if len(fields) >= 3 and fields[0] == APP and fields[2] == "master":
+            run(["/usr/bin/flatpak", "kill", fields[1]])
+
+
+def chiaki_with_config(directory):
+    """Return the command that makes Chiaki read its settings from directory."""
+    setting = f"XDG_CONFIG_HOME={directory}"
+    if NATIVE:
+        return ["env", setting, NATIVE]
+    # Flatpak replaces XDG_CONFIG_HOME, so set it inside the sandbox.
+    return FLATPAK + [
+        f"--filesystem=xdg-run/{Path(directory).name}", "--command=env", APP, setting, "chiaki",
+    ]
+
+
 def wake(config=None, *, on_wake=None):
     if state() != "standby":
         return
@@ -63,11 +98,7 @@ def wake(config=None, *, on_wake=None):
         on_wake()
     # The tested wake succeeds with the app closed and its normal UDP port free.
     # Standby confirms this console has no active streaming session.
-    rows = run(["/usr/bin/flatpak", "ps", "--columns=application,instance,branch"])
-    for row in rows.stdout.splitlines():
-        fields = row.split()
-        if len(fields) >= 3 and fields[0] == APP and fields[2] == "master":
-            run(["/usr/bin/flatpak", "kill", fields[1]])
+    close_chiaki()
     run(CLI + ["wakeup", "--ps5", "--host=" + HOST, "--registkey=" + key])
     deadline = time.monotonic() + 35
     while time.monotonic() < deadline:
@@ -118,32 +149,29 @@ def place_chiaki_on_lg(process):
         return
     placement = f'''
         local lg = hl.get_monitor("{LG_OUTPUT}")
-        if not lg then return "unavailable" end
-        local window = hl.get_window("pid:{process.pid}")
-        if not window or not window.mapped then return "waiting" end
+        if not lg then return end
+        local window = hl.get_window("class:{CHIAKI_CLASS}")
+        assert(window and window.mapped, "waiting for the window")
         if window.monitor.name ~= lg.name then
             hl.dispatch(hl.dsp.window.move({{ window = window, monitor = lg, follow = false }}))
         end
-        return "placed"
     '''
     deadline = time.monotonic() + 3
     while process.poll() is None and time.monotonic() < deadline:
         try:
-            result = run(["hyprctl", "repl", placement], timeout=0.5)
+            result = run(["hyprctl", "eval", placement], timeout=0.5)
         except (OSError, subprocess.SubprocessError):
             return
-        if result.stdout.strip() != "waiting":
+        if result.stdout.strip() == "ok":
             return
         time.sleep(0.1)
 
 
 def hdmi_session(profile=None):
-    if not os.access(FRAMEGEN, os.X_OK):
-        raise FileNotFoundError("Chiaki-ng Frame Generation is not installed")
     if profile is None:
-        default = read_config(FRAMEGEN_CONFIG)
+        default = read_config(CONFIG)
         profile = default.get("settings", "current_profile", fallback="").strip('"')
-    source = FRAMEGEN_CONFIG.with_name(f"Chiaki-{profile}.conf") if profile else FRAMEGEN_CONFIG
+    source = CONFIG.with_name(f"Chiaki-{profile}.conf") if profile else CONFIG
     if not source.is_file():
         raise FileNotFoundError(f"Chiaki profile {profile!r} was not found")
     config = read_config(source)
@@ -157,21 +185,20 @@ def hdmi_session(profile=None):
         if key.startswith("psn_") or key in {"current_profile", "auto_connect_mac"}:
             del settings[key]
     settings["audio_video_disabled"] = "2"  # Chiaki's CHIAKI_VIDEO_DISABLED
-    settings["frame_generation"] = "false"
     settings["window_type"] = "Adjust Manually"
 
-    # The Frame Generation wrapper appends chiaki-ng-framegen to XDG_CONFIG_HOME.
-    with TemporaryDirectory(prefix="ps5-hdmi-", dir=os.environ.get("XDG_RUNTIME_DIR")) as directory:
-        target = Path(directory) / "chiaki-ng-framegen" / "Chiaki" / source.name
+    runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    with TemporaryDirectory(prefix="ps5-hdmi-", dir=runtime) as directory:
+        target = Path(directory) / "Chiaki" / source.name
         target.parent.mkdir(parents=True)
         with target.open("w", encoding="utf-8") as file:
             config.write(file, space_around_delimiters=False)
-        command = [str(FRAMEGEN), "--exit-app-on-stream-exit"]
+        command = chiaki_with_config(directory) + ["--exit-app-on-stream-exit"]
         if profile:
             command += ["--profile", profile]
         command += ["stream", nickname, HOST]
         show_hdmi_status("waiting", "Переключаем LG на HDMI 1…")
-        with subprocess.Popen(command, env={**os.environ, "XDG_CONFIG_HOME": directory}) as process:
+        with subprocess.Popen(command) as process:
             if switch_lg_to_hdmi():
                 show_hdmi_status("connecting", "Chiaki подключается к PS5 Pro…")
             else:
@@ -183,15 +210,27 @@ def hdmi_session(profile=None):
         return result
 
 
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="check the pairing and print the console state")
+    mode.add_argument(
+        "--hdmi", nargs="?", metavar="PROFILE", default=argparse.SUPPRESS,
+        help="play over HDMI with a Chiaki profile, by default the current one",
+    )
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
-    if "--check" in sys.argv:
+    # Reject unknown arguments before anything can wake the console.
+    args = parse_args()
+    if args.check:
         registration_key()
         print("Pairing configuration is valid.")
         print("Console:", HOST, "State:", state() or "not discovered")
         raise SystemExit(0)
-    if sys.argv[1:2] == ["--hdmi"]:
+    if "hdmi" in args:
         try:
-            profile = sys.argv[2] if len(sys.argv) > 2 else None
             runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
             with (runtime / "ps5-pro-hdmi.lock").open("a") as lock:
                 try:
@@ -199,10 +238,10 @@ if __name__ == "__main__":
                 except BlockingIOError:
                     raise SystemExit(0)
                 show_hdmi_status("checking", "Проверяем, доступна ли PS5 Pro…")
-                raise SystemExit(hdmi_session(profile))
+                raise SystemExit(hdmi_session(args.hdmi))
         except (OSError, ValueError, KeyError, configparser.Error) as error:
             print(f"PS5 PRO HDMI: {error}", file=sys.stderr)
             show_hdmi_status("error", "Не удалось запустить PS5 Pro HDMI. Проверьте профиль Chiaki.")
             raise SystemExit(1)
     try_wake()
-    os.execv(FLATPAK[0], FLATPAK + [APP])
+    os.execv(CHIAKI[0], CHIAKI)

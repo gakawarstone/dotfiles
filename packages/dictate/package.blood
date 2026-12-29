@@ -1,0 +1,12 @@
+/// Types what you say into the focused window, with offline Parakeet or TinyASR.
+Package {
+    name: "dictate"
+    version: "0.1.0"
+    entry: "dictate.main"
+    toolchain: "0.0.25"
+    caps: [.Clock, .Env, .Fs, .Net, .Process, .Stdio]
+    ffi: Ffi {
+        symbols: ["tinyasr_*", "tinylid_*", "transcribe_*"]
+        common: Link { libs: ["tinyasr", "transcribe", "m"] }
+    }
+}

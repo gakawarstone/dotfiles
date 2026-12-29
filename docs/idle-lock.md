@@ -9,7 +9,11 @@ hypridle as a user service on both machines.
 | 15 minutes | Turns the monitors off | Turns the monitor off |
 | 20 minutes | Nothing | Suspends on battery power. On the charger, waits until it is unplugged |
 
-Any key or mouse movement turns the monitors on. `Super+Escape` locks the screen
+Normally, any key or mouse movement turns the monitors on. When the
+[iPad screen](../configs/sunshine-ipad/README.md) has had focus for 15 minutes,
+only returning to a desktop monitor or disabling the iPad screen wakes the desktop.
+
+`Super+Escape` locks the screen
 by hand. The screen also locks before suspend on both machines. On the laptop,
 only logind handles closing the lid.
 

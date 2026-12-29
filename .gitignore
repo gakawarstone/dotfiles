@@ -1,6 +1,7 @@
 .secrets/
 fonts/
 .idea/
+__pycache__/
 /.tasks/bluetooth-designs/
 /.tasks/discord-notifications/
 /.tasks/dualsense-designs/
@@ -10,3 +11,6 @@ fonts/
 /.tasks/ps5-notifications/
 /.tasks/t3-notifications/
 /.tasks/zamay-notifications/
+# Links created by make build and nix build
+/result
+/result-*

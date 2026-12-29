@@ -8,15 +8,18 @@
     ../fish.nix
     ../services/energy-meter.nix
     ../ssh.nix
-    ../desktop/laptop-commands.nix
+    ../desktop/nixos-commands.nix
     ../services/activitywatch.nix
   ];
 
   # These only change the PC.
   dotfiles.outdatedNotification.ignoredPaths = [
+    "nix/hosts/gkpc/**"
     "nix/hosts/vm/**"
     "nix/home/gws/**/arch-*.nix"
     "nix/home/gws/profiles/arch.nix"
+    "nix/home/gws/profiles/gkpc.nix"
+    "nix/home/gws/profiles/pc.nix"
     "scripts/*arch*"
   ];
   dotfiles.defaultApps.profile = "laptop";

@@ -13,6 +13,7 @@ end
 
 for _, case in ipairs({
     { "archlinux", "hosts.pc" },
+    { "gkpc", "hosts.pc" },
     { "gklaptop", "hosts.laptop" },
     { "unknown", false },
 }) do
@@ -36,6 +37,48 @@ local layer_rules = {}
 local startup
 local started_commands = {}
 local programs = assert(loadfile(root .. "programs.lua"))()
+
+-- Register the shared bindings together. A shortcut can be free in the main
+-- file but already in use by the scrolling or grouping module.
+local bindings
+local hostname
+local function noop() end
+local function command(value) return value end
+local bindings_env = setmetatable({
+    hl = {
+        env = noop, on = noop, config = noop, curve = noop, animation = noop, gesture = noop,
+        bind = function(key, action)
+            key = key:upper():gsub("%s+", "")
+            assert(not bindings[key], "duplicate shortcut " .. key)
+            bindings[key] = action or true
+        end,
+        dsp = {
+            exec_cmd = command, global = command, layout = command, exit = noop, focus = noop,
+            window = { close = noop, float = noop, move = noop, drag = noop, resize = noop },
+            workspace = { toggle_special = noop },
+            group = { toggle = noop, next = noop, prev = noop, lock_active = noop },
+        },
+    },
+}, { __index = _G })
+function bindings_env.require(name)
+    if name == "programs" then return programs end
+    if name == "host" then return host(hostname) end
+    if name == "scrolling" or name == "groups" then
+        return assert(loadfile(root .. name .. ".lua", "t", bindings_env))()
+    end
+    return {}
+end
+for _, name in ipairs({ "archlinux", "gklaptop" }) do
+    hostname = name
+    bindings = {}
+    assert(loadfile(root .. "hyprland.lua", "t", bindings_env))()
+    assert(bindings["SUPER+SPACE"] == "qs ipc call launcher toggle")
+    assert(bindings["SUPER+L"] == "focus r")
+    assert(bindings["SUPER+ESCAPE"] == "lock")
+    -- Dictation is only installed on the PC.
+    assert((bindings["SUPER+J"] ~= nil) == (name == "archlinux"), name)
+end
+
 local env = setmetatable({
     hl = {
         monitor = function() monitor_count = monitor_count + 1 end,
@@ -85,7 +128,7 @@ for _, rule in ipairs(workspace_rules) do
 end
 assert(scrolling_workspaces["3"] and scrolling_workspaces["4"], "laptop workspaces 3 and 4 must use scrolling")
 
-for _, case in ipairs({ { "archlinux", 6 }, { "gklaptop", 100 } }) do
+for _, case in ipairs({ { "archlinux", 6 }, { "gkpc", 6 }, { "gklaptop", 100 } }) do
     local groupbar
     local group_env = setmetatable({
         require = function(name) return name == "host" and host(case[1]) or {} end,

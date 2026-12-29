@@ -21,14 +21,15 @@ let
     chiller = withHostNvidia (final.callPackage ../packages/chiller { });
     codex-bin = unstable.callPackage ../packages/codex-bin.nix { };
     deckcraft = withHostNvidia (final.callPackage ../packages/deckcraft.nix { });
+    dictate = final.callPackage ../packages/dictate.nix {
+      inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
+    };
     figcraft = withHostNvidia (final.callPackage ../packages/figcraft.nix { });
     firecrawl-blood = final.callPackage ../packages/firecrawl-blood.nix {
       inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
     };
     gkpager = final.callPackage ../packages/gkpager { };
     gridcraft = withHostNvidia (final.callPackage ../packages/gridcraft.nix { });
-    # Transcribes on the GPU through Vulkan.
-    handy = withHostNvidia (unstable.callPackage ../packages/handy.nix { });
     helium = final.callPackage ../packages/helium.nix { };
     helvetica-255 = final.callPackage ../packages/helvetica-255.nix { };
     herdr = final.callPackage ../packages/herdr.nix { };
@@ -43,6 +44,7 @@ let
     media-spectrum = final.callPackage ../packages/media-spectrum.nix {
       inherit (inputs.blood-nix.lib.${final.stdenv.hostPlatform.system}) buildBloodPackage;
     };
+    mpv-sponsorblock = final.callPackage ../packages/mpv-sponsorblock.nix { };
     omaenergy = final.callPackage ../packages/omaenergy.nix { };
     python-for-wheels = final.callPackage ../packages/python-for-wheels.nix {
       python = final.python314;
@@ -56,7 +58,10 @@ let
     telegram-desktop = withHostNvidia (final.callPackage ../packages/telegram-desktop.nix { });
     testgram = final.callPackage ../packages/testgram.nix { };
     tgsend = final.callPackage ../packages/tgsend.nix { };
+    tinyasr = final.callPackage ../packages/tinyasr.nix { };
+    transcribe-cpp = final.callPackage ../packages/transcribe-cpp.nix { };
     wordcraft = withHostNvidia (final.callPackage ../packages/wordcraft.nix { });
+    zen-browser = final.callPackage ../packages/zen-browser.nix { };
   };
 in
 localPackages
@@ -73,6 +78,7 @@ localPackages
   gapless = withHostNvidia unstable.gapless;
   legcord = withHostNvidia prev.legcord;
   mistral-vibe = unstable.mistral-vibe;
+  mpv = withHostNvidia prev.mpv;
   # The stable release is too old for Qwen4.
   llama-cpp-cuda = withHostNvidia (
     (unstableCuda.llama-cpp.override { cudaSupport = true; }).overrideAttrs (old: {
@@ -91,6 +97,7 @@ localPackages
   };
   # The versions above and in ../packages are the fallback for these.
   autoUpdating = final.callPackage ../packages/auto-update { inherit (inputs) nixpkgs; };
+  chiaki-ng = unstable.chiaki-ng;
   opencode = unstable.opencode;
   photocraft = withHostNvidia unstable.photocraft;
   pi-coding-agent = unstable.pi-coding-agent;
@@ -115,6 +122,10 @@ localPackages
           assert prev.lib.hasInfix smbd old.postPatch;
           prev.lib.replaceStrings [ smbd ] [ "" ] old.postPatch;
       });
+  # With its own QEMU, for the PC on NixOS.
+  quickemu-nixos = unstable.quickemu;
+  # The scene collections on the PC come from OBS 33.
+  obs-studio = unstable.obs-studio;
   # Encodes the picture for the iPad with the host's NVENC library.
   sunshine = withHostNvidia prev.sunshine;
   uxplay = withHostNvidia unstable.uxplay;

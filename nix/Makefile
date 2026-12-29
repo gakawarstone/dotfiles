@@ -1,4 +1,4 @@
-.PHONY: check check-tests check-build fmt fmt-check build test switch rollback switch-install-bootloader update clean verify-host verify-configuration
+.PHONY: check check-tests check-build check-laptop-builds fmt fmt-check build test switch rollback switch-install-bootloader update clean verify-host verify-configuration
 
 # An explicit CONFIGURATION wins. Otherwise the machine decides, and only for
 # targets that need it: the checks also run elsewhere.
@@ -16,6 +16,9 @@ check-tests:
 
 check-build:
 	cd .. && nix flake check --no-update-lock-file $(CHECK_OPTIONS)
+
+check-laptop-builds:
+	python3 scripts/laptop-builds.py
 
 fmt:
 	cd .. && nix fmt --no-update-lock-file
@@ -52,7 +55,8 @@ test: verify-host
 
 clean:
 	bash ../scripts/clean-user-caches.sh
-	sudo nix-collect-garbage --delete-old
+	@bash ../scripts/generation.sh clean "$(CONFIGURATION)"
+	sudo nix-collect-garbage
 	sudo nix store optimise
 
 switch-install-bootloader: verify-host

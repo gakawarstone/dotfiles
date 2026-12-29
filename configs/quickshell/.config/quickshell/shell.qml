@@ -11,7 +11,8 @@ ShellRoot {
     id: shellRoot
 
     readonly property string hostname: hostnameFile.text().trim()
-    readonly property bool isPc: hostname === "archlinux"
+    // The PC is called archlinux on Arch and gkpc on NixOS.
+    readonly property bool isPc: hostname === "archlinux" || hostname === "gkpc"
     readonly property bool isLaptop: hostname === "gklaptop"
 
     FileView {
@@ -63,6 +64,8 @@ ShellRoot {
     EnergyMeter {}
     ScreenTime {}
     Ps5LaunchWindow {}
+    // dictate is only installed on the PC.
+    DictationOverlay { active: shellRoot.isPc }
 
     Connections {
         target: shellRoot.isPc

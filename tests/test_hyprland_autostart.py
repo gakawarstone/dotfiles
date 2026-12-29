@@ -3,7 +3,6 @@
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 import unittest
@@ -33,7 +32,7 @@ n=$((n + 1))
 printf '%s' "$n" > "$TEST_COUNT"
 [ -f "$TEST_RESPONSES/$n" ] && cat "$TEST_RESPONSES/$n" || cat "$TEST_RESPONSES/default"
 ''')
-        for name in ('zen-browser', 'legcord', 't3code-nightly'):
+        for name in ('zen-browser', 'legcord', 't3code'):
             self.command(name, f'printf "{name} %s\\n" "$*" >> "$TEST_LOG"\n')
         self.command('sleep', ':\n')
         # Exercise the first, second and final poll. A changed timeout must
@@ -86,19 +85,7 @@ echo "1 2 300"
         result, log = self.run_script('autostart-t3code')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.root / 'count').read_text(), '2')
-        self.assertIn('t3code-nightly ', log)
-
-    def test_t3code_starts_without_the_nightly_command(self):
-        self.clients(1, {'class': 'herdr'})
-        (self.bin / 't3code-nightly').unlink()
-        self.command('t3code', 'printf "t3code %s\\n" "$*" >> "$TEST_LOG"\n')
-        # Leave out the real PATH, which may contain t3code-nightly.
-        for tool in ('cat', 'jq'):
-            (self.bin / tool).symlink_to(shutil.which(tool))
-        self.env['PATH'] = str(self.bin)
-        result, log = self.run_script('autostart-t3code')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(log, ['t3code '])
+        self.assertIn('t3code ', log)
 
     def test_missing_windows_time_out(self):
         self.clients('default', {'class': 'io.github.billsecond.mailcraft'},
@@ -113,7 +100,7 @@ echo "1 2 300"
                 self.assertFalse(any(line.startswith('dispatch ') for line in log))
                 if script == 'autostart-t3code':
                     self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertIn('t3code-nightly ', log)
+                    self.assertIn('t3code ', log)
                 else:
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn('timed out', result.stderr)
@@ -151,7 +138,7 @@ echo "1 2 300"
                     self.assertLessEqual(int(count.read_text()) if count.exists() else 0, 1)
                     if script == 'autostart-t3code':
                         self.assertEqual(result.returncode, 0, result.stderr)
-                        self.assertIn('t3code-nightly ', log)
+                        self.assertIn('t3code ', log)
                     else:
                         self.assertNotEqual(result.returncode, 0)
 

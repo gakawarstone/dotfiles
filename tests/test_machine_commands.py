@@ -75,6 +75,99 @@ class MachineTestCase(unittest.TestCase):
         return [line for line in self.log.read_text().splitlines() if line.startswith(name + " ")]
 
 
+class HomeRollbackTests(MachineTestCase):
+    def test_missing_profile_has_no_earlier_generation(self):
+        self.system("ID=arch\n")
+        profile = self.root / "home/.local/state/nix/profiles/home-manager"
+        profile.parent.mkdir(parents=True)
+        result = self.make("rollback")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"no earlier generation of {profile}", result.stderr)
+
+        profile.symlink_to("home-manager-1-link")
+        result = self.make("rollback")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Invalid generation link", result.stderr)
+
+
+class CleanTests(MachineTestCase):
+    def setUp(self):
+        super().setUp()
+        self.command("pgrep", "exit 1")
+        self.command("sudo", 'exec "$@"')
+        self.command("nix-env", "")
+        self.command("nix-collect-garbage", "")
+        self.command("nix", "")
+
+    def test_system_keeps_current_and_nearest_previous_across_gaps(self):
+        self.nixos()
+        profile = self.root / "nix/var/nix/profiles/system"
+        cache = self.root / "home/.cache/uv"
+        cache.mkdir(parents=True)
+        result = self.make("clean")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(cache.exists())
+        self.assertEqual(self.calls("sudo"), [
+            f"sudo nix-env --profile {profile} --delete-generations 1",
+            "sudo nix-collect-garbage", "sudo nix store optimise"])
+
+    def test_rolled_back_home_profile_discards_newer_generations_as_user(self):
+        self.system("ID=arch\n")
+        self.command("id", "echo tester")
+        self.env["XDG_STATE_HOME"] = str(self.root / "state")
+        for directory in ("nix/var/nix/profiles/per-user/tester", "state/nix/profiles"):
+            with self.subTest(directory=directory):
+                self.log.write_text("")
+                profile = self.root / directory / "home-manager"
+                profile.parent.mkdir(parents=True)
+                for number in (1, 4, 10, 15):
+                    profile.with_name(f"home-manager-{number}-link").symlink_to(self.root)
+                profile.symlink_to("home-manager-10-link")
+                result = self.make("clean")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.calls("nix-env"), [
+                    f"nix-env --profile {profile} --delete-generations 1 15"])
+                self.assertEqual(self.calls("sudo"), [
+                    "sudo nix-collect-garbage", "sudo nix store optimise"])
+
+    def test_home_cleanup_keeps_only_the_current_package_profile(self):
+        self.system("ID=arch\n")
+        profiles = self.root / "home/.local/state/nix/profiles"
+        profiles.mkdir(parents=True)
+        for name, numbers in (("home-manager", (1, 2)), ("profile", (6, 7))):
+            for number in numbers:
+                (profiles / f"{name}-{number}-link").symlink_to(self.root)
+            (profiles / name).symlink_to(f"{name}-{numbers[-1]}-link")
+        result = self.make("clean")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls("nix-env"), [
+            f"nix-env --profile {profiles}/profile --delete-generations old"])
+
+    def test_oldest_generation_has_no_rollback(self):
+        self.nixos()
+        self.activate(1)
+        profile = self.root / "nix/var/nix/profiles/system"
+        result = self.make("clean")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls("nix-env"), [
+            f"nix-env --profile {profile} --delete-generations 10 2"])
+
+    def test_two_generations_need_no_deletion(self):
+        self.nixos()
+        (self.root / "nix/var/nix/profiles/system-1-link").unlink()
+        result = self.make("clean")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls("nix-env"), [])
+        self.assertEqual(self.calls("sudo"), [
+            "sudo nix-collect-garbage", "sudo nix store optimise"])
+
+    def test_broken_profile_stops_before_garbage_collection(self):
+        self.nixos()
+        self.activate(3)
+        self.assertNotEqual(self.make("clean").returncode, 0)
+        self.assertEqual(self.calls("sudo"), [])
+
+
 class DetectionTests(MachineTestCase):
     def detect(self):
         return subprocess.run(["bash", str(DETECT)], env=self.env, capture_output=True, text=True)
@@ -84,6 +177,7 @@ class DetectionTests(MachineTestCase):
             ("ID=arch\n", "anything", "gws@arch"),
             ('ID=endeavouros\nID_LIKE="arch"\n', "anything", "gws@arch"),
             ("ID=nixos\n", "gklaptop", "gklaptop"),
+            ("ID=nixos\n", "gkpc", "gkpc"),
             ("ID=nixos\n", "vm", "vm"),
         ):
             with self.subTest(os_release=os_release, hostname=hostname):
@@ -126,6 +220,42 @@ class NixosTests(MachineTestCase):
                     f"nixos-rebuild switch --flake .#gklaptop {self.limits}",
                 ])
 
+    def panel(self, running_polls):
+        """qs reports a running panel for the given number of polls."""
+        self.env["WAYLAND_DISPLAY"] = "wayland-test"
+        polls = self.root / "polls"
+        polls.write_text("0")
+        self.command("sleep", "")
+        self.command("systemd-run", "")
+        self.command("qs", f'''
+            [ "$1" = list ] || exit 0
+            count=$(cat {polls})
+            echo $((count + 1)) > {polls}
+            [ "$count" -ge {running_polls} ] || echo '[{{"pid": 1}}]\'''')
+
+    def test_panel_restarts_only_after_the_old_one_stops(self):
+        self.nixos()
+        self.panel(running_polls=3)
+        result = self.make("switch")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = [line for line in self.log.read_text().splitlines() if line.startswith(("qs ", "systemd-run "))]
+        self.assertEqual(calls, [
+            "qs list --json", "qs kill", "qs list --json", "qs list --json", "qs list --json",
+            "systemd-run --user --collect --service-type=exec --property=Restart=on-failure "
+            f"--setenv=XDG_SESSION_TYPE=wayland {self.bin}/qs --no-duplicate",
+        ])
+
+    def test_panel_that_does_not_run_or_stop_is_not_started(self):
+        self.nixos()
+        self.panel(running_polls=0)
+        self.assertEqual(self.make("switch").returncode, 0)
+        self.assertEqual(self.calls("qs"), ["qs list --json"])
+        self.panel(running_polls=1000)
+        result = self.make("switch")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("did not stop", result.stderr)
+        self.assertEqual(self.calls("systemd-run"), [])
+
     def test_first_switch_builds_with_the_binary_cache(self):
         self.nixos()
         self.nix("https://cache.nixos.org/")
@@ -160,6 +290,22 @@ class NixosTests(MachineTestCase):
         self.command("nix", "exit 1")
         self.assertNotEqual(self.make("switch").returncode, 0)
         self.assertEqual(self.calls("sudo"), [])
+
+    def test_only_successful_activation_restarts_the_running_panel(self):
+        self.nixos()
+        for action in ("switch", "rollback"):
+            with self.subTest(action=action):
+                self.log.write_text("")
+                self.panel(running_polls=1)
+                self.command("nixos-rebuild", "exit 1")
+                self.assertNotEqual(self.make(action).returncode, 0)
+                self.command("nixos-rebuild", "")
+                self.assertEqual(self.make(action, "DRY_RUN=1").returncode, 0)
+                self.assertEqual(self.calls("qs"), [])
+                result = self.make(action)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.calls("qs"), ["qs list --json", "qs kill", "qs list --json"])
+                self.assertEqual(len(self.calls("systemd-run")), 1)
 
     def test_rollback_selects_the_newest_earlier_generation(self):
         self.nixos()

@@ -7,7 +7,6 @@ in
     ../lib/merged-settings.nix
     ../lib/protected-files.nix
     ../apps/configs.nix
-    ../apps/handy.nix
     ../apps/mpv.nix
     ../apps/opencode.nix
     ../apps/pi.nix
@@ -28,8 +27,9 @@ in
     ../desktop/web-apps.nix
     ../fish.nix
     ../git.nix
-    ../services/docker-image-cleanup.nix
+    ../services/docker-cleanup.nix
     ../services/outdated-notification.nix
+    ../services/problem-notification.nix
     ../services/worktree-cleanup.nix
   ];
 
@@ -37,6 +37,7 @@ in
     pkgs.bluetui
     pkgs.chiller
     pkgs.autoUpdating.claude-code
+    pkgs.autoUpdating.t3code
     pkgs.feh
     pkgs.figcraft
     pkgs.gapless

@@ -1,6 +1,6 @@
 # Personal NixOS configuration
 
-Flake-based NixOS configurations for an x86_64 laptop and a GNOME VM, with
+Flake-based NixOS configurations for an x86_64 laptop, a PC and a GNOME VM, with
 Home Manager, encrypted secrets, and local packages.
 
 ## Hosts
@@ -8,6 +8,7 @@ Home Manager, encrypted secrets, and local packages.
 | Host | Profile | Desktop | Personal configuration |
 | --- | --- | --- | --- |
 | `gklaptop` | Workstation | Hyprland | `gws` Home Manager, development tools, SOPS secrets, eduroam |
+| `gkpc` | Workstation | Hyprland | Work PC with NVIDIA, Docker, Steam and the PC profile of `gws`. Built and tested, not installed: the PC still runs Arch. See the [migration plan](../docs/nixos-pc-migration.md) |
 | `vm` | Minimal | GNOME | Basic `gws` account, Vim, no personal secrets or development apps |
 
 The VM hardware configuration is a placeholder for evaluation. Replace it with
@@ -89,7 +90,7 @@ Run these commands from the repository root, `~/dotfiles`.
 | --- | --- |
 | `make -C nix fmt` | Format Nix files |
 | `make -C nix fmt-check` | Check formatting without changing files |
-| `make check` | Check formatting and fully evaluate both host derivations and flake outputs |
+| `make check` | Check formatting and fully evaluate all host derivations and flake outputs |
 | `make check-tests` | Run the behavioral flake checks |
 | `make check-overrides` | Find broken links into the checkout, links into other worktrees, programs that hide the Nix version and manual Telegram launchers |
 | `make check-packages` | On the PC, compare the pacman packages with [the list](../scripts/arch-packages.txt) |
@@ -101,11 +102,11 @@ Run these commands from the repository root, `~/dotfiles`.
 | `make upgrade` | Fast-forward `master` from GitHub and run `make switch`. Stops with uncommitted changes, on another branch or with commits missing on GitHub |
 | `make rollback` | Show the package changes and activate the previous generation |
 | `make -C nix switch-install-bootloader CONFIGURATION=<host>` | Activate a host, explicitly install the bootloader, and update its boot default |
-| `make clean` | Clear Gradle, IntelliJ IDEA, npm, uv and Yarn caches for idle apps, delete old generations and optimize the Nix store |
+| `make clean` | Clear Gradle, IntelliJ IDEA, npm, uv and Yarn caches for idle apps, keep the current generation and one rollback, collect unused paths and optimize the Nix store |
 
 Old generations and unused Docker images also expire weekly, see [automatic cleanup](../docs/automatic-cleanup.md).
 
-`build`, `switch` and `rollback` work on both machines and
+`build`, `switch`, `rollback` and `clean` work on both machines and
 [choose the configuration](../scripts/detect-configuration.sh) themselves.
 `CONFIGURATION=<host>` overrides the choice, for example to build another host.
 `test` and `switch-install-bootloader` exist only for NixOS. With `DRY_RUN=1`,
@@ -187,21 +188,31 @@ Use the same or a newer client if you need to restore the saved profile.
 
 ### Dictation
 
-Handy types what you say. `Super+J` starts and stops a recording, and
-`Super+Shift+J` cancels it. It is built from source with a
-[patch](packages/handy-mocha.patch) that makes its dark theme Catppuccin Mocha.
-Activation resets the keys in `configs/handy/shared-settings.json`, including the
-model, and leaves the other settings alone.
+Dictation is only on the PC and runs offline. `Super+J` starts and stops a
+recording, then types its text into the focused window. `Super+Shift+J` cancels it.
+A popup of Quickshell at the bottom of the screen shows the microphone level, the
+transcription and failures, and also has a button to cancel.
 
-`Super+Alt+J` switches between the local model and OpenAI. With OpenAI, a hook
-sends each recording to ChatGPT with the login of Codex, over the undocumented
-endpoint that Codex uses. If that fails, the local text is pasted.
+[`dictate`](../packages/dictate) is a small Blood program with two models:
 
-### Claude Code, Codex and T3 Code
+- Parakeet, the default, knows Russian, German, English and other languages. It
+  runs on the CPU through
+  [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp).
+- Telegram's [TinyASR](https://github.com/dkaraush/tinyasr) is much smaller. It
+  knows only Russian and English and picks one language per recording.
 
-`claude`, `codex` and, on the laptop, `t3code` install their newest release when
-they start. The launcher in [auto-update](packages/auto-update) compares versions,
-builds a newer release with Nix and then starts it.
+**Dictation** in the launcher selects the model for the next recording. The choice is
+in `~/.config/dictate/settings.json`. Without a valid file `dictate` uses Parakeet.
+
+If the text could not be typed, the recording stays in
+`~/.local/state/dotfiles/dictation.wav` until the next one, and
+`dictate transcribe FILE` prints its text.
+
+### Claude Code, Codex, T3 Code and Zen
+
+`claude`, `codex`, `t3code` and, on the PC, `zen-browser` install their newest
+release when they start. The launcher in [auto-update](packages/auto-update)
+compares versions, builds a newer release with Nix and then starts it.
 
 - In a terminal the program waits for the update. Ctrl-C skips it.
 - T3 Code also waits and shows a notification. Links opened while it runs do not
@@ -209,6 +220,8 @@ builds a newer release with Nix and then starts it.
 - Without a terminal, for example in T3 Code or a script, the installed version
   starts at once and the update runs in the background for the next start, at most
   once an hour.
+- Zen always starts at once. A notification says when the update is ready for the
+  next start or has failed.
 - If the check or the build fails, the installed version starts.
 
 T3 Code follows its nightly releases. Updates live outside the Home Manager
@@ -265,7 +278,8 @@ For a native game, supply an argument list. For example, inside `games`:
 
 Only `id`, `name`, `icon` and the launch method are required. Use string paths
 for local assets so Nix never imports them. The optional `rules` string contains
-Hyprland Lua, as in the RDR2 entry. Reload Hyprland after changing rules.
+Hyprland Lua, as in the RDR2 entry. The optional `tryExec` names a program that
+must be installed for the desktop shortcut to appear. Reload Hyprland after changing rules.
 Gamescope must be on PATH when enabled. The wrapper applies environment and
 Gamescope to the command it starts. For games started by an already running
 Steam client, configure game-specific options in Steam using `%command%`.
@@ -294,8 +308,9 @@ checks below. `make check` checks formatting and evaluates the flake.
 | `mutable-config-targets` | All `tests/test_*_ownership.py` |
 | `thunderbird-policy` | `tests/test_thunderbird_policy.py` |
 | `machine-commands` | `tests/test_machine_commands.py` checks how `make` chooses a configuration and what it runs on NixOS. `tests/test_check_overrides.py` checks the scan for overrides. `tests/test_arch_packages.py` checks the pacman list and its comparison. `tests/test_upgrade.py` checks when `make upgrade` stops |
-| `desktop-config` | `nix/checks/desktop-config.nix` verifies both profiles, shared theme links and bundled widgets |
-| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_codex_window.py`, `tests/test_docker_image_cleanup.py`, `tests/test_lock.py`, `tests/test_media_spectrum.py`, `tests/test_outdated_notification.py`, `tests/test_screen.py`, `tests/test_screen_time.py`, `tests/test_toggle_theme.py`, `tests/test_worktree_cleanup.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
+| `desktop-config` | `nix/checks/desktop-config.nix` verifies both profiles, shared web apps, theme links and bundled widgets |
+| `problem-notification` | `nix/checks/problem-notification.nix` verifies that every user service and timer reports its failure |
+| `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_ipad_idle.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_codex_usage.py`, `tests/test_ps5_pro.py`, `tests/test_codex_window.py`, `tests/test_lock.py`, `tests/test_media_spectrum.py`, `tests/test_outdated_notification.py`, `tests/test_problem_notification.py`, `tests/test_screen.py`, `tests/test_screen_time.py`, `tests/test_toggle_theme.py`, `tests/test_worktree_cleanup.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
 | `auto-update` | `tests/test_auto_update.py` |
 | `local-models` | `tests/test_download_models.py`, `tests/test_local_qwen_server.py` |
 | `sunshine-config-sync` | `tests/test_sunshine_config_sync.py` |
@@ -341,6 +356,18 @@ See the [laptop rollback guide](docs/dotfiles.md#laptop-trial-and-rollback).
 nix build --no-link --impure --file tests/generation-rollback.nix
 ```
 
+[`tests/gkpc-vm.nix`](../tests/gkpc-vm.nix) boots the complete configuration of the
+PC, logs in to Hyprland, checks programs and settings, and locks and unlocks the
+screen. It needs KVM, 10 GB of free memory and the 37 GiB system, and takes about a
+minute once that is built. The output has screenshots.
+
+```sh
+nix build -L --impure --file tests/gkpc-vm.nix --out-link /tmp/gkpc-vm
+```
+
+It cannot cover the graphics card, the two monitors, Bluetooth, the wallpaper, or
+anything that needs a network or the real secrets.
+
 ### Arch bootstrap
 
 [`tests/bootstrap/run.sh`](../tests/bootstrap/run.sh) runs `make bootstrap`,
@@ -373,8 +400,9 @@ public. The only secret is `CACHIX_AUTH_TOKEN`, for the [binary cache](#binary-c
 
 | Job | What it does |
 | --- | --- |
-| Format and evaluate | `make check` |
+| Format and evaluate | `make check` and [`make check-laptop-builds`](#binary-cache) |
 | Tests | `make check-tests` |
+| Build parts of the PC | Compiles the NVIDIA modules for the kernel of `gkpc`, builds its initrd and checks its udev, sysctl and modprobe settings. The complete system is too big for a runner |
 | Bootstrap Arch Linux | Pull requests only. [`make bootstrap` in a container](#arch-bootstrap) |
 | Build `<package>` | On pull requests, builds each local package whose derivation differs from `master`. On `master`, builds what the [binary cache](#binary-cache) lacks |
 | CI | Combines the results above. Branch protection should require only this check |
@@ -402,6 +430,15 @@ CI publishes the packages in
 [`cached-packages.json`](scripts/cached-packages.json) to
 <https://gakawarstone.cachix.org>, so the laptop downloads them instead of compiling
 them. The cache is public: list only packages whose license allows redistribution.
+A listed package must also be in `packages` in [`flake.nix`](../flake.nix). `opencode`
+is there because building it on the laptop needs more free space than it has.
+
+`make check-laptop-builds` fails if the laptop would have to build a package that
+neither this cache nor `cache.nixos.org` has. That happens mostly after an update of
+`flake.lock`. Then publish the package as above, or wait until `cache.nixos.org` has
+it. Packages that are cheap to build or must not be published belong in
+[`local-builds.json`](scripts/local-builds.json) with the reason. The check only
+looks up store paths, so it needs no build and no free space.
 
 Pull requests publish what they build. After a merge, `master` builds whatever is
 still missing. Update the laptop once CI has finished, otherwise it compiles

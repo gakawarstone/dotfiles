@@ -61,10 +61,15 @@ Quickshell's state directory. Shift-right-click resets Pomodoro or stops
 LanMouse when used on those widgets.
 
 The `widgets` table in `BarWidgetSettings.qml` defines labels, default order and
-visibility. User settings take precedence. On `archlinux`, Wi-Fi, PS5 status and Pomodoro are enabled and
-HSFL VPN is hidden. On `gklaptop`, HSFL VPN, Wi-Fi and CPU appear before
-Bluetooth. Media and battery appear only when a player or laptop battery is
-available.
+visibility. User settings take precedence.
+
+On the PC, called `archlinux` on Arch and `gkpc` on NixOS, notifications come first
+in the right section, followed by the iPad screen. Notifications, AI usage, PS5
+status, Pomodoro, microphone, Bluetooth and keyboard layout are enabled. Media,
+Wi-Fi, volume, LocalSend and HSFL VPN are hidden.
+
+On `gklaptop`, HSFL VPN, Wi-Fi and CPU appear before Bluetooth. Media and battery
+appear only when a player or laptop battery is available.
 
 # Cat
 
@@ -104,7 +109,7 @@ the selected item: its open windows, a file preview and the available keys.
 
 # PS5 Pro indicator
 
-On `archlinux`, the PlayStation logo is green when the console is on, orange in
+On the PC, the PlayStation logo is green when the console is on, orange in
 Rest Mode and gray when it does not respond. The bar checks the console over
 the local network every 15 seconds using Python 3. If the console doesn't reply,
 the check retries over Wi-Fi when `ip` finds a direct Wi-Fi route to the console.
@@ -147,3 +152,14 @@ Parcel Tracker загружает публичные статусы Hermes и DH
 `${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/parcels/shipments.json`.
 Файл доступен только вашему пользователю. Если у старой записи отсутствует
 перевозчик, его можно указать кнопкой **Изменить**.
+
+# Dictation
+
+Только на ПК. Откройте **Dictation** в лаунчере и выберите модель, которой
+[`dictate`](../../../../packages/dictate) распознаёт речь: Parakeet или TinyASR.
+TinyASR не знает немецкого. Выбор действует со следующей записи и хранится в
+`${XDG_CONFIG_HOME:-$HOME/.config}/dictate/settings.json`.
+
+Во время диктовки `DictationOverlay.qml` показывает окно внизу активного монитора.
+`dictate` передаёт ему состояние через сокет `$XDG_RUNTIME_DIR/dictate-overlay.sock`.
+Когда соединение закрывается, окно исчезает, даже если `dictate` упал.

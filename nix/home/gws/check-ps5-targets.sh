@@ -1,22 +1,21 @@
 #!/usr/bin/env bash
 set -eu
 
+# Usage: check-ps5-targets.sh HOME PATH...
+# Each path must be free, a Home Manager link, or a link into ~/dotfiles.
 home=$1
-for relative in \
-    .local/bin/ps5-pro \
-    .local/share/applications/io.github.streetpea.Chiaki4deck.desktop \
-    .local/share/applications/ps5-pro-hdmi.desktop \
-    .local/share/icons/hicolor/scalable/apps/ps5-pro.svg; do
+shift
+for relative in "$@"; do
     target="$home/$relative"
     case "$relative" in
-        .local/bin/ps5-pro) source="$home/dotfiles/bins/ps5-pro" ;;
+        .local/bin/*) source="$home/dotfiles/bins/${relative##*/}" ;;
         *) source="$home/dotfiles/configs/ps5-pro/$relative" ;;
     esac
     if [ ! -f "$source" ]; then
         echo "ps5: source missing: $source" >&2
         exit 1
     fi
-    if [ "$relative" = .local/bin/ps5-pro ] && [ ! -x "$source" ]; then
+    if [[ $relative == .local/bin/* && ! -x $source ]]; then
         echo "ps5: launcher is not executable: $source" >&2
         exit 1
     fi

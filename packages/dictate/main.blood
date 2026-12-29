@@ -1,0 +1,265 @@
+/// `dictate toggle` starts a recording, or stops the running one and types its text into the
+/// focused window. `dictate cancel` drops the recording. `dictate transcribe FILE` prints the text
+/// of a recording that could not be typed.
+///
+/// The process that records holds the lock on its pid file, and the other commands signal it.
+/// Quickshell shows what it does in a popup, see `overlay.blood`.
+namespace dictate
+
+priv const SIGUSR1: i32 = 10
+priv const SIGUSR2: i32 = 12
+/// How often the recording loop looks for a signal.
+priv const POLL_NS: u64 = 50000000
+/// Super may still be held from the shortcut. Text typed too early would trigger other shortcuts.
+priv const RELEASE_MS: u64 = 350
+/// parec delivers the end of the last word a little after the shortcut.
+priv const TAIL_NS: u64 = 150000000
+/// Size of `wav_header`.
+priv const HEADER: u64 = 44
+
+pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Net, std.sys.Signals, std.sys.Stdio, std.sys.Unix } {
+    let args = std.os.args()
+    let from_shortcut = !(args.len() == 2 && args[0] == "transcribe")
+    try {
+        if args.len() == 1 && args[0] == "toggle" { toggle()? }
+        else if args.len() == 1 && args[0] == "cancel" { signal_recorder(SIGUSR2)? }
+        else if args.len() == 2 && args[0] == "transcribe" {
+            let wav = std.sys.Fs.read(args[1])?
+            if wav.len() < HEADER { fail SpeechError { message: "${args[1]} is not a recording" } }
+            let text = provide { Tinyasr, Transcribe } { transcribe(wav.view_of()[HEADER..])? }
+            std.sys.Stdio.write_out("$text\n")?
+        } else {
+            std.sys.Stdio.eprintln("usage: dictate toggle | cancel | transcribe FILE")
+            return 2
+        }
+        0
+    } catch {
+        SpeechError { message } => report(message, from_shortcut)
+        std.sys.IoError { path, kind } => report("$path: ${kind.message()}", from_shortcut)
+    }
+}
+
+priv fn report(message: str, from_shortcut: bool) -> u8
+    needs { std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.sys.Stdio, std.sys.Unix } {
+    std.sys.Stdio.eprintln(message)
+    if from_shortcut { show_failure(message) }
+    1
+}
+
+priv fn toggle() needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.sys.Signals, std.sys.Stdio, std.sys.Unix }
+    fails { SpeechError, std.sys.IoError } {
+    // Watch before the pid is public, or a quick second press would kill this process.
+    let signals = std.sys.Signals.open([.Usr1, .Usr2, .Term, .Int, .Hup])?
+    defer signals.close()?
+    let lock = std.sys.Fs.open(pid_path()?, .ReadWriteCreate)?
+    defer std.sys.Fs.close_quiet(move lock)
+    if !acquire(lock)? {
+        signal_recorder(SIGUSR1)?
+        return
+    }
+    std.sys.Fs.truncate(lock, 0)?
+    std.sys.Fs.write_all(lock, "${std.sys.Process.pid()}")?
+
+    // The popup hides when this closes, however the process ends.
+    let overlay = open_overlay()?
+    defer std.sys.Fs.close_quiet(move overlay)
+    show(overlay, "recording")
+    let pcm = std.bytes.Bytes.new()
+    if !record(mut pcm, signals, overlay)? { return }
+    let stopped = std.sys.Clock.now()
+    show(overlay, "transcribing")
+    // Kept until the text is typed.
+    let path = recording_path()?
+    save(path, pcm)?
+    let .Some(text) = transcribe_file(path, signals)? else { return }
+    if text.is_empty() {
+        show(overlay, "silence")
+    } else {
+        let elapsed = (std.sys.Clock.now() - stopped) / 1000000
+        if elapsed < RELEASE_MS { std.sys.Clock.sleep(std.time.millis((RELEASE_MS - elapsed).to_i64())) }
+        if cancelled(signals, path)? { return }
+        // The window needs a moment to load the keymap of wtype, or the first letter is lost.
+        run("wtype", ["-s", "100", "--", text])?
+    }
+    std.sys.Fs.remove(path)?
+}
+
+/// The text of the recording, or none when it was cancelled. Another process transcribes it, since
+/// the libraries cannot be interrupted.
+priv fn transcribe_file(recording: str, signals: std.sys.SignalWatcher) -> Option<str>
+    needs { std.sys.Fs, std.sys.Process, std.sys.Signals } fails { SpeechError, std.sys.IoError } {
+    let command = std.sys.command(std.sys.Process.self_path()?)
+    std.sys.arg(mut command, "transcribe")
+    std.sys.arg(mut command, recording)
+    let child = std.sys.spawn_io(command, std.sys.SpawnOptions.piped())?
+    let text = std.bytes.Bytes.new()
+    let complete = try { read_text(mut child, mut text, recording, signals)? } catch {
+        std.sys.IoError { kind, path } => {
+            std.sys.IoChild.abort(move child)
+            fail std.sys.IoError { kind, path }
+        }
+    }
+    if !complete {
+        std.sys.IoChild.abort(move child)
+        return .None
+    }
+    let output = std.sys.IoChild.close(move child)?
+    if !(output.status is .Code(0)) {
+        let reason = output.stderr.trim()
+        fail SpeechError { message: if reason.is_empty() { "The speech recognition crashed" } else { reason } }
+    }
+    .Some(std.text.from_utf8_lossy(text).trim())
+}
+
+/// Returns false when the recording was cancelled.
+priv fn read_text(mut child: std.sys.IoChild, mut text: std.bytes.Bytes, recording: str, signals: std.sys.SignalWatcher) -> bool
+    needs { std.sys.Fs, std.sys.Signals } fails { std.sys.IoError } {
+    loop {
+        if cancelled(signals, recording)? { return false }
+        let ended = try { child.read_stdout_within(mut text, POLL_NS)? == 0 } catch {
+            std.sys.IoError { kind, path } => if kind is .TimedOut { false } else { fail std.sys.IoError { kind, path } }
+        }
+        if ended { return true }
+    }
+}
+
+/// Drops the recording after `dictate cancel`. Other signals keep it, such as at logout.
+priv fn cancelled(signals: std.sys.SignalWatcher, path: str) -> bool
+    needs { std.sys.Fs, std.sys.Signals } fails { std.sys.IoError } {
+    match std.sys.Signals.try_recv(signals)? {
+        .None | .Some(.Usr1) => false
+        .Some(.Usr2) => {
+            std.sys.Fs.remove(path)?
+            true
+        }
+        .Some(_) => true
+    }
+}
+
+/// Returns false when the recording was cancelled.
+priv fn record(mut pcm: std.bytes.Bytes, signals: std.sys.SignalWatcher, overlay: std.os.Fd) -> bool
+    needs { std.sys.Clock, std.sys.Fs, std.sys.Process, std.sys.Signals, std.sys.Stdio } fails { SpeechError, std.sys.IoError } {
+    let capture = std.sys.spawn_stdout_raw(parec(), std.sys.SpawnOptions {
+        stdin: .Null
+        stdout: .Inherit
+        stderr: .Null
+        own_group: false
+        reset_sigpipe: true
+    })?
+    defer std.sys.ReadPipeChild.abort(move capture)
+    let end: Option<u64> = .None
+    loop {
+        match std.sys.Signals.try_recv(signals)? {
+            .Some(.Usr1) => if end is .None { end = .Some(std.sys.Clock.now() + TAIL_NS) }
+            .Some(_) => return false
+            .None => {}
+        }
+        if end is .Some(at) && std.sys.Clock.now() >= at { return true }
+        let before = pcm.len()
+        let ended = try { capture.read_within(mut pcm, POLL_NS)? == 0 } catch {
+            std.sys.IoError { kind, path } => if kind is .TimedOut { false } else { fail std.sys.IoError { kind, path } }
+        }
+        if ended { fail SpeechError { message: "The microphone stopped" } }
+        if pcm.len() > before { show(overlay, level_line(pcm)) }
+    }
+}
+
+priv fn parec() -> std.sys.RawCommand {
+    let argv: Vec<std.bytes.Bytes> = []
+    for arg in ["parec", "--format=s16le", "--channels=1", "--rate=$RATE", "--latency-msec=50", "--raw"] {
+        let bytes = std.bytes.Bytes.new()
+        bytes.push_str(arg)
+        argv.push(move bytes)
+    }
+    std.sys.RawCommand.new(move argv)
+}
+
+/// Does nothing when no recording is running.
+priv fn signal_recorder(signal: i32) needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+    fails { SpeechError, std.sys.IoError } {
+    let lock = std.sys.Fs.open(pid_path()?, .ReadWriteCreate)?
+    defer std.sys.Fs.close_quiet(move lock)
+    if acquire(lock)? { return }
+    try {
+        std.sys.Process.kill(std.num.parse_u64(std.sys.Fs.read_text(pid_path()?)?)?, signal)?
+    } catch {
+        std.sys.IoError { kind, path } => fail std.sys.IoError { kind, path }
+        SpeechError { message } => fail SpeechError { message }
+        _ => fail SpeechError { message: "Cannot reach the running recording" }
+    }
+}
+
+/// Returns false when another process holds the lock.
+priv fn acquire(lock: std.os.Fd) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    try {
+        std.sys.Fs.lock(lock, .ExclusiveNonBlocking)?
+        true
+    } catch {
+        std.sys.IoError { kind, path } => if kind is .WouldBlock { false } else { fail std.sys.IoError { kind, path } }
+    }
+}
+
+/// Writes a WAV file that only the user can read.
+priv fn save(path: str, pcm: [u8]) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open_mode_os(std.path.OsPath.from_str(path), .Truncate, 0x180)?
+    defer std.sys.Fs.close_quiet(move fd)
+    std.sys.Fs.write_all(fd, wav_header(pcm.len().to_u32()))?
+    std.sys.Fs.write_all(fd, pcm)?
+}
+
+priv fn wav_header(size: u32) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.new()
+    out.push_str("RIFF")
+    out.push_u32_le(size + 36)
+    out.push_str("WAVEfmt ")
+    out.push_u32_le(16)
+    // PCM with one channel.
+    out.push_u16_le(1)
+    out.push_u16_le(1)
+    out.push_u32_le(RATE.to_u32())
+    out.push_u32_le(RATE.to_u32() * 2)
+    out.push_u16_le(2)
+    out.push_u16_le(16)
+    out.push_str("data")
+    out.push_u32_le(size)
+    out
+}
+
+priv fn pid_path() -> str needs { std.sys.Env } fails { SpeechError } { "${variable("XDG_RUNTIME_DIR")?}/dictate.pid" }
+
+priv fn recording_path() -> str needs { std.sys.Env, std.sys.Fs } fails { SpeechError, std.sys.IoError } {
+    let state = match std.sys.Env.var_non_empty("XDG_STATE_HOME") {
+        .Some(dir) => dir
+        .None => "${variable("HOME")?}/.local/state"
+    }
+    std.sys.Fs.make_dir_all("$state/dotfiles")?
+    "$state/dotfiles/dictation.wav"
+}
+
+/// The text of the samples from the model in the settings. The Nix wrapper sets the model paths.
+priv fn transcribe(pcm: [u8]) -> str needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, Tinyasr, Transcribe }
+    fails { SpeechError, std.sys.IoError } {
+    // transcribe.cpp refuses this.
+    if pcm.is_empty() { return "" }
+    match chosen_model() {
+        .Parakeet => parakeet(variable("DICTATE_PARAKEET")?, pcm)?
+        .TinyAsr => tinyasr(variable("DICTATE_TINYASR")?, pcm)?
+    }
+}
+
+priv fn variable(name: str) -> str needs { std.sys.Env } fails { SpeechError } {
+    let .Some(value) = std.sys.Env.var_non_empty(name) else { fail SpeechError { message: "$name is not set" } }
+    value
+}
+
+priv fn run(program: str, args: Vec<str>) needs { std.sys.Process } fails { SpeechError, std.sys.IoError } {
+    let output = std.sys.Process.run_status(std.sys.Command {
+        program: program.clone()
+        args: args.clone()
+        cwd: ""
+        stdout: .Null
+        stderr: .Capture
+        timeout_ns: 30000000000
+    })?
+    if !(output.status is .Code(0)) { fail SpeechError { message: "$program failed: ${output.stderr.trim()}" } }
+}

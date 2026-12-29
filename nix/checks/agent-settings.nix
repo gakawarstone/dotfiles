@@ -12,6 +12,7 @@ let
       configFiles = profile.xdg.configFile;
     in
     ''
+      test -s ${files.".pi/agent/extensions/pi-greeting.ts".source}
       for file in ${files.".codex/AGENTS.md".source} ${files.".claude/CLAUDE.md".source} ${
         configFiles."opencode/AGENTS.md".source
       }; do
@@ -34,6 +35,12 @@ pkgs.runCommand "agent-settings"
   ''
     ${check homes."gws@arch".config}
     ${check hosts.gklaptop.config.home-manager.users.gws}
+    ${check hosts.gkpc.config.home-manager.users.gws}
+    for launcher in ${homes."gws@arch".config.home.file.".local/bin/local-qwen-pi".source} \
+      ${hosts.gkpc.config.home-manager.users.gws.home.file.".local/bin/local-qwen-pi".source}; do
+      test -x "$launcher"
+      grep -Fxq 'pi_bin="${pkgs.pi-coding-agent}/bin/pi"' "$launcher"
+    done
     # The tests skip themselves without tomlkit.
     python3 -B -c 'import tomlkit'
     python3 -B ${source}/tests/test_merge_settings.py

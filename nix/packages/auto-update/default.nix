@@ -1,5 +1,6 @@
-# Wraps programs so that they install their newest release when they start.
+# Wraps programs so that starting them installs their newest release.
 {
+  callPackage,
   coreutils,
   curl,
   findutils,
@@ -17,6 +18,7 @@
   claude-code,
   codex-bin,
   t3code,
+  zen-browser,
 }:
 let
   autoUpdate =
@@ -26,15 +28,21 @@ let
       recipe,
       downloads,
       latestRelease,
-      gui ? false,
+      # Title for notifications. Empty for terminal programs.
+      gui ? "",
+      # Start the installed version at once and use the update next time.
+      deferred ? false,
+      # Use the host NVIDIA driver on Arch.
+      hostNvidia ? false,
     }:
     let
       app = package.meta.mainProgram;
       launcher = writeShellScript "${app}-auto-update" ''
+        ${lib.optionalString hostNvidia (callPackage ../host-nvidia-env.nix { })}
         ${lib.toShellVars {
-          inherit app downloads;
+          inherit app downloads gui;
           name = package.pname;
-          gui = lib.optionalString gui "1";
+          deferred = lib.optionalString deferred "1";
           pinned = "${package}";
           recipe = "${writeText "${app}-latest.nix" ''
             { version, sha256 }:
@@ -115,7 +123,8 @@ in
 
   t3code = autoUpdate {
     package = t3code;
-    gui = true;
+    gui = "T3 Code";
+    hostNvidia = true;
     recipe = ''
       pkgs.callPackage ${../t3code.nix} {
         inherit version;
@@ -131,6 +140,28 @@ in
             | (.tag_name | ltrimstr("v")) as $version | .assets[]
             | select(.name == "T3-Code-Nightly-x86_64.AppImage")
             | "\($version) \(.digest | ltrimstr("sha256:"))" ] | first // empty'
+    '';
+  };
+
+  zen-browser = autoUpdate {
+    package = zen-browser;
+    gui = "Zen Browser";
+    hostNvidia = true;
+    # Links and the autostart must not wait for a download.
+    deferred = true;
+    recipe = ''
+      pkgs.callPackage ${../zen-browser.nix} {
+        inherit version;
+        hash = "sha256:''${sha256}";
+      }
+    '';
+    downloads = "zen\\.linux-x86_64\\.tar\\.xz";
+    latestRelease = ''
+      fetch https://api.github.com/repos/zen-browser/desktop/releases/latest |
+        jq --exit-status --raw-output '
+          .tag_name as $version | .assets[]
+          | select(.name == "zen.linux-x86_64.tar.xz")
+          | "\($version) \(.digest | ltrimstr("sha256:"))"'
     '';
   };
 }

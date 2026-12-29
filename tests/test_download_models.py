@@ -59,14 +59,19 @@ class DownloadModelsTest(unittest.TestCase):
         fake.chmod(0o755)
 
     def run_script(self, path="/model.gguf", sha256=None):
-        model = {
+        return self.run_manifest({"test": {"model": self.model(path, sha256)}})
+
+    def model(self, path="/model.gguf", sha256=None):
+        return {
             "name": "model.gguf",
             "url": f"http://127.0.0.1:{self.server.server_port}{path}",
             "size": len(CONTENT),
             "sha256": sha256 or hashlib.sha256(CONTENT).hexdigest(),
         }
+
+    def run_manifest(self, entries):
         manifest = self.home / "manifest.json"
-        manifest.write_text(json.dumps({"test": {"model": model}}))
+        manifest.write_text(json.dumps(entries))
         env = os.environ | {
             "HOME": str(self.home),
             "PATH": f"{self.home / 'bin'}:{os.environ['PATH']}",
@@ -79,6 +84,18 @@ class DownloadModelsTest(unittest.TestCase):
             text=True,
             timeout=30,
         )
+
+    def test_rejects_duplicate_names_before_verifying_or_downloading(self):
+        model = self.model()
+        self.file.write_bytes(CONTENT)
+        missing = dict(model, name="missing.gguf")
+        for duplicate in ({"model": model}, {"model": missing, "mmproj": dict(model, size=1)}):
+            with self.subTest(duplicate=duplicate):
+                result = self.run_manifest({"first": {"model": model}, "second": duplicate})
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Duplicate filename: model.gguf", result.stderr)
+                self.assertNotIn("Verifying", result.stdout)
+                self.assertEqual(self.server.starts, [])
 
     def test_resumes_a_dropped_connection_and_then_only_verifies(self):
         # Record the retry delay without making the test wait for it.

@@ -46,7 +46,10 @@
     {
       overlays.default = import ./nix/overlays { inherit inputs; };
       packages.${system} = localPackages // {
-        inherit (pkgs) nixos-rebuild;
+        # opencode, blood and sops-install-secrets are here so that CI can publish them to the binary cache.
+        inherit (pkgs) nixos-rebuild opencode;
+        inherit (inputs.blood-nix.packages.${system}) blood;
+        sops-install-secrets = self.nixosConfigurations.gklaptop.config.sops.package;
         home-manager = inputs.home-manager.packages.${system}.default;
       };
       formatter.${system} = pkgs.nixfmt-tree;
@@ -80,6 +83,7 @@
       };
       nixosConfigurations = {
         gklaptop = mkHost "gklaptop";
+        gkpc = mkHost "gkpc";
         vm = mkHost "vm";
       };
     };

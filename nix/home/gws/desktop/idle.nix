@@ -6,7 +6,9 @@
 }:
 let
   cfg = config.dotfiles.idle;
-  dpms = action: "hyprctl eval 'hl.dispatch(hl.dsp.dpms({ action = \"${action}\" }))'";
+  powerOff = "hyprctl eval 'hl.dispatch(hl.dsp.dpms({ action = \"off\" }))'";
+
+  resume = "hyprctl eval 'require(\"ipad-idle\").resume()'";
 
   # The same pattern as in bins/lock, which explains the second name.
   isLocked = "pgrep -x 'swaylock|[.]swaylock-wrapp' >/dev/null";
@@ -54,7 +56,7 @@ in
           general = {
             lock_cmd = "lock";
             before_sleep_cmd = "lock";
-            after_sleep_cmd = dpms "on";
+            after_sleep_cmd = resume;
             # Delay suspend until the compositor confirms the lock.
             inhibit_sleep = 3;
           };
@@ -64,7 +66,7 @@ in
               on-timeout = "lock";
             }
           ]
-          ++ afterLock (15 * 60) (dpms "off") (dpms "on")
+          ++ afterLock (15 * 60) powerOff resume
           ++ lib.optionals cfg.suspendOnBattery (
             afterLock (20 * 60) "systemctl --user start --no-block suspend-on-battery.service"
               "systemctl --user stop suspend-on-battery.service"

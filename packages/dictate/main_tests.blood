@@ -1,0 +1,53 @@
+namespace dictate
+
+test "words are separated by spaces unless they join" {
+    let text = ""
+    append_words(mut text, r#"[{"text":"Привет,","start":0.1,"end":0.4},{"text":"\"GitHub\"","start":0.4,"end":0.9}]"#)?
+    append_words(mut text, r#"[{"text":"!","start":1.0,"end":1.1,"join":true}]"#)?
+    append_words(mut text, "[]")?
+    assert text == "Привет, \"GitHub\"!"
+}
+
+test "samples are signed and little-endian" {
+    let samples = to_floats([0x00, 0x40, 0x00, 0x80, 0xff, 0xff, 0x07])
+    assert samples.len() == 3
+    assert samples[0] == 0.5 && samples[1] == -1.0 && samples[2] == -1.0 / 32768.0
+}
+
+test "a C text ends at the first NUL" {
+    assert c_text(b"ru\0xx") == "ru"
+    assert c_text(b"ru") == "ru"
+}
+
+test "the header describes the samples" {
+    let header = wav_header(6)
+    assert header.len() == HEADER
+    assert header.byte(4) == 42 && header.byte(40) == 6
+}
+
+test "the settings choose TinyASR or else Parakeet" {
+    assert parse_model(r#"{"model": "tinyasr"}"#)? is .TinyAsr
+    assert parse_model(r#"{"other": [1], "model": "tinyasr"}"#)? is .TinyAsr
+    assert parse_model(r#"{"model": "parakeet"}"#)? is .Parakeet
+    assert parse_model(r#"{"model": "unknown"}"#)? is .Parakeet
+}
+
+priv fn tone(hertz: f64, amplitude: f64) -> std.bytes.Bytes {
+    let pcm = std.bytes.Bytes.new()
+    for i in 0..WINDOW {
+        let sample = amplitude * std.f64.sin(2.0 * std.f64.PI * hertz * i.to_f64() / RATE.to_f64())
+        pcm.push_u16_le((sample.to_i64() & 0xffff).to_u16())
+    }
+    pcm
+}
+
+test "the bars follow the loudness and the pitch" {
+    assert level_line([]) == "level 0 0 0 0 0 0 0 0 0"
+    assert level_line(tone(1000.0, 0.0)) == "level 0 0 0 0 0 0 0 0 0"
+    let low = levels(tone(375.0, 3000.0))
+    let high = levels(tone(1400.0, 3000.0))
+    assert low.len() == BARS
+    assert low[0] > 0.5 && low[8] < 0.1
+    assert high[8] > 0.5 && high[0] < 0.1
+    assert levels(tone(375.0, 300.0))[0] < low[0]
+}

@@ -23,19 +23,18 @@ desktop_packages=(
 
 # Optional installers in the order they run. Each needs sudo, a device or a
 # manual step, so none of them runs unless it is named.
-installers=(system desktop orbit thunderbird-policy zen-policy ps5-pro ps5-framegen ps5-games ipad-screen energy-meter split-dns)
+installers=(system desktop orbit thunderbird-policy zen-policy ps5-pro ipad-screen energy-meter split-dns waydroid-docker)
 declare -A about=(
     [system]="All pacman packages of the work PC, with the NVIDIA driver (sudo)"
     [desktop]="Hyprland, Quickshell and other parts of the session (sudo)"
     [orbit]="SDDM login screen, enabled at boot (sudo, after desktop)"
     [thunderbird-policy]="Catppuccin theme for Thunderbird (sudo)"
     [zen-policy]="Extensions and settings for Zen (sudo)"
-    [ps5-pro]="Chiaki-ng from Flatpak, then pair the PS5 (sudo for ddcutil)"
-    [ps5-framegen]="Chiaki-ng with frame generation, built from source"
-    [ps5-games]="PS5 game shortcuts, need ps5-framegen (sudo for ImageMagick)"
+    [ps5-pro]="Chiaki-ng from Flatpak, then pair the PS5 (sudo for ddcutil and libsecret)"
     [ipad-screen]="iPad as a screen, then pair it, inside Hyprland (sudo)"
     [energy-meter]="Access to the CPU energy counter for Energy Meter (sudo)"
     [split-dns]="Only university names use the DNS servers of the HSFL VPN (sudo)"
+    [waydroid-docker]="Internet access for Waydroid next to Docker (sudo, after system)"
 )
 
 is_installed() {
@@ -45,12 +44,11 @@ is_installed() {
         orbit) [[ -e /etc/sddm.conf.d/90-orbit.conf ]] ;;
         thunderbird-policy) [[ -e /etc/thunderbird/policies/policies.json ]] ;;
         zen-policy) [[ -e /etc/zen/policies/policies.json ]] ;;
-        ps5-pro) flatpak info --user io.github.streetpea.Chiaki4deck &> /dev/null && pacman -Q ddcutil &> /dev/null ;;
-        ps5-framegen) [[ -x $HOME/.local/opt/chiaki-ng-framegen/chiaki ]] ;;
-        ps5-games) [[ -e $HOME/.local/bin/ps5-game ]] ;;
+        ps5-pro) flatpak info --user io.github.streetpea.Chiaki4deck &> /dev/null && pacman -T ddcutil libsecret &> /dev/null ;;
         ipad-screen) [[ -e $HOME/.config/sunshine-ipad/sunshine_state.json ]] ;;
         energy-meter) [[ -e /etc/udev/rules.d/99-omarchy-energy-rapl.rules ]] ;;
         split-dns) [[ $(readlink -f /etc/resolv.conf) == /run/systemd/resolve/stub-resolv.conf ]] ;;
+        waydroid-docker) [[ -e /etc/systemd/system/docker.service.d/waydroid.conf ]] ;;
     esac
 }
 
@@ -69,16 +67,13 @@ run_installer() {
             ;;
         ps5-pro)
             # ddcutil switches the monitor to the console for PS5 PRO HDMI.
-            install_packages ddcutil && bash scripts/install_ps5_pro.sh
-            ;;
-        ps5-framegen) bash scripts/install_ps5_pro_framegen.sh ;;
-        ps5-games)
-            install_packages imagemagick libsecret &&
-                bash scripts/install_ps5_game_shortcuts.sh
+            # The game shortcuts read the PSN token with secret-tool from libsecret.
+            install_packages ddcutil libsecret && bash scripts/install_ps5_pro.sh
             ;;
         ipad-screen) bash scripts/install_ipad_screen.sh ;;
         energy-meter) bash packages/energy-meter/install.sh ;;
         split-dns) sudo bash scripts/install_split_dns.sh ;;
+        waydroid-docker) sudo bash scripts/install_waydroid_docker.sh ;;
     esac
 }
 
@@ -93,8 +88,7 @@ install_system() {
     mapfile -t packages < <(bash scripts/arch-packages.sh list)
     # Without the explicit mark, removing another package could take these along.
     install_packages "${packages[@]}" &&
-        sudo pacman -D --asexplicit "${packages[@]}" > /dev/null &&
-        printf 'Install these from the AUR with yay: %s\n' "$(bash scripts/arch-packages.sh aur | xargs)"
+        sudo pacman -D --asexplicit "${packages[@]}" > /dev/null
 }
 
 install_packages() {
@@ -192,7 +186,7 @@ fi
 if [[ $(getent passwd gws) != */fish ]]; then
     printf '%s\n' '- Make fish the login shell: sudo pacman -S --needed fish && chsh -s /usr/bin/fish'
 fi
-printf '%s\n' '- Install Zen, Thunderbird and other desktop apps, see readme.md.' \
+printf '%s\n' '- Install Thunderbird and other desktop apps, see readme.md.' \
     '- Download the local language models with make models if you want them.' \
     '- Log in again so that the session finds the Nix profile.'
 

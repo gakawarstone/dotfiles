@@ -38,6 +38,9 @@ jobs:
           persist-credentials: false
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - run: make check
+      # Also after a failed check, so that one run shows every problem.
+      - if: always()
+        run: make check-laptop-builds
 
   tests:
     name: Tests
@@ -50,6 +53,24 @@ jobs:
           persist-credentials: false
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - run: make check-tests
+
+  # The complete system is too big for a runner. This compiles the NVIDIA module
+  # for the current kernel and checks the PC's initrd, udev and sysctl settings.
+  pc:
+    name: Build parts of the PC
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: nix build -L --no-link --no-update-lock-file .#checks.x86_64-linux.gkpc-system
+      - if: always()
+        run: |
+          df -h / /nix
+          du -sh /nix/store
 
   bootstrap:
     if: github.event_name != 'push'
@@ -133,7 +154,7 @@ jobs:
   # also when there is nothing to build or an earlier job fails.
   ci:
     name: CI
-    needs: [evaluate, tests, bootstrap, affected, build]
+    needs: [evaluate, tests, pc, bootstrap, affected, build]
     if: always()
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -141,14 +162,15 @@ jobs:
       - env:
           EVALUATE: ${{ needs.evaluate.result }}
           TESTS: ${{ needs.tests.result }}
+          PC: ${{ needs.pc.result }}
           BOOTSTRAP: ${{ needs.bootstrap.result }}
           AFFECTED: ${{ needs.affected.result }}
           BUILD: ${{ needs.build.result }}
           PACKAGES: ${{ needs.affected.outputs.packages }}
           EVENT: ${{ github.event_name }}
         run: |
-          echo "evaluate=$EVALUATE tests=$TESTS bootstrap=$BOOTSTRAP affected=$AFFECTED build=$BUILD packages=$PACKAGES"
-          [[ $EVALUATE == success && $TESTS == success ]] || exit 1
+          echo "evaluate=$EVALUATE tests=$TESTS pc=$PC bootstrap=$BOOTSTRAP affected=$AFFECTED build=$BUILD packages=$PACKAGES"
+          [[ $EVALUATE == success && $TESTS == success && $PC == success ]] || exit 1
           # A push skips bootstrap and may still need to fill the binary cache.
           [[ $EVENT == push ]] && exit 0
           [[ $BOOTSTRAP == success ]] || exit 1

@@ -6,6 +6,7 @@
 let
   arch = homes."gws@arch".config;
   laptop = hosts.gklaptop.config.home-manager.users.gws;
+  gkpc = hosts.gkpc.config.home-manager.users.gws;
   check =
     profile: browser: pdf:
     let
@@ -14,6 +15,9 @@ let
       hypr = profile.xdg.configFile.hypr.source;
       shell = profile.xdg.configFile.quickshell.source;
     in
+    assert profile.xdg.dataFile."applications/chatgpt-web.desktop".enable;
+    assert profile.xdg.dataFile."applications/chatgpt-your-dot.desktop".enable;
+    assert profile.xdg.dataFile."applications/tldraw-web.desktop".enable;
     ''
       sed -n '/^\[Default Applications\]$/,/^\[/p' ${mime} > defaults
       grep -Fxq 'x-scheme-handler/https=${browser}' defaults
@@ -38,20 +42,64 @@ let
     '';
   editable = arch.xdg.configFile.quickshell.source;
   snapshot = laptop.xdg.configFile.quickshell.source;
+  ps5 =
+    profile:
+    let
+      source = path: profile.home.file.${path}.source;
+      checkout = "${profile.home.homeDirectory}/dotfiles";
+      data = ".local/share";
+    in
+    ''
+      test "$(readlink ${source ".local/bin/ps5-game"})" = "${checkout}/bins/ps5-game"
+    ''
+    +
+      pkgs.lib.concatMapStrings
+        (path: ''
+          test "$(readlink ${source "${data}/${path}"})" = "${checkout}/configs/ps5-pro/${data}/${path}"
+          test -f ${../../configs/ps5-pro/.local/share}/${path}
+        '')
+        (
+          [
+            "gta-vi-ps5/launch.py"
+            "gta-vi-ps5/cloud.py"
+            "gta-vi-ps5/LICENSE"
+            "applications/ps5-games.desktop"
+          ]
+          ++ map (game: "applications/${game}-ps5.desktop") ps5Games
+        )
+    + pkgs.lib.concatMapStrings (game: ''
+      test -s ${source "${data}/icons/hicolor/512x512/apps/${game}-ps5.png"}
+      grep -Fxq 'Icon=${game}-ps5' ${../../configs/ps5-pro/.local/share/applications}/${game}-ps5.desktop
+    '') ps5Games;
+  ps5Games = [
+    "gta-vi"
+    "fc-27"
+    "god-of-war-ragnarok"
+    "astros-playroom"
+  ];
   pcAudio = "wireplumber/wireplumber.conf.d/60-pc-devices.conf";
 in
 pkgs.runCommand "desktop-config" { } ''
   test "${pkgs.lib.boolToString arch.xdg.dataFile."applications/mimeapps.list".enable}" = false
-  ${check arch "zen.desktop" "okularApplication_pdf.desktop"}
+  ${check arch "zen-browser.desktop" "okularApplication_pdf.desktop"}
+  ${check gkpc "zen-browser.desktop" "okularApplication_pdf.desktop"}
   ${check laptop "helium.desktop" "org.pwmt.zathura.desktop"}
   # The PC must never suspend itself: containers and agents run on it.
   if grep -Fq suspend ${arch.xdg.configFile.hypr.source}/hypridle.conf; then exit 1; fi
+  if grep -Fq suspend ${gkpc.xdg.configFile.hypr.source}/hypridle.conf; then exit 1; fi
   grep -Fq suspend-on-battery ${laptop.xdg.configFile.hypr.source}/hypridle.conf
   # Without a microphone of its own, the laptop needs the headset mode in calls.
   test -s ${arch.xdg.configFile.${pcAudio}.source}
+  test -s ${gkpc.xdg.configFile.${pcAudio}.source}
   test "${pkgs.lib.boolToString (laptop.xdg.configFile ? ${pcAudio})}" = false
   test "$(readlink ${editable}/shell.qml)" = "${arch.home.homeDirectory}/dotfiles/configs/quickshell/.config/quickshell/shell.qml"
-  for app in kaufland parcels; do
+  # The PS5 game shortcuts and covers come from Home Manager on the PC only.
+  ${pkgs.lib.concatMapStrings ps5 [
+    arch
+    gkpc
+  ]}
+  test "${pkgs.lib.boolToString (laptop.home.file ? ".local/bin/ps5-game")}" = false
+  for app in dictation kaufland parcels; do
     test "$(readlink ${editable}/$app/Theme.qml)" = "$(readlink ${editable}/Theme.qml)"
   done
   for file in shell.qml EnergyMeter.qml ScreenTime.qml scripts/screen-time.py services/UsageStatus.qml; do

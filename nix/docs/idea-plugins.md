@@ -6,6 +6,9 @@ versions and hashes are pinned in `nix/home/gws/idea-plugins.nix`. The existing
 Arch IDEA package is not replaced. The chosen UI theme and editor colors remain
 editable IDEA settings; `~/.ideavimrc` is managed separately.
 
+On NixOS, `gkpc` puts the same plugins into `IntelliJIdea2026.2`, the directory of
+the IDEA from nixpkgs.
+
 Update the versions and hashes in the Nix module rather than using IDEA's plugin
 updater. Check plugin compatibility when upgrading IDEA. In particular, a new
 IDE version may use a different JetBrains plugin directory, which must also be
