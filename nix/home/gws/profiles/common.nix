@@ -29,6 +29,7 @@ in
     ../git.nix
     ../services/docker-cleanup.nix
     ../services/outdated-notification.nix
+    ../services/problem-notification.nix
     ../services/worktree-cleanup.nix
   ];
 

@@ -23,7 +23,7 @@ has commits that are not on GitHub.
   request, this is the time of the merge.
 - Without network, GitHub or Quickshell there is no notification. The service writes
   the error to the journal and tries again after a minute, then less often, up to once
-  an hour.
+  an hour. These errors send no [problem notification](problem-notification.md).
 - If the installed commit is not in `master`, for example from a branch, the
   notification says so and gives no number. It waits until `master` has a newer
   commit that is more than a day old. A squash merge also leaves such a commit behind.

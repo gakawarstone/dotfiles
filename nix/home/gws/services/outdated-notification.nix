@@ -76,6 +76,8 @@ in
           ];
           # The network or Quickshell may not be there yet after waking up.
           Restart = "on-failure";
+          # Being offline is no failure to notify about.
+          RestartMode = "direct";
           RestartSec = "1min";
           RestartSteps = 5;
           RestartMaxDelaySec = "1h";
