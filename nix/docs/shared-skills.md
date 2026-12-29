@@ -42,7 +42,7 @@ link on activation.
 Active skills use Nix store snapshots. Checkout edits require a rebuild and
 activation before agents see them; generations retain their own snapshots.
 Git-backed flakes include only files known to Git. This choice applies to shared
-skills, not other dotfiles. Herdr keeps its editable out-of-store link.
+skills, not other dotfiles.
 
 ## Before enabling a shared skill
 
@@ -88,7 +88,7 @@ bat configuration is a Nix store snapshot of `configs/bat/.config/bat/config`;
 edits to that file take effect after applying a new Home Manager generation.
 
 `gws@arch` is intentionally minimal: it manages active shared skills, the bat,
-lazygit, zathura, OpenCode, Starship, Yazi, fish, GTK 4, Herdr, Hyprland, Foot, Quickshell, Zen and Sunshine configurations, Okular color schemes, PS5 and XDG links, and selected screen, lock, theme and tgsend scripts,
+lazygit, zathura, OpenCode, Starship, Yazi, fish, GTK 4, Hyprland, Foot, Quickshell, Zen and Sunshine configurations, Okular color schemes, PS5 and XDG links, and selected screen, lock, theme and tgsend scripts,
 IdeaVim, and the IDEA plugins described in
 [idea-plugins.md](idea-plugins.md). It uses
 `/home/gws` and Home Manager state version `26.05`. It does not install the

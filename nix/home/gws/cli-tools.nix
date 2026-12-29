@@ -22,7 +22,6 @@ in
     gitleaks
     gkpager
     gopls
-    herdr
     jq
     just
     lazygit

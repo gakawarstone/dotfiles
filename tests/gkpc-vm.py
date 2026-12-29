@@ -147,7 +147,7 @@ print(machine.succeed(user("hyprctl configerrors; hyprctl monitors")))
 step("Desktop")
 machine.wait_until_succeeds("pgrep -u gws -f quickshell", timeout=60)
 # Legcord opens no window without a network.
-expected = {"zen", "org.telegram.desktop", "io.github.billsecond.mailcraft", "herdr", "com.t3tools.T3Code"}
+expected = {"zen", "org.telegram.desktop", "io.github.billsecond.mailcraft", "herdr-app", "com.t3tools.T3Code"}
 for _ in range(60):
     seen = {client["class"] for client in clients()}
     if expected <= seen:
