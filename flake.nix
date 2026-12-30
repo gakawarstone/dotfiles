@@ -50,6 +50,13 @@
     {
       overlays.default = import ./nix/overlays { inherit inputs; };
       packages.${system} = localPackages // {
+        gklaptop-iso =
+          (nixpkgs.lib.nixosSystem {
+            inherit system;
+            specialArgs.target = self.nixosConfigurations.gklaptop-full-disk.config;
+            specialArgs.trialDays = 7;
+            modules = [ ./nix/installer ];
+          }).config.system.build.isoImage;
         # opencode, blood and sops-install-secrets are here so that CI can publish them to the binary cache.
         inherit (pkgs) nixos-rebuild opencode;
         inherit (inputs.blood-nix.packages.${system}) blood;

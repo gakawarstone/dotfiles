@@ -34,3 +34,8 @@ upgrade:
 .PHONY: models
 models:
 	bash scripts/download-models.sh
+
+.PHONY: iso
+iso:
+	@test "$(CONFIGURATION)" = gklaptop || { echo "Use make iso CONFIGURATION=gklaptop"; exit 1; }
+	nix build --no-update-lock-file .#gklaptop-iso -o result-gklaptop-iso
