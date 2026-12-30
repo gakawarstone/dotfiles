@@ -312,6 +312,7 @@ checks below. `make check` checks formatting and evaluates the flake.
 | `problem-notification` | `nix/checks/problem-notification.nix` verifies that every user service and timer reports its failure |
 | `desktop-scripts` | `tests/test_hyprland_profiles.lua`, `tests/test_ipad_idle.lua`, `tests/test_game_library.py`, `tests/test_hyprland_autostart.py`, `tests/test_codex_usage.py`, `tests/test_ps5_pro.py`, `tests/test_codex_window.py`, `tests/test_lock.py`, `tests/test_media_spectrum.py`, `tests/test_outdated_notification.py`, `tests/test_problem_notification.py`, `tests/test_screen.py`, `tests/test_screen_time.py`, `tests/test_toggle_theme.py`, `tests/test_worktree_cleanup.py`, `configs/quickshell/.config/quickshell/scripts/test_hsfl_vpn.py`, `configs/quickshell/.config/quickshell/scripts/test_claude_usage.py` |
 | `auto-update` | `tests/test_auto_update.py` |
+| `key-backup` | `tests/test_key_backup.py` creates, checks and interrupts `key-backup` with test keys, and runs the commands of the recovery guide in an empty home. It needs the Nix sandbox, because GPG would otherwise use the agent of the login session |
 | `local-models` | `tests/test_download_models.py`, `tests/test_local_qwen_server.py` |
 | `sunshine-config-sync` | `tests/test_sunshine_config_sync.py` |
 
