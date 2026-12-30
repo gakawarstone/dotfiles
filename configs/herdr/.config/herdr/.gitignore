@@ -1,5 +1,7 @@
-.plugins.lock
-*.log
-*.sock
-release-notes.json
-session.json
+# Herdr runtime state and generated files
+/.plugins.lock
+/herdr-client.log
+/herdr-server.log
+/release-notes.json
+/session.json
+/session-snapshots/

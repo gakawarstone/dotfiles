@@ -81,7 +81,7 @@ echo "1 2 300"
         self.assertIn('dispatch hl.dsp.window.move({into_group = \'r\'})', log)
 
     def test_t3code_waits_for_herdr(self):
-        self.clients(2, {'class': 'herdr'})
+        self.clients(2, {'class': 'herdr-app'})
         result, log = self.run_script('autostart-t3code')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.root / 'count').read_text(), '2')

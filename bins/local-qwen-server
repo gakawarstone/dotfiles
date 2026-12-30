@@ -1,4 +1,4 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 # Starts the local Qwen server if needed and waits until it accepts requests.
 
 unit=local-qwen.service

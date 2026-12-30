@@ -80,7 +80,7 @@ hl.window_rule({
 
 hl.window_rule({
     name = "full-width-agent-apps",
-    match = { class = "^(herdr|t3code|com\\.t3tools\\.T3Code)$" },
+    match = { class = "^(herdr-app|t3code|com\\.t3tools\\.T3Code)$" },
     scrolling_width = 1.0,
 })
 

@@ -37,7 +37,7 @@ jobs:
             scripts/{bootstrap-arch,detect-configuration,generation}.sh 'scripts/install*.sh' \
             tests/bootstrap nix/home/gws/profiles/{arch,common,pc}.nix nix/home/gws/lib \
             'nix/home/gws/*.sh' 'nix/home/gws/arch-*.nix' \
-            nix/home/gws/{editor,herdr,idea-plugins,shared-skills}.nix \
+            nix/home/gws/{editor,idea-plugins,shared-skills}.nix \
             nix/home/gws/desktop/{default,foot,theme}.nix nix/home/gws/apps/arch-zen.nix \
             nix/home/gws/services/{arch-sunshine,energy-meter}.nix; then
             echo "skip=true" >> "$GITHUB_OUTPUT"

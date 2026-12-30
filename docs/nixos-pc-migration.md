@@ -215,14 +215,32 @@ tail -n 5 ~/db-dumps/*.sql
 ### 2. Разметить диск
 
 Загрузиться с флешки в режиме UEFI и проверить, что `/sys/firmware/efi`
-существует. Найти NVMe по модели и размеру:
+существует. Команды `sudo -i` и `nix-shell` открывают новую оболочку, переменные туда
+не переходят. Поэтому запускать их по одной, до выбора диска:
 
 ```sh
 sudo -i
-lsblk -o NAME,SIZE,MODEL,FSTYPE,LABEL
-disk=/dev/nvmeXn1       # Samsung 990 PRO, 1,8T, два раздела: vfat и ext4
+```
+
+```sh
 nix-shell -p gptfdisk
 ```
+
+Не выходить из этой оболочки до перезагрузки. Найти NVMe по модели и размеру:
+
+```sh
+lsblk -o NAME,SIZE,MODEL,FSTYPE,LABEL
+```
+
+Записать его путь в `disk`, заменив `X` на номер, и проверить:
+
+```sh
+disk=/dev/nvmeXn1
+lsblk -o NAME,SIZE,MODEL,FSTYPE,LABEL "${disk:?}"
+```
+
+Команда должна показать только Samsung 990 PRO на 1,8T и два его раздела: `p1` с vfat и
+`p2` с ext4. Если вывод другой или появилась ошибка, дальше не идти.
 
 Сохранить старую таблицу и начало диска рядом с копией данных:
 
@@ -266,12 +284,24 @@ chroot /arch /usr/bin/grub-install --target=i386-pc "$disk"
 
 Перезагрузиться, выбрать в меню платы диск без пометки `UEFI` и убедиться, что **Arch
 работает**. Только после этого продолжать. Затем снова загрузиться с флешки и
-создать файловые системы:
+открыть оболочку root:
 
 ```sh
 sudo -i
-disk=/dev/nvmeXn1       # проверить ещё раз
-lsblk -o NAME,SIZE,FSTYPE,LABEL "$disk"     # p4 и p5 без файловой системы
+```
+
+После перезагрузки переменная `disk` пуста, а номер диска мог измениться. Снова найти
+NVMe через `lsblk`, задать `disk` и проверить:
+
+```sh
+disk=/dev/nvmeXn1
+lsblk -o NAME,SIZE,MODEL,FSTYPE,LABEL "${disk:?}"
+```
+
+Должен быть виден Samsung 990 PRO с пятью разделами, `p4` и `p5` без файловой системы.
+Только тогда создать файловые системы:
+
+```sh
 mkfs.vfat -F 32 -n GKPC-BOOT "${disk}p4"
 mkfs.ext4 -L gkpc-root "${disk}p5"
 mount /dev/disk/by-label/gkpc-root /mnt
@@ -283,6 +313,9 @@ mount --mkdir -o ro "${disk}p2" /arch
 
 ### 3. Скопировать данные
 
+На новом разделе ещё нет каталогов `/home`, `/var/lib` и `/etc`. Параметр
+`--mkpath` создаёт недостающие родительские каталоги.
+
 `--groupmap` нужен, потому что группа `gws` на Arch имеет номер 1000, а в NixOS
 пользователь входит в `users` с номером 100. Владельцы остальных файлов
 сохраняются.
@@ -291,17 +324,17 @@ mount --mkdir -o ro "${disk}p2" /arch
 пользователям Android, и группа 1000 там означает `system`, а не `gws`.
 
 ```sh
-rsync -aHAX --numeric-ids --groupmap=1000:100 --info=progress2 \
+rsync --mkpath -aHAX --numeric-ids --groupmap=1000:100 --info=progress2 \
   --exclude=/.cache --exclude=/.nix-profile --exclude=/.local/state/nix \
   --exclude=/.local/state/home-manager --exclude=/.local/share/Trash \
   --exclude=/.local/share/flatpak --exclude=/.local/share/llama \
   --exclude=/.local/share/waydroid \
   /arch/home/gws/ /mnt/home/gws/
-rsync -aHAX --numeric-ids /arch/home/gws/.local/share/waydroid /mnt/home/gws/.local/share/
-rsync -aHAX --numeric-ids --exclude='/overlay_work/*' /arch/var/lib/waydroid/ /mnt/var/lib/waydroid/
-rsync -aHAX --numeric-ids /arch/var/lib/docker/volumes/ /mnt/var/lib/docker/volumes/
-rsync -a /arch/etc/NetworkManager/system-connections/ /mnt/etc/NetworkManager/system-connections/
-rsync -a /arch/var/lib/bluetooth/ /mnt/var/lib/bluetooth/
+rsync --mkpath -aHAX --numeric-ids /arch/home/gws/.local/share/waydroid /mnt/home/gws/.local/share/
+rsync --mkpath -aHAX --numeric-ids --exclude='/overlay_work/*' /arch/var/lib/waydroid/ /mnt/var/lib/waydroid/
+rsync --mkpath -aHAX --numeric-ids /arch/var/lib/docker/volumes/ /mnt/var/lib/docker/volumes/
+rsync --mkpath -a /arch/etc/NetworkManager/system-connections/ /mnt/etc/NetworkManager/system-connections/
+rsync --mkpath -a /arch/var/lib/bluetooth/ /mnt/var/lib/bluetooth/
 chmod 710 /mnt/var/lib/docker
 ```
 
@@ -352,6 +385,8 @@ nixos-enter --root /mnt -c 'passwd gws'
 - [ ] `ip -4 route get` до PS5 идёт через `eno1`. `cat /proc/sys/net/ipv4/conf/eno1/arp_ignore`
       выводит 1.
 - [ ] `omaenergy now` показывает процессор и видеокарту.
+- [ ] В [laptop.nix](../nix/home/gws/profiles/laptop.nix) `dotfiles.localModels.remoteHost`
+      заменён на `gkpc`. После `ssh gkpc` и `make switch` на ноутбуке там работает `local-qwen`.
 - [ ] Вход с ноутбука по SSH, LocalSend, VPN университета, печать и сканирование.
 - [ ] Zen и Thunderbird открыли прежние профили. После первого запуска Zen
       выполнить `make switch`.
@@ -399,8 +434,9 @@ stat -c %u:%g ~/.local/share/waydroid/data        # 1000:1000
 меню загрузки платы и выбрать этот же диск без пометки `UEFI`. Если такой строки
 нет, проверить, что CSM включён.
 
-Если Arch не загружается после разметки, запустить флешку и повторить
-`grub-install`. Если повреждены файлы, остаётся копия на втором диске. Вернуть
+Если Arch не загружается после разметки, запустить флешку, выполнить `sudo -i`, заново
+задать и проверить `disk`, затем повторить весь блок с `grub-install`: после перезагрузки
+разделы тоже нужно подключить снова. Если повреждены файлы, остаётся копия на втором диске. Вернуть
 старую таблицу из `table.mbr` можно только до создания файловых систем на `p4` и `p5`.
 Файловая система Arch при этом останется уменьшенной, это не мешает работе.
 

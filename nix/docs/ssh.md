@@ -27,5 +27,5 @@ make -C nix switch CONFIGURATION=gklaptop
 ```
 
 The SSH private key referenced by the encrypted configuration must be restored
-separately. Changing the current files does not remove addresses from previous
+separately, from the [key archive](../../docs/key-recovery.md). Changing the current files does not remove addresses from previous
 Git commits.

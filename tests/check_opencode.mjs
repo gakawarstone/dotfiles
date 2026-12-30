@@ -7,8 +7,6 @@ const directory = process.argv[2];
 if (!directory) throw new Error("Pass the OpenCode configuration directory");
 
 const files = [
-  ["herdr-agent.js", "herdr.agent-state"],
-  ["herdr-pane-title.js", "herdr.pane-title"],
   ["wakatime.js", "local.wakatime"],
 ];
 const hooks = [];

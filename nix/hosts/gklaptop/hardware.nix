@@ -18,6 +18,9 @@
       HandleLidSwitchDocked = "suspend";
     };
   };
+  # VA-API video decoding on Iris Xe.
+  hardware.graphics.extraPackages = [ pkgs.intel-media-driver ];
+
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = true;

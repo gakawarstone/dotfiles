@@ -4,6 +4,6 @@ Name=Local Qwen
 Comment=OpenCode Strict
 Exec=foot --app-id=local-qwen "--title=Local Qwen" /home/gws/.local/bin/local-qwen --temp
 Path=/tmp
-Icon=/usr/share/icons/hicolor/128x128/apps/ai.opencode.png
+Icon=foot
 Terminal=false
 Categories=Development;

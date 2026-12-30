@@ -1,7 +1,7 @@
 # Laptop dotfiles
 
-The laptop uses an editable checkout at `~/dotfiles` for Herdr and the
-Quickshell **Setup** shortcuts. A Nix rebuild does not fetch or update it.
+The laptop uses an editable checkout at `~/dotfiles` for the Quickshell
+**Setup** shortcuts. A Nix rebuild does not fetch or update it.
 Hyprland, Quickshell and Foot use configurations
 from the active Home Manager generation. Edit their sources in the repository
 and apply a new generation to use the changes. Start a fresh graphical session
@@ -29,13 +29,6 @@ If SSH authentication has not been restored yet, use the HTTPS URL instead:
 ```sh
 git clone https://github.com/gakawarstone/dotfiles.git ~/dotfiles
 ```
-
-Home Manager links only Herdr's `config.toml` to the checkout. The application
-keeps its runtime files in the local Herdr configuration directory and its
-endpoint catalog under `$XDG_STATE_HOME/herdr/client`. Stop Herdr before the
-first activation that replaces its old Home Manager directory link. The
-migration copies existing session files into the new local directory and
-leaves the originals in the checkout.
 
 Before the first activation, preserve any existing local configurations or Stow
 links at `~/.config/hypr` and `~/.config/quickshell` so Home Manager can manage
@@ -131,8 +124,8 @@ Changes take effect after applying a new Home Manager generation.
 | `~/.claude/settings.json` | `configs/claude/shared-settings.json` | Merged on activation |
 | `~/.pi/agent/extensions/firecrawl.ts` | `configs/pi/firecrawl.ts` | Read-only link |
 | `~/.pi/agent/extensions/pi-greeting.ts` | `configs/pi/pi-greeting.ts` | Read-only link |
-| `~/.pi/agent/settings.json` (PC) | `configs/pi/shared-settings.json` | Merged on activation |
-| `~/.pi/agent/themes/catppuccin-mocha.json` (PC) | `configs/pi/themes/catppuccin-mocha.json` | Read-only link |
+| `~/.pi/agent/settings.json` | `configs/pi/shared-settings.json` (laptop: only `compaction` and `theme`) | Merged on activation |
+| `~/.pi/agent/themes/catppuccin-mocha.json` | `configs/pi/themes/catppuccin-mocha.json` | Read-only link |
 
 Codex, Claude Code and Pi write to their own settings files, and a link into the Nix
 store makes those writes fail. Home Manager instead sets the declared keys and
@@ -150,10 +143,6 @@ Never add them to this public repository.
 
 Some parts are installed by their own tools:
 
-- Herdr installs and updates its session hooks. Run
-  `herdr integration install claude` and `herdr integration install codex` on a
-  new machine, and again when `herdr integration status` reports them as outdated.
-  Codex asks to review a new hook before running it.
 - Run `codex plugin marketplace upgrade` once on a new machine to download the
   WakaTime plugin. `codex plugin list` fails until then. The `openai-*` plugins
   came with the ChatGPT desktop app, which is no longer installed. Machines that

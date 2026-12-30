@@ -256,6 +256,33 @@ let
           touch "$out"
         '';
 
+    # Only here: outside the sandbox the test keys would reach the real GPG agent.
+    key-backup =
+      pkgs.runCommand "key-backup-test"
+        {
+          src = sourceFor [
+            ../../tests/test_key_backup.py
+            ../../packages/key-backup
+            ../../docs/key-recovery.md
+          ];
+
+          nativeBuildInputs = [
+            pkgs.age
+            pkgs.git
+            pkgs.gnupg
+            pkgs.openssh
+            pkgs.pass
+            pkgs.pinentry-tty
+            pkgs.python3
+            pkgs.sops
+          ];
+        }
+        ''
+          python3 -B "$src"/tests/test_key_backup.py
+          ${pkgs.lib.getExe pkgs.key-backup} --help > /dev/null
+          touch "$out"
+        '';
+
     local-models =
       pkgs.runCommand "local-models"
         {
@@ -263,6 +290,7 @@ let
             ../../tests/test_download_models.py
             ../../tests/test_local_qwen_server.py
             ../../bins/local-qwen-server
+            ../../bins/local-qwen-server-remote
             ../../scripts/download-models.sh
           ];
 

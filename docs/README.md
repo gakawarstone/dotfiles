@@ -39,6 +39,7 @@ and the [tests](../nix/README.md#tests).
 
 - [Programming languages](../nix/docs/languages.md): versions, Python on Arch, moving from pacman
 - [SOPS](../nix/docs/sops.md), [SSH](../nix/docs/ssh.md), [password store](../nix/docs/pass.md)
+- [Key archive and recovery](key-recovery.md): `key-backup` saves and checks the SOPS, GPG and SSH keys
 - [eduroam](../nix/docs/eduroam.md), [HS Flensburg](../nix/docs/hsflensburg.md)
 - [Shared skills](../nix/docs/shared-skills.md), [IDEA plugins](../nix/docs/idea-plugins.md), [Zen](../configs/zen/readme.md), [Catppuccin userstyles](catppuccin-userstyles.md)
 - [Audio devices](audio-devices.md): names, automatic selection, microphone and codec

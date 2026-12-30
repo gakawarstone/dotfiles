@@ -1,4 +1,5 @@
-# Each service and timer on both machines must report its failure.
+# Each service and timer on both machines must report its failure. Services that
+# retry while the machine is offline must not report the first attempt.
 {
   pkgs,
   hosts,
@@ -20,7 +21,16 @@ let
     lib.attrNames (silent (removeAttrs services [ handler ]))
     ++ lib.attrNames (silent timers)
     ++ lib.optional (services.${handler}.Unit ? OnFailure) handler;
-  units = wrong homes."gws@arch".config ++ wrong hosts.gklaptop.config.home-manager.users.gws;
+  early =
+    home:
+    lib.filter (name: home.systemd.user.services.${name}.Service.RestartMode or "normal" != "direct") [
+      "dotfiles-outdated"
+      "worktree-cleanup"
+    ];
+  onBoth = f: f homes."gws@arch".config ++ f hosts.gklaptop.config.home-manager.users.gws;
+  units = onBoth wrong;
+  earlyUnits = onBoth early;
 in
 assert lib.assertMsg (units == [ ]) "Wrong OnFailure in: ${toString units}";
+assert lib.assertMsg (earlyUnits == [ ]) "RestartMode is not direct in: ${toString earlyUnits}";
 pkgs.runCommand "problem-notification" { } ''touch "$out"''

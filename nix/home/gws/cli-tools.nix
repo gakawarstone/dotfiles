@@ -22,9 +22,9 @@ in
     gitleaks
     gkpager
     gopls
-    herdr
     jq
     just
+    key-backup
     lazygit
     mistral-vibe
     nmap

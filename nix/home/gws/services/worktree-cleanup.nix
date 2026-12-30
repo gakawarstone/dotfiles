@@ -34,6 +34,8 @@ in
         ExecStart = "${lib.getExe worktree-cleanup}${lib.optionalString removeWorktrees " --remove"}";
         Environment = [ "PATH=/run/current-system/sw/bin:/usr/bin" ];
         Restart = "on-failure";
+        # Only the last failed attempt sends a notification.
+        RestartMode = "direct";
         RestartSec = "30min";
         Nice = 19;
         IOSchedulingClass = "idle";
