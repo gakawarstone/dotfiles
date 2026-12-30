@@ -62,7 +62,7 @@ user service `sops-nix` decrypts the secrets with the personal age key into
 
 The key must be `~/.config/sops/age/keys.txt` with mode 600 in a directory with
 mode 700. Copy it directly between machines, never through a chat or the
-clipboard. Its public part must match `user_gws` in `.sops.yaml`:
+clipboard, or restore it from the [key archive](../../docs/key-recovery.md). Its public part must match `user_gws` in `.sops.yaml`:
 
     nix shell nixpkgs#age -c age-keygen -y ~/.config/sops/age/keys.txt
 
