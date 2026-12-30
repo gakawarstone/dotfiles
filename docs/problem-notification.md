@@ -19,6 +19,8 @@ included. `dotfiles-failure@` itself is the only exception.
 - A service with `Restart=` reports its first crash, even if the restart works.
   `RestartMode=direct` turns this off. `dotfiles-outdated` uses it, because it
   only retries while the machine is offline. Its other errors are in the journal.
+  `worktree-cleanup` uses it too, and reports a failure only after its last
+  attempt, about an hour after the first.
 - Stopping a service is no failure, even if the program then exits with an error.
 - System services, for example `eduroam-profile` on the laptop, are not covered.
 
