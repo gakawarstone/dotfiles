@@ -24,6 +24,7 @@ in
     gopls
     jq
     just
+    key-backup
     lazygit
     mistral-vibe
     nmap
