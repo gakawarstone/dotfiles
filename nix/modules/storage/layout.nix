@@ -22,6 +22,7 @@ in
       partitions = {
         ESP = {
           priority = 1;
+          device = "${device}-part1";
           size = "1G";
           type = "EF00";
           content = {
@@ -32,10 +33,15 @@ in
           };
         };
         root = {
+          device = "${device}-part2";
           size = "100%";
           content = {
             type = "luks";
             name = "cryptroot";
+            extraFormatArgs = [
+              "--type"
+              "luks2"
+            ];
             settings.allowDiscards = true;
             content = {
               type = "btrfs";

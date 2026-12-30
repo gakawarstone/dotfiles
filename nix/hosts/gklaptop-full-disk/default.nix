@@ -5,6 +5,7 @@
     ./hardware-configuration.nix
     inputs.disko.nixosModules.disko
     ../../modules/storage/snapshots.nix
+    ../../installer/verify.nix
   ];
   disabledModules = [ ../gklaptop/hardware-configuration.nix ];
 
