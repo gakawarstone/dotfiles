@@ -2,7 +2,17 @@
 let
   sources = ../../../../configs;
   fish = sources + /fish/.config/fish;
-  files = {
+  herdr = sources + /herdr-app/.config/herdr-app;
+  # Herdr keeps its state and its own layouts and mods in the same directory,
+  # so link only our entries.
+  herdrFiles = lib.genAttrs' [
+    "layouts/minimal.json"
+    "mods/minimal-new-menu"
+    "mods/minimal-side"
+    "mods/minimal-tabs"
+    "themes/catppuccin-mocha.json"
+  ] (path: lib.nameValuePair "herdr-app/${path}" { source = herdr + "/${path}"; });
+  files = herdrFiles // {
     "bat/config".source = sources + /bat/.config/bat/config;
     "lazygit/config.yml".source = sources + /lazygit/.config/lazygit/config.yml;
     "starship.toml".source = sources + /starship/.config/starship.toml;
