@@ -33,6 +33,7 @@ let
     helium = final.callPackage ../packages/helium.nix { };
     helvetica-255 = final.callPackage ../packages/helvetica-255.nix { };
     herdr-app = withHostNvidia (final.callPackage ../packages/herdr-app.nix { });
+    key-backup = final.callPackage ../packages/key-backup.nix { };
     klartext = final.callPackage ../packages/klartext.nix { };
     kotlin-lsp = final.callPackage ../packages/kotlin-lsp.nix { };
     localsend-catppuccin =
