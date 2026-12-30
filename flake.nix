@@ -76,7 +76,10 @@
           python314
         ];
       };
-      checks.${system} = import ./nix/checks {
+      checks.${system} = {
+        offline-migration = import ./nix/installer/test.nix { inherit inputs pkgs system; };
+      }
+      // import ./nix/checks {
         inherit pkgs;
         source = self;
         packages = localPackages;
