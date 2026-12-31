@@ -425,7 +425,7 @@
     }
   ],
   "background": "chrome",
-  "font": "MonaspiceKr Nerd Font",
+  "font": "JetBrains Mono",
   "font_weight": 400,
   "terminal_padding": [
     6,
