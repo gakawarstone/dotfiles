@@ -21,7 +21,7 @@ derivations() {
   # The private, full workstation ISO is built locally only.
   nix eval --json --no-update-lock-file "$1#packages.x86_64-linux" --apply '
     packages: builtins.mapAttrs (_: package: package.drvPath)
-      (removeAttrs packages [ "home-manager" "nixos-rebuild" "gklaptop-iso" ])'
+      (removeAttrs packages [ "home-manager" "nixos-rebuild" "gklaptop-iso" "gklaptop-iso-lite" ])'
 }
 
 # Evaluate the two independent package sets together. A failed head evaluation

@@ -10,7 +10,7 @@ fi
 case $action in
     shell) exec bash -l ;;
     poweroff) exec systemctl poweroff ;;
-    preflight|backup|migrate|install|recover|finalize) ;;
+    check-downloads|preflight|backup|migrate|install|recover|finalize) ;;
     *) die "Unknown operation" ;;
 esac
 p1=$disk-part1 p2=$disk-part2 p3=$disk-part3
@@ -75,8 +75,11 @@ preflight() {
     done
     grep -Fq "init=$(readlink "$old/nix/var/nix/profiles/$profile")/init" "$esp/$entry"
     (( $(available "$esp") > 256*1024**2 )) || die "Insufficient EFI space"
-    local closure
-    closure=$(nix --extra-experimental-features nix-command path-info -S "$system" | awk '{print $2}')
+    # Lite has no local closure to measure. Reserve space for downloads and builds.
+    local closure=$((64 * 1024**3))
+    if [[ -n $system ]]; then
+        closure=$(nix --extra-experimental-features nix-command path-info -S "$system" | awk '{print $2}')
+    fi
     [[ $closure =~ ^[0-9]+$ ]]
     (( $(bytes "$p2") > $(bytes "$p3") + $(numfmt --from=iec "$swapSize") + closure + 2*1024**3 )) || die "Insufficient migration space"
     ls -la "$arch"
@@ -114,10 +117,24 @@ mount_volumes() {
     done
     mount --mkdir -o umask=0077 "$p1" /mnt/boot
 }
+check_downloads() {
+    [[ -n $flake ]] || return 0
+    echo "Lite needs Internet throughout installation. Checking the cache and build plan..."
+    curl -fsS --max-time 20 https://cache.nixos.org/nix-cache-info >/dev/null
+    nix build --dry-run --no-link --no-update-lock-file "$flake#nixosConfigurations.gklaptop-full-disk.config.system.build.toplevel"
+}
 install_system() {
     chmod 700 /mnt/.snapshots /mnt/swap
     btrfs inspect-internal map-swapfile -r /mnt/swap/swapfile
-    nixos-install --system "$system" --no-root-passwd --no-channel-copy --substituters ""
+    if [[ -n $flake ]]; then
+        until nixos-install --flake "$flake#gklaptop-full-disk" --no-root-passwd --no-channel-copy --max-jobs 2 --cores 2; do
+            echo "Installation failed. Fix the issue in another console, then type RETRY to retry without formatting." >&2
+            read -r answer
+            [[ $answer == RETRY ]] || die "Stopped with target mounted at /mnt"
+        done
+    else
+        nixos-install --system "$system" --no-root-passwd --no-channel-copy --substituters ""
+    fi
     sync
 }
 rollback_entry() {
@@ -136,6 +153,10 @@ rollback_entry() {
     for field in linux initrd; do test -s "$boot/EFI/rollback/$field"; done
     sync
 }
+if [[ $action == check-downloads ]]; then
+    check_downloads
+    exit
+fi
 idle
 case $action in
     preflight) preflight ;;
@@ -145,6 +166,7 @@ case $action in
         [[ $(cat /run/gklaptop-backup) == "$(uuid "$p2") $(uuid "$p3") $(uuid "$p1")" ]]
         ! mountpoint -q /backup || die "Disconnect the backup first"
         umount "$arch" "$old" "$esp"
+        check_downloads
         confirm "Erase p2 (Arch). Preserve p3 and add boot entries to p1."
         layout 3
         mount -o ro,noload "$p3" "$old"
@@ -169,6 +191,7 @@ case $action in
         [[ -s /backup/ssh_host_ed25519_key && -s /backup/ssh_host_ed25519_key.pub ]]
         ssh-keygen -y -f /backup/ssh_host_ed25519_key | cut -d' ' -f1,2 | cmp - <(cut -d' ' -f1,2 /backup/ssh_host_ed25519_key.pub)
         [[ ! -b $p3 || ! -f /run/gklaptop-backup ]] || die "Use migrate to preserve p3"
+        check_downloads
         confirm "DESTROY ALL PARTITIONS including EFI and rollback. Clean install only."
         "$partition"
         key=$(secret "Repeat primary LUKS passphrase")
