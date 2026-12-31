@@ -1,5 +1,6 @@
 pkgs: with pkgs; [
   nerd-fonts.monaspace
+  jetbrains-mono
   font-awesome
   corefonts
   helvetica-255
