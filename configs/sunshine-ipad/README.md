@@ -50,6 +50,21 @@ Scale 1.25 gives more desktop space; scale 2 gives larger text.
 The Sunshine profile, pairing state, and keys live in `~/.config/sunshine-ipad`.
 Logs are also available with `journalctl --user -u ipad-screen.service`.
 
+## Touch dock
+
+A dock at the bottom of IPAD replaces the `Super` shortcuts: launcher, terminal,
+previous and next window, window width, Page Up, Page Down and close. It acts on
+the window last used on the iPad, even when another monitor has the focus. New
+windows on workspace 5 take the full width; the width button also offers 50% and
+60%. The dock is hidden behind fullscreen windows.
+
+Moonlight sends fingers as a mouse, so Hyprland gestures do not work. Its
+Touchscreen mode clicks where you tap but cannot scroll; Touchpad mode scrolls
+with two fingers. A three-finger tap opens the iPad keyboard in both modes.
+
+The buttons are in `quickshell/components/IpadDock.qml`, their actions in
+`hypr/hosts/ipad-dock.lua`.
+
 On Arch, Home Manager manages `sunshine.conf` and `apps.json` from this
 repository. They remain regular files for installer compatibility. Stop the
 `ipad-screen` service before applying changed settings. If a file has been
