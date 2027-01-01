@@ -58,12 +58,26 @@ the window last used on the iPad, even when another monitor has the focus. New
 windows on workspace 5 take the full width; the width button also offers 50% and
 60%. The dock is hidden behind fullscreen windows.
 
-Moonlight sends fingers as a mouse, so Hyprland gestures do not work. Its
-Touchscreen mode clicks where you tap but cannot scroll; Touchpad mode scrolls
-with two fingers. A three-finger tap opens the iPad keyboard in both modes.
-
 The buttons are in `quickshell/components/IpadDock.qml`, their actions in
 `hypr/hosts/ipad-dock.lua`.
+
+## Finger scrolling
+
+Choose the Touchscreen mode in Moonlight. It sends a finger as a mouse, and
+`ipad-touch` turns that into real touches on IPAD:
+
+- a swipe scrolls, and the pointer is hidden;
+- a tap is a touch;
+- a long press is a right click;
+- a three-finger tap opens the iPad keyboard.
+
+Moonlight sends only one finger, so pinch to zoom does not work. A finger also no
+longer selects text or drags windows. To get the mouse back until the next
+`ipad-screen on`, run `systemctl --user stop ipad-touch`.
+
+`ipad-screen on` starts it together with Sunshine. It needs the udev rule
+`60-ipad-touch.rules`, which `install_ipad_screen.sh` installs, and it takes over
+only the absolute mouse of Sunshine. Logs: `journalctl --user -u ipad-touch`.
 
 On Arch, Home Manager manages `sunshine.conf` and `apps.json` from this
 repository. They remain regular files for installer compatibility. Stop the

@@ -9,6 +9,17 @@ port=47989
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/sunshine-ipad"
 lua_config="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/ipad.lua"
 unit=ipad-screen.service
+touch_unit=ipad-touch.service
+# Scrolls with a finger instead of dragging the mouse. The screen works without it.
+start_touch() {
+    command -v ipad-touch >/dev/null || return 0
+    systemctl --user is-active --quiet "$touch_unit" && return 0
+    systemd-run --user --quiet --collect --unit="$touch_unit" \
+        --property=BindsTo="$unit" --property=After="$unit" \
+        --property=Restart=on-failure --property=RestartSec=2 \
+        --setenv="HYPRLAND_INSTANCE_SIGNATURE=${HYPRLAND_INSTANCE_SIGNATURE:-}" \
+        "$(command -v ipad-touch)" || printf 'Touch input did not start. Fingers work as a mouse.\n' >&2
+}
 has_screen() { hyprctl monitors -j | jq -e --arg output "$output" 'any(.[]; .name == $output)' >/dev/null; }
 
 remove_screen() {
@@ -34,6 +45,7 @@ case "${1:-status}" in
         [[ -n "${WAYLAND_DISPLAY:-}" ]] || fail "Run this command inside your Hyprland session."
         lua_path=$(jq -nr --arg path "$lua_config" '$path | @json')
         if systemctl --user is-active --quiet "$unit" && has_screen; then
+            start_touch
             printf 'iPad screen is already on.\n'
             exit 0
         fi
@@ -67,6 +79,7 @@ case "${1:-status}" in
             if "$created"; then remove_screen; fi
             fail "Sunshine exited. Check: journalctl --user -u $unit -n 50"
         fi
+        start_touch
         hyprctl monitors -j | jq -r --arg output "$output" '.[] | select(.name == $output) | "\(.name): \(.width)x\(.height), \(.refreshRate) Hz, scale \(.scale), workspace \(.activeWorkspace.name)."'
         printf 'Setup: https://localhost:%s\n' "$((port + 1))"
         ip -4 route get 1.1.1.1 2>/dev/null | awk -v port="$port" '{for (i=1;i<=NF;i++) if ($i=="src") print "Moonlight host: " $(i+1) ":" port}' || true

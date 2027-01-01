@@ -17,6 +17,10 @@ if [[ "${1:-}" != --configure-only ]]; then
     # steam-devices gives the desktop user access to /dev/uinput, which
     # Sunshine needs for touch and keyboard input.
     sudo pacman -S --needed steam-devices
+    # ipad-touch reads the mouse that Sunshine creates for Moonlight.
+    sudo install -m 644 "$repo_dir/configs/sunshine-ipad/60-ipad-touch.rules" /etc/udev/rules.d/
+    sudo udevadm control --reload
+    sudo udevadm trigger --subsystem-match=input --action=change
 fi
 
 mkdir -p "$HOME/.local/bin" "$config_dir/credentials"
