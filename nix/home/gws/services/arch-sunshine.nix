@@ -21,6 +21,9 @@ let
   apps = "${source + /apps.json}";
   template = "sunshine-managed/${device}";
   previousTemplate = "${lib.removePrefix "${config.home.homeDirectory}/" config.xdg.dataHome}/${template}";
+  ipad-touch = pkgs.writeShellScriptBin "ipad-touch" ''
+    exec ${pkgs.python3.withPackages (packages: [ packages.evdev ])}/bin/python3 -B ${./ipad-touch.py}
+  '';
   command = mode: ''
     sunshineTemplate=${lib.escapeShellArg previousTemplate}
     PATH=${
@@ -37,7 +40,10 @@ let
   '';
 in
 {
-  home.packages = [ pkgs.sunshine ];
+  home.packages = [
+    pkgs.sunshine
+    ipad-touch
+  ];
 
   # Keep generated templates distinct from private pairing and log data.
   xdg.dataFile."${template}/sunshine.conf".source = conf;

@@ -19,3 +19,6 @@ hl.window_rule({
     match = { workspace = "5" },
     scrolling_width = 1.0,
 })
+
+-- Created by nix/home/gws/services/ipad-touch.py.
+hl.device({ name = "ipad-touch", output = "IPAD" })
