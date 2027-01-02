@@ -20,6 +20,7 @@ in
     ../desktop/audio.nix
     ../desktop/default-apps.nix
     ../desktop/gtk.nix
+    ../desktop/user-dirs.nix
     ../helium-userstyles.nix
     ../languages.nix
     ../apps/ideavim.nix

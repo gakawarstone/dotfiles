@@ -39,6 +39,14 @@ let
       grep -Fxq '  before_sleep_cmd=lock' ${hypr}/hypridle.conf
       test "$(readlink ${profile.xdg.configFile."foot/theme.ini".source})" = "${current}/foot.ini"
       test "$(readlink ${profile.xdg.configFile."gtk-4.0/gtk.css".source})" = "${current}/gtk.css"
+      # An entry for the home directory disables a directory.
+      for dir in DESKTOP= DOCUMENTS=/Documents DOWNLOAD=/Downloads MUSIC=/Music PICTURES=/Images \
+        PROJECTS=/Projects PUBLICSHARE= TEMPLATES= VIDEOS=/Videos; do
+        grep -Fxq "XDG_''${dir%%=*}_DIR=\"${profile.home.homeDirectory}''${dir#*=}\"" \
+          ${profile.xdg.configFile."user-dirs.dirs".source}
+      done
+      # Otherwise xdg-user-dirs-update replaces the link at login.
+      grep -Fxq enabled=False ${profile.xdg.configFile."user-dirs.conf".source}
     '';
   editable = arch.xdg.configFile.quickshell.source;
   snapshot = laptop.xdg.configFile.quickshell.source;
