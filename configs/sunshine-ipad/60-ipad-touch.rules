@@ -1,0 +1,2 @@
+# Lets the desktop user read the mouse that Sunshine creates, and no other input device.
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="libvirtualhid Mouse (Absolute)", TAG+="uaccess"

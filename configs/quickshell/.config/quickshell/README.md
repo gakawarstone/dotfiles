@@ -130,6 +130,7 @@ Click the tablet icon for a live preview of the IPAD output and a switch that ru
 when it is off and red after an error or when Sunshine is not running. The widget is
 hidden on computers without `ipad-screen`. See
 [iPad screen](../../../sunshine-ipad/README.md) for the setup.
+The IPAD output has a touch dock instead of the bar.
 
 # Parcel Tracker
 
