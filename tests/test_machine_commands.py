@@ -75,6 +75,20 @@ class MachineTestCase(unittest.TestCase):
         return [line for line in self.log.read_text().splitlines() if line.startswith(name + " ")]
 
 
+class MigrationTests(MachineTestCase):
+    def test_switch_follows_installed_layout(self):
+        self.nixos()
+        self.assertNotEqual(self.make("switch", "CONFIGURATION=gklaptop-full-disk").returncode, 0)
+        (self.root / "etc/dotfiles").mkdir()
+        (self.root / "etc/dotfiles/full-disk").touch()
+        self.assertNotEqual(self.make("switch", "CONFIGURATION=gklaptop").returncode, 0)
+        self.assertNotEqual(self.make("rollback").returncode, 0)
+        self.assertFalse(self.calls("sudo"))
+        result = self.make("switch")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(".#gklaptop-full-disk", self.calls("sudo")[0])
+
+
 class HomeRollbackTests(MachineTestCase):
     def test_missing_profile_has_no_earlier_generation(self):
         self.system("ID=arch\n")

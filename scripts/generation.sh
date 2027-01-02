@@ -136,6 +136,13 @@ finish_dry_run() {
 }
 
 check_machine
+if [[ $action == switch ]]; then
+    if [[ -f $root/etc/dotfiles/full-disk ]]; then
+        [[ $configuration == gklaptop-full-disk ]] || fail "Use gklaptop-full-disk on the encrypted root."
+    elif [[ $configuration == gklaptop-full-disk ]]; then
+        fail "Install the encrypted root from the migration ISO first."
+    fi
+fi
 if [[ $action == clean ]]; then
     clean_generations
     exit 0
@@ -171,6 +178,9 @@ else
     number=$previous
     [[ -n $number ]] || fail "There is no earlier generation of $profile to return to."
     new=$(readlink -f -- "$profile-$number-link")
+    if [[ -f $root/etc/dotfiles/full-disk && ! -f $new/etc/dotfiles/full-disk ]]; then
+        fail "Use the EFI rollback entry to return to the previous disk layout."
+    fi
     printf 'Returning to generation %s.\n' "$number"
     show_changes "$current" "$new"
     [[ ! -v DRY_RUN ]] || finish_dry_run

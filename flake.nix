@@ -7,6 +7,10 @@
     nixpkgs-localsend.url = "github:NixOS/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575";
     # Keep Java 24 available for projects that require it after its removal.
     nixpkgs-java24.url = "github:nixos/nixpkgs/nixos-25.05";
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     sops-nix.url = "github:Mic92/sops-nix";
     gkstack.url = "github:gakawarstone/gkstack";
     blood-nix = {
@@ -29,6 +33,18 @@
         overlays = [ self.overlays.default ];
       };
       localPackages = pkgs.dotfilesPackages;
+      mkInstaller =
+        installerSource:
+        (nixpkgs.lib.nixosSystem {
+          inherit system;
+          specialArgs = {
+            inherit installerSource;
+            installerFont = localPackages.helvetica-255;
+            target = self.nixosConfigurations.gklaptop-full-disk.config;
+            trialDays = 7;
+          };
+          modules = [ ./nix/installer ];
+        }).config.system.build.isoImage;
       mkHost =
         host:
         nixpkgs.lib.nixosSystem {
@@ -46,6 +62,8 @@
     {
       overlays.default = import ./nix/overlays { inherit inputs; };
       packages.${system} = localPackages // {
+        gklaptop-iso = mkInstaller null;
+        gklaptop-iso-lite = mkInstaller self.outPath;
         # opencode, blood and sops-install-secrets are here so that CI can publish them to the binary cache.
         inherit (pkgs) nixos-rebuild opencode;
         inherit (inputs.blood-nix.packages.${system}) blood;
@@ -65,7 +83,10 @@
           python314
         ];
       };
-      checks.${system} = import ./nix/checks {
+      checks.${system} = {
+        offline-migration = import ./nix/installer/test.nix { inherit inputs pkgs system; };
+      }
+      // import ./nix/checks {
         inherit pkgs;
         source = self;
         packages = localPackages;
@@ -83,6 +104,7 @@
       };
       nixosConfigurations = {
         gklaptop = mkHost "gklaptop";
+        gklaptop-full-disk = mkHost "gklaptop-full-disk";
         gkpc = mkHost "gkpc";
         vm = mkHost "vm";
       };
