@@ -56,6 +56,8 @@ in
       "flakes"
     ];
   };
+  # font.download rejects automated downloads. nixos-install uses the live store as a cache.
+  isoImage.storeContents = lib.optional lite specialArgs.installerFont;
   isoImage.squashfsCompression = "zstd -Xcompression-level 3";
   environment.systemPackages = [
     installer

@@ -39,6 +39,7 @@
           inherit system;
           specialArgs = {
             inherit installerSource;
+            installerFont = localPackages.helvetica-255;
             target = self.nixosConfigurations.gklaptop-full-disk.config;
             trialDays = 7;
           };
